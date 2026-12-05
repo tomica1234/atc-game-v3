@@ -98,6 +98,27 @@ buggy code, which is worth recording: one asserted on an empty message array (th
 rejected for an unconnected hand-built route), so it proved nothing. Tests that pass vacuously are worse
 than no tests.
 
+## Two More Bugs From Watching An Arrival Land
+
+The landing sequence had never been observed end to end. Driving ANA456 from spawn to gate found two
+further defects, one of which was a regression I introduced the previous turn:
+
+7. **`CLEAR_TO_LAND` was offered in a phase where it is invalid.** The validator accepts that clearance
+   only from `DESCENT` onward, and `EN_ROUTE_ARRIVAL → DESCENT` happens when an altitude is assigned.
+   The command panel listed both buttons together with landing first, so the player's natural action was
+   a rejection with nothing on screen explaining why. Each phase now offers only what it permits:
+   `EN_ROUTE_ARRIVAL` shows the descent clearance, `DESCENT` shows landing.
+
+8. **A regression from my own change-detection fix.** Quantising the strip signature to 100 ft and 5 kt
+   stopped most rebuilds but not all — an arriving aircraft descends every tick, so the _detail_ panel's
+   signature still used exact altitude and rebuilt the command panel every frame. Clicks were dropped
+   again, exactly the bug fix 3 was meant to remove. Both signatures are now quantised.
+
+The arrival does land correctly once given clearances in order: `EN_ROUTE_ARRIVAL → DESCENT → APPROACH →
+FINAL_APPROACH → TOUCHDOWN → LANDING_ROLL → TAXI_IN → AT_GATE_COMPLETED`, touchdown at t=1330s and gate
+at t=1643s. That whole path is now asserted by a test in `test/integration/ui-wiring.test.ts`, along with
+the rejection that fix 7 prevents.
+
 ## What Is Verified And What Is Not
 
 Verified: **1046 tests / 38 files**, type-check, lint and format clean, build 199.96 kB (59.27 kB
@@ -116,9 +137,9 @@ What is tested without a browser:
   the raw identifier on screen, visible only when a scenario reaches that phase), no label is an
   untranslated English fragment, and command availability matches each phase.
 
-Someone with a browser should open `http://127.0.0.1:5173/atc-game-v3/` and confirm the airport draws,
-aircraft appear as they spawn, and clicking one selects it. That is the first real test this project has
-had of its own output.
+The remaining gap is human judgement rather than correctness: whether the zoom range feels right, whether
+tags collide when several aircraft are close, and whether the command set reads clearly during a busy
+period. Those need someone at the keyboard.
 
 ## A Second Bug: Taxi Origin Was Guessed, Not Derived
 
@@ -149,7 +170,8 @@ looks plausible. The existing fixtures in this project all spread correctly; thi
 
 ## Open Items
 
-- **Browser verification** — the renderer has never executed. Highest priority.
+- **Camera feel** — zoom and pan work but have not been judged by a human at speed, and data tags may
+  overlap under dense traffic.
 - Grade curve tuning (flagged in Phase 12): a clean shift scores F/46 because punctuality dominates and
   aircraft are flown as soon as they spawn rather than on schedule.
 - Audio: `src/audio/` is still empty. The radio system produces text; nothing speaks it.
