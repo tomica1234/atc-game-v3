@@ -1,0 +1,431 @@
+/**
+ * Ties the simulation engine, the 2D renderer and the DOM panels together.
+ *
+ * Owns the frame loop and all input handling. The direction of data flow is one-way and matches the
+ * architecture: UI produces commands, the engine advances, the renderer draws a snapshot. Nothing in
+ * here mutates simulation state directly — every player action goes through `issueCommand`, so the
+ * validator sees everything and rejections surface rather than being silently dropped.
+ */
+
+import { SimulationEngine } from '../core/engine/simulation-engine';
+import { getActiveRunway, SAKURA_AIRPORT } from '../core/airport/airport-data';
+import { holdingPointNodeId, resolveTaxiOrigin } from '../core/airport/taxiway-graph';
+import { altitudeMSL } from '../core/units/altitude';
+import type { AircraftState } from '../core/domain/aircraft-types';
+import { parseScenario } from '../core/scenario/scenario-schema';
+import tutorialRaw from '../core/scenario/definitions/tutorial-01.json';
+import { CanvasRenderer } from '../rendering/2d/canvas-renderer';
+import type { AircraftHighlight } from '../rendering/2d/draw-aircraft';
+import { buildUi, type UiElements } from './layout';
+import {
+  updateCommandPanel,
+  updateDetailPanel,
+  updateRadioLog,
+  updateStrips,
+  updateTopBar,
+} from './panels';
+import { UI_STYLES } from './styles';
+
+/** Time scales the player can cycle through. */
+const TIME_SCALES = [1, 2, 5, 10] as const;
+
+export class GameController {
+  private readonly engine: SimulationEngine;
+  private readonly renderer: CanvasRenderer;
+  private readonly ui: UiElements;
+
+  private selectedId: string | null = null;
+  private paused = false;
+  private timeScaleIndex = 0;
+  private lastFrameTime = 0;
+  private frameHandle = 0;
+
+  /** Drag state, null when the mouse is not down on the map. */
+  private dragFrom: { x: number; y: number } | null = null;
+
+  /**
+   * Last rendered content of each panel, so a frame that changes nothing leaves the DOM alone.
+   * Empty strings mean "nothing rendered yet", which forces the first update.
+   */
+  private lastStripSignature = '';
+  private lastDetailSignature = '';
+  private lastLogSignature = '';
+
+  constructor(root: HTMLElement) {
+    injectStyles();
+
+    this.engine = new SimulationEngine({ seed: 42 });
+    this.renderer = new CanvasRenderer(SAKURA_AIRPORT);
+    this.ui = buildUi(root);
+
+    this.engine.loadScenario(parseScenario(tutorialRaw));
+    this.engine.setTimeScale(TIME_SCALES[0]);
+
+    this.attachCanvas();
+    this.attachControls();
+
+    // Seed the frame clock from the first callback's own timestamp rather than performance.now().
+    // requestAnimationFrame passes a time measured from navigation start, while performance.now() is
+    // read at a different origin in practice; mixing them made the first delta negative, which the
+    // fixed-timestep loop rejects outright. The loop then died on frame one and nothing ever spawned.
+    this.frameHandle = requestAnimationFrame((time) => {
+      this.lastFrameTime = time;
+      this.frame(time);
+    });
+  }
+
+  /** Stop the loop. Called when the shell is torn down. */
+  dispose(): void {
+    cancelAnimationFrame(this.frameHandle);
+    this.renderer.detach();
+  }
+
+  // --- Frame loop ----------------------------------------------------------
+
+  private frame(now: number): void {
+    // Clamp both ends. A backgrounded tab can return a delta of many seconds, which the loop clamps
+    // internally but which would still fast-forward the sim visibly; a negative delta means the two
+    // timestamps came from different origins and must not be fed to the engine at all.
+    const elapsed = Math.max(0, (now - this.lastFrameTime) / 1000);
+    this.lastFrameTime = now;
+
+    if (!this.paused) {
+      // advanceRealTime consumes the accumulated wall-clock time and runs the fixed number of ticks
+      // it implies, so simulation speed is independent of frame rate.
+      this.engine.advanceRealTime(elapsed);
+    }
+
+    this.draw();
+    this.updatePanels();
+
+    this.frameHandle = requestAnimationFrame((time) => this.frame(time));
+  }
+
+  private draw(): void {
+    const aircraft = this.engine.getAircraftManager().getAll();
+
+    const highlights: AircraftHighlight[] = aircraft
+      .filter((state) => state.id === this.selectedId)
+      .map((state) => ({ aircraftId: state.id, kind: 'SELECTED' as const }));
+
+    this.renderer.render({ aircraft, highlights });
+  }
+
+  /**
+   * Rebuild the panels, but only when something they show has actually changed.
+   *
+   * Called every frame, these panels used to wipe and re-create their contents unconditionally. That
+   * detached every element under the cursor between frames, so a click could land on a node that no
+   * longer existed in the document and be silently dropped — selecting an aircraft became a matter of
+   * luck. Comparing a cheap signature first means the DOM is only touched when its content differs.
+   */
+  private updatePanels(): void {
+    const aircraft = this.engine.getAircraftManager().getAll();
+    const selected =
+      this.selectedId === null ? null : (aircraft.find((a) => a.id === this.selectedId) ?? null);
+
+    // A selection that has left the fleet clears itself rather than pointing at nothing.
+    if (this.selectedId !== null && selected === null) this.selectedId = null;
+
+    const score = this.engine.getScoreTracker().score();
+    const atSeconds = Number(this.engine.getCurrentTime());
+    const scoreText = `${score.grade} ${score.overall.toFixed(0)}`;
+
+    updateTopBar(this.ui.topBar, atSeconds, scoreText, this.engine.getTimeScale(), this.paused);
+
+    // Signatures are strings rather than object identity because the engine produces fresh state
+    // objects every tick; comparing those would report a change constantly.
+    // Altitude and speed are quantised rather than exact. An aircraft on descent changes altitude
+    // every tick, so an exact value made the signature differ constantly and rebuilt the strip list
+    // every frame — detaching the element under the cursor and dropping clicks again. Rounding to the
+    // nearest 100 ft and 5 kt still shows a moving readout while changing far less often.
+    const stripSignature = `${this.selectedId}|${aircraft
+      .map(
+        (a) =>
+          `${a.id}:${a.phase}:${Math.round(a.altitude / 100)}:${Math.round(a.speed / 5)}:${a.hasPendingRequest ? 1 : 0}`,
+      )
+      .join(',')}`;
+
+    if (stripSignature !== this.lastStripSignature) {
+      this.lastStripSignature = stripSignature;
+      updateStrips(this.ui.stripList, aircraft, this.selectedId);
+    }
+
+    // Quantised for the same reason as the strip signature: this drives the command panel, and an
+    // exact altitude on a descending aircraft rebuilt it every frame.
+    const detailSignature =
+      selected === null
+        ? 'null'
+        : `${selected.id}:${selected.phase}:${Math.round(selected.altitude / 100)}:${Math.round(
+            selected.speed / 5,
+          )}`;
+
+    if (detailSignature !== this.lastDetailSignature) {
+      this.lastDetailSignature = detailSignature;
+      updateDetailPanel(this.ui.detailPanel, selected);
+      updateCommandPanel(this.ui.commandPanel, selected);
+    }
+
+    // The log only grows, so its length plus the newest id is enough to detect a change.
+    const log = this.engine.getRadioSystem().messageLog;
+    const logSignature = `${log.length}:${log[log.length - 1]?.message.id ?? ''}`;
+
+    if (logSignature !== this.lastLogSignature) {
+      this.lastLogSignature = logSignature;
+      updateRadioLog(this.ui.radioLog, log);
+    }
+  }
+
+  // --- Canvas sizing and input ---------------------------------------------
+
+  private attachCanvas(): void {
+    const canvas = this.ui.canvas;
+
+    const resize = (): void => {
+      // The canvas backing store must match its CSS size or everything draws blurred. Device pixel
+      // ratio is honoured so text stays sharp on high-density displays.
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+
+      const ctx = canvas.getContext('2d');
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    this.renderer.attach(canvas);
+
+    canvas.addEventListener('mousedown', (event) => {
+      const point = this.canvasPoint(event);
+      this.dragFrom = point;
+    });
+
+    canvas.addEventListener('mousemove', (event) => {
+      if (!this.dragFrom) return;
+
+      const point = this.canvasPoint(event);
+      this.renderer.pan(this.dragFrom, point);
+      this.dragFrom = point;
+    });
+
+    window.addEventListener('mouseup', () => {
+      this.dragFrom = null;
+    });
+
+    canvas.addEventListener(
+      'wheel',
+      (event) => {
+        event.preventDefault();
+
+        const rect = canvas.getBoundingClientRect();
+        const factor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
+
+        this.renderer.zoomAt(
+          { x: event.clientX - rect.left, y: event.clientY - rect.top },
+          rect.width,
+          rect.height,
+          factor,
+        );
+      },
+      { passive: false },
+    );
+
+    // Click selects; a drag that ends on the same spot is treated as a click rather than a pan.
+    canvas.addEventListener('click', (event) => {
+      const point = this.canvasPoint(event);
+      const hit = this.renderer.pickAircraft(point, this.engine.getAircraftManager().getAll());
+
+      this.selectedId = hit?.id ?? null;
+      this.updatePanels();
+    });
+  }
+
+  private canvasPoint(event: MouseEvent): { x: number; y: number } {
+    const rect = this.ui.canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  // --- Controls -------------------------------------------------------------
+
+  private attachControls(): void {
+    this.ui.topBar.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-action]');
+      if (!button) return;
+
+      switch (button.dataset.action) {
+        case 'timescale':
+          this.cycleTimeScale();
+          break;
+
+        case 'pause':
+          this.paused = !this.paused;
+          break;
+
+        case 'zoom-airport':
+          this.renderer.zoomToAirport();
+          break;
+
+        case 'zoom-radar':
+          this.renderer.resetView();
+          break;
+      }
+    });
+
+    // Strip clicks select, same as clicking the symbol on the map.
+    this.ui.stripList.addEventListener('click', (event) => {
+      const strip = (event.target as HTMLElement).closest<HTMLElement>('[data-aircraft-id]');
+      if (!strip) return;
+
+      this.selectedId = strip.dataset.aircraftId ?? null;
+      this.updatePanels();
+    });
+
+    // Command buttons go through the engine so every action is validated.
+    this.ui.commandPanel.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-command]');
+      if (!button) return;
+
+      const aircraftId = button.dataset.aircraftId;
+      if (!aircraftId) return;
+
+      this.runCommand(button.dataset.command ?? '', aircraftId);
+    });
+  }
+
+  private cycleTimeScale(): void {
+    this.timeScaleIndex = (this.timeScaleIndex + 1) % TIME_SCALES.length;
+    this.engine.setTimeScale(TIME_SCALES[this.timeScaleIndex]!);
+  }
+
+  /** Translate a panel button into an engine command and report the outcome. */
+  private runCommand(command: string, aircraftId: string): void {
+    const result = this.dispatch(command, aircraftId);
+
+    if (!result.accepted) {
+      // Rejections are shown rather than swallowed: a command that did nothing with no explanation
+      // is indistinguishable from a bug.
+      setStatusText(this.ui.statusLine, `拒否: ${result.rejection?.detail ?? '不明な理由'}`);
+      return;
+    }
+
+    setStatusText(this.ui.statusLine, result.phraseology ?? `${command} 送信`);
+  }
+
+  private dispatch(
+    command: string,
+    aircraftId: string,
+  ): { accepted: boolean; rejection?: { detail?: string }; phraseology?: string } {
+    switch (command) {
+      case 'PUSHBACK_APPROVED':
+        return this.unwrap(
+          this.engine.issueCommand({ type: 'PUSHBACK_APPROVED', aircraftId, direction: 'RIGHT' }),
+        );
+
+      case 'TAXI_CLEARANCE':
+        return this.issueTaxi(aircraftId);
+
+      case 'CLEAR_TAKEOFF':
+        return this.unwrap(
+          this.engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId, runway: 'RWY27' }),
+        );
+
+      case 'CLEAR_TO_LAND':
+        return this.unwrap(
+          this.engine.issueCommand({ type: 'CLEAR_TO_LAND', aircraftId, runway: 'RWY27' }),
+        );
+
+      case 'CHANGE_ALTITUDE_3000':
+        return this.unwrap(
+          this.engine.issueCommand({
+            type: 'CHANGE_ALTITUDE',
+            aircraftId,
+            altitude: altitudeMSL(3000),
+          }),
+        );
+
+      case 'GO_AROUND':
+        return this.unwrap(this.engine.issueCommand({ type: 'GO_AROUND', aircraftId }));
+
+      default:
+        return { accepted: false, rejection: { detail: `未対応の指令: ${command}` } };
+    }
+  }
+
+  /**
+   * Issue a taxi clearance to the active runway's holding point.
+   *
+   * The route is computed from the graph rather than drawn by the player: the MVP has one runway and
+   * a fixed set of stands, so there is nothing for the player to choose here beyond "go".
+   */
+  private issueTaxi(aircraftId: string): {
+    accepted: boolean;
+    rejection?: { detail?: string };
+    phraseology?: string;
+  } {
+    const aircraft = this.engine.getAircraftManager().get(aircraftId);
+    if (!aircraft) return { accepted: false, rejection: { detail: '航空機が見つかりません' } };
+
+    const graph = this.engine.getTaxiwayGraph();
+    const holdPoint = holdingPointNodeId(getActiveRunway(SAKURA_AIRPORT), 'RIGHT');
+
+    // The origin is the node nearest the aircraft's actual position, not a stand name assembled from
+    // its assignment. Building the id from `assignedGate` worked only while every schedule entry named
+    // a gate, and fell back to GATE_1 otherwise — which would route an aircraft from the wrong stand
+    // with no error. Deriving it from position is correct for any aircraft wherever it happens to be,
+    // including one that has been pushed clear of its stand.
+    const origin = resolveTaxiOrigin(graph, aircraft.position);
+
+    if (origin === null) {
+      return { accepted: false, rejection: { detail: '航空機が taxi network 外にいます' } };
+    }
+
+    const route = graph.findPath(origin, holdPoint);
+    if (!route)
+      return { accepted: false, rejection: { detail: `経路が見つかりません (${origin})` } };
+
+    return this.unwrap(
+      this.engine.issueCommand({
+        type: 'TAXI_CLEARANCE',
+        aircraftId,
+        routeNodeIds: route.nodeIds,
+        destination: holdPoint,
+      }),
+    );
+  }
+
+  /** Normalise a CommandResult into the shape the status line expects. */
+  private unwrap(result: {
+    accepted: boolean;
+    rejection?: { detail?: string };
+    phraseology?: string;
+  }): { accepted: boolean; rejection?: { detail?: string }; phraseology?: string } {
+    return result;
+  }
+}
+
+/** Write status text. Kept local so the panels module stays free of engine knowledge. */
+function setStatusText(container: HTMLElement, text: string): void {
+  container.textContent = text;
+}
+
+/** Inject the stylesheet once per document. */
+function injectStyles(): void {
+  if (document.getElementById('atc-ui-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'atc-ui-styles';
+  style.textContent = UI_STYLES;
+  document.head.append(style);
+}
+
+/** Convenience entry point used by main.ts. */
+export function startGame(root: HTMLElement): GameController {
+  return new GameController(root);
+}
+
+/** Re-exported so callers can type a selection without importing the domain layer. */
+export type { AircraftState };

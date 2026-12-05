@@ -1,0 +1,234 @@
+/**
+ * Flight phase state machine.
+ *
+ * Transitions are declared as data in an explicit table rather than scattered
+ * through imperative code. That gives three properties the design requires:
+ *
+ *  1. Every legal transition is enumerable, so "did I miss a case?" is answerable.
+ *  2. Guards are pure predicates evaluated against (aircraft, context).
+ *  3. Illegal transitions are rejected loudly instead of silently corrupting state.
+ */
+
+import type { AircraftId, Clearance, FlightPhase } from './aircraft-types';
+import type { Seconds } from '../units/time';
+import type { AltitudeFeetMSL } from '../units/altitude';
+import type { RunwayId } from './aircraft-types';
+
+/** Context a guard may inspect beyond the aircraft itself. */
+export interface TransitionContext {
+  /** Current simulation time in seconds. */
+  readonly now: Seconds;
+  /** Aircraft that have already left the runway, by runway id. */
+  readonly runwayVacated: ReadonlyMap<RunwayId, boolean>;
+  /** Whether the runway ahead is clear for this aircraft. */
+  readonly runwayClear: (runway: RunwayId) => boolean;
+}
+
+/** A single declared transition between two phases. */
+export interface PhaseTransition {
+  readonly from: FlightPhase;
+  readonly to: FlightPhase;
+  /** Human-readable trigger, used in error messages and the debug overlay. */
+  readonly reason: string;
+  /** Guard: may this transition happen right now? */
+  readonly condition: (aircraft: AircraftLike, context: TransitionContext) => boolean;
+}
+
+/** The subset of aircraft state a guard is allowed to see. */
+export interface AircraftLike {
+  readonly id: AircraftId;
+  readonly phase: FlightPhase;
+  readonly clearance: Clearance | null;
+  readonly assignedRunway: RunwayId | null;
+  readonly targetAltitude: AltitudeFeetMSL | null;
+  readonly pushbackElapsedSeconds: number;
+  readonly distanceTravelledOnRunway: number;
+
+  // Progress markers maintained by the engine and consulted by guards.
+  readonly taxiRouteExhausted?: boolean;
+  readonly hasRotated?: boolean;
+  readonly climbOutComplete?: boolean;
+  readonly approachCleared?: boolean;
+  readonly stabilisedOnFinal?: boolean;
+  readonly touchdownDetected?: boolean;
+  readonly vacatedRunway?: boolean;
+  readonly stoppedOnRunway?: boolean;
+  readonly gateArrived?: boolean;
+  readonly holdingCleared?: boolean;
+}
+
+/** Pushback duration before the tug releases, seconds. */
+export const PUSHBACK_DURATION_SECONDS = 45;
+
+/**
+ * The complete transition table for the MVP.
+ *
+ * Order matters only in that the first matching entry wins; the guards are
+ * written so that at most one entry can match for any given phase.
+ */
+export const PHASE_TRANSITIONS: readonly PhaseTransition[] = [
+  // --- Departure, ground -----------------------------------------------
+  {
+    from: 'AT_GATE',
+    to: 'PUSHBACK',
+    reason: 'pushback clearance issued',
+    condition: (ac) => ac.clearance?.type === 'PUSHBACK',
+  },
+  {
+    from: 'PUSHBACK',
+    to: 'TAXI_OUT',
+    reason: 'pushback complete',
+    condition: (ac) => ac.pushbackElapsedSeconds >= PUSHBACK_DURATION_SECONDS,
+  },
+  {
+    from: 'TAXI_OUT',
+    to: 'WAITING_BEFORE_RUNWAY',
+    reason: 'taxi route completed at the holding point',
+    condition: (ac) => ac.clearance?.type === 'TAXI' && ac.taxiRouteExhausted === true,
+  },
+
+  // --- Departure, airborne ---------------------------------------------
+  {
+    from: 'WAITING_BEFORE_RUNWAY',
+    to: 'TAKEOFF_ROLL',
+    reason: 'takeoff clearance issued and runway clear',
+    condition: (ac, ctx) =>
+      ac.clearance?.type === 'TAKEOFF' &&
+      ac.assignedRunway !== null &&
+      ctx.runwayClear(ac.assignedRunway),
+  },
+  {
+    from: 'TAKEOFF_ROLL',
+    to: 'INITIAL_CLIMB',
+    reason: 'rotation speed reached',
+    condition: (ac) => ac.hasRotated === true,
+  },
+  {
+    from: 'INITIAL_CLIMB',
+    to: 'EN_ROUTE_DEPARTURE',
+    reason: 'cleared by departure and climbing through the transition',
+    condition: (ac) => ac.climbOutComplete === true,
+  },
+  {
+    from: 'EN_ROUTE_DEPARTURE',
+    to: 'EXITED_AIRSPACE',
+    reason: 'left controlled airspace',
+    condition: () => false, // Driven by the engine's boundary check, not a guard.
+  },
+
+  // --- Arrival ----------------------------------------------------------
+  {
+    from: 'EN_ROUTE_ARRIVAL',
+    to: 'DESCENT',
+    reason: 'descent clearance issued',
+    condition: (ac) => ac.clearance?.type === 'CHANGE_ALTITUDE' && ac.targetAltitude !== null,
+  },
+  {
+    from: 'DESCENT',
+    to: 'APPROACH',
+    reason: 'approach clearance issued',
+    condition: (ac) => ac.approachCleared === true,
+  },
+  {
+    from: 'APPROACH',
+    to: 'FINAL_APPROACH',
+    reason: 'intercepted the final approach track and stabilised',
+    condition: (ac) => ac.stabilisedOnFinal === true,
+  },
+  {
+    from: 'FINAL_APPROACH',
+    to: 'TOUCHDOWN',
+    reason: 'touchdown detected on the runway surface',
+    condition: (ac) => ac.touchdownDetected === true,
+  },
+  {
+    from: 'TOUCHDOWN',
+    to: 'LANDING_ROLL',
+    reason: 'main gear settled and reverse thrust selected',
+    condition: () => false, // Immediate; handled by the engine on entry.
+  },
+  {
+    from: 'LANDING_ROLL',
+    to: 'TAXI_IN',
+    reason: 'vacated the runway via an exit taxiway or came to a stop',
+    condition: (ac) => ac.vacatedRunway === true || ac.stoppedOnRunway === true,
+  },
+  {
+    from: 'TAXI_IN',
+    to: 'AT_GATE_COMPLETED',
+    reason: 'arrived at the gate and engines shut down',
+    condition: (ac) => ac.gateArrived === true,
+  },
+
+  // --- Contingency ------------------------------------------------------
+  {
+    from: 'FINAL_APPROACH',
+    to: 'GO_AROUND',
+    reason: 'go-around clearance issued',
+    condition: (ac) => ac.clearance?.type === 'GO_AROUND',
+  },
+  {
+    from: 'APPROACH',
+    to: 'GO_AROUND',
+    reason: 'go-around clearance issued on approach',
+    condition: (ac) => ac.clearance?.type === 'GO_AROUND',
+  },
+  {
+    from: 'DESCENT',
+    to: 'HOLDING',
+    reason: 'holding clearance issued',
+    condition: (ac) => ac.holdingCleared === true,
+  },
+];
+
+/** Find the first transition whose guard passes for this aircraft. */
+export function findNextTransition(
+  aircraft: AircraftLike,
+  context: TransitionContext,
+): PhaseTransition | null {
+  for (const transition of PHASE_TRANSITIONS) {
+    if (transition.from !== aircraft.phase) continue;
+    if (transition.condition(aircraft, context)) return transition;
+  }
+  return null;
+}
+
+/** All transitions declared out of a given phase. */
+export function transitionsFrom(phase: FlightPhase): readonly PhaseTransition[] {
+  return PHASE_TRANSITIONS.filter((t) => t.from === phase);
+}
+
+/** True when `to` is reachable from `from` via a declared transition. */
+export function isDeclaredTransition(from: FlightPhase, to: FlightPhase): boolean {
+  return PHASE_TRANSITIONS.some((t) => t.from === from && t.to === to);
+}
+
+/**
+ * Thrown when code attempts a phase change that the table does not authorise.
+ * Surfacing this as an error is deliberate: silent illegal transitions are how
+ * state machines rot.
+ */
+export class IllegalTransitionError extends Error {
+  constructor(
+    readonly from: FlightPhase,
+    readonly to: FlightPhase,
+    readonly aircraftId: AircraftId,
+  ) {
+    super(`Illegal phase transition for ${aircraftId}: ${from} → ${to}`);
+    this.name = 'IllegalTransitionError';
+  }
+}
+
+/** Assert that a transition is declared, throwing otherwise. */
+export function assertDeclaredTransition(aircraft: AircraftLike, to: FlightPhase): void {
+  if (!isDeclaredTransition(aircraft.phase, to)) {
+    throw new IllegalTransitionError(aircraft.phase, to, aircraft.id);
+  }
+}
+
+/** Phases that can only be entered by an explicit engine action, not a guard. */
+export const ENGINE_DRIVEN_TARGETS: readonly FlightPhase[] = [
+  'EXITED_AIRSPACE',
+  'TOUCHDOWN',
+  'LANDING_ROLL',
+];

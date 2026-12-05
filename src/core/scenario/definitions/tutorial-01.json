@@ -1,0 +1,94 @@
+{
+  "id": "tutorial-01",
+  "name": "First Shift",
+  "nameJa": "はじめてのシフト",
+  "description": "Your first shift at Sakura International. Two departures and two arrivals on a single runway.",
+  "briefingText": [
+    "Welcome to Sakura International Airport.",
+    "You will control one runway, RWY 34.",
+    "Aircraft will request pushback, taxi and clearance over the radio.",
+    "Answer them in the order you judge best — there is no single right answer,",
+    "but separating aircraft and keeping the runway clear matters most."
+  ],
+  "airportId": "FAKE",
+  "activeRunways": ["RWY27"],
+  "startTime": 0,
+  "endTime": 5400,
+  "estimatedDurationMinutes": 45,
+  "difficulty": "tutorial",
+  "weather": {
+    "visibility": 10000,
+    "windDirection": 270,
+    "windSpeed": 10,
+    "temperature": 18,
+    "conditions": "CLEAR"
+  },
+  "aircraftSchedule": [
+    {
+      "aircraftId": "JAL123",
+      "callsign": "JAL123",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 600,
+      "initialGate": "GATE_1",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "ANA456",
+      "callsign": "ANA456",
+      "airline": "NH",
+      "type": "E190",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 1800,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_2"
+    },
+    {
+      "aircraftId": "JAL789",
+      "callsign": "JAL789",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 2400,
+      "initialGate": "GATE_3",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "SKR001",
+      "callsign": "SKR001",
+      "airline": "SK",
+      "type": "B777",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 3600,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_4"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "OBJ_DEPART",
+      "description": "Complete at least two departures",
+      "type": "PRIMARY"
+    },
+    {
+      "id": "OBJ_ARRIVE",
+      "description": "Complete at least one arrival",
+      "type": "PRIMARY"
+    },
+    {
+      "id": "OBJ_CLEAN",
+      "description": "Finish with no separation violations",
+      "type": "BONUS"
+    }
+  ],
+  "successCriteria": {
+    "minimumAircraftCompleted": 2,
+    "maximumSeparationViolations": 3
+  },
+  "tags": ["single-runway", "tutorial", "morning-ops"]
+}

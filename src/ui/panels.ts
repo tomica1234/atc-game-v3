@@ -1,0 +1,267 @@
+/**
+ * Renders panel contents from simulation state.
+ *
+ * Each function takes what it needs and writes text into a container. They are deliberately dumb: no
+ * caching, no diffing, no event handling. The caller decides when to call them, which keeps the
+ * update cadence tied to the frame loop rather than hidden inside a component tree.
+ */
+
+import type { AircraftState } from '../core/domain/aircraft-types';
+import type { LoggedMessage } from '../core/radio/radio-message';
+import { el } from './layout';
+
+/**
+ * Phase names shown to the player, in Japanese. Internal identifiers stay English.
+ *
+ * Exported so a test can assert every phase has a label: a missing entry falls back to the raw
+ * identifier on screen, which is a bug that only shows up when a scenario reaches that phase.
+ */
+export const PHASE_LABELS: Record<string, string> = {
+  AT_GATE: '搭乗口',
+  PUSHBACK: 'プッシュバック',
+  TAXI_OUT: 'タクシー出',
+  WAITING_BEFORE_RUNWAY: '滑走路待ち',
+  TAKEOFF_ROLL: '離陸滑走',
+  INITIAL_CLIMB: '上昇',
+  EN_ROUTE_DEPARTURE: ' departure 領域',
+  EXITED_AIRSPACE: '管制圏外',
+  EN_ROUTE_ARRIVAL: '到着旅程',
+  DESCENT: '降下',
+  APPROACH: 'アプローチ',
+  FINAL_APPROACH: '最終進入',
+  TOUCHDOWN: '接地',
+  LANDING_ROLL: '着走',
+  TAXI_IN: 'タクシー入',
+  AT_GATE_COMPLETED: '完了',
+  GO_AROUND: 'ゴーアラウンド',
+  HOLDING: 'ホールド',
+  CRASHED: '事故',
+};
+
+/** Update the top bar's clock and score readouts. */
+export function updateTopBar(
+  topBar: HTMLElement,
+  atSeconds: number,
+  scoreText: string,
+  timeScale: number,
+  paused: boolean,
+): void {
+  const minutes = Math.floor(atSeconds / 60);
+  const seconds = Math.floor(atSeconds % 60);
+
+  const clock = topBar.querySelector('.clock');
+  if (clock) {
+    clock.textContent = `T+${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+
+  const score = topBar.querySelector('.score');
+  if (score) score.textContent = scoreText;
+
+  const timescaleButton = topBar.querySelector<HTMLButtonElement>('[data-action="timescale"]');
+  if (timescaleButton) timescaleButton.textContent = `速度 x${timeScale}`;
+
+  const pauseButton = topBar.querySelector<HTMLButtonElement>('[data-action="pause"]');
+  if (pauseButton) pauseButton.textContent = paused ? '再開' : '一時停止';
+}
+
+/** Rebuild the flight strip list. Selected aircraft come first. */
+export function updateStrips(
+  container: HTMLElement,
+  aircraft: readonly AircraftState[],
+  selectedId: string | null,
+): void {
+  container.innerHTML = '';
+
+  const ordered = [...aircraft].sort((a, b) => {
+    if (a.id === selectedId) return -1;
+    if (b.id === selectedId) return 1;
+    return a.scheduledDeparture - b.scheduledDeparture;
+  });
+
+  if (ordered.length === 0) {
+    container.append(el('p', 'hint', '航空機いません'));
+    return;
+  }
+
+  for (const state of ordered) {
+    const strip = el('div', `strip ${state.id === selectedId ? 'strip-selected' : ''}`);
+    strip.dataset.aircraftId = state.id;
+
+    // Shape coding alongside colour: a pending request gets a marker that is not just a hue change.
+    if (state.hasPendingRequest) strip.append(el('span', 'strip-alert', '●'));
+
+    const body = el('div', 'strip-body');
+
+    const line1 = el('div', 'strip-line1');
+    line1.append(
+      el('span', `callsign ${state.operation === 'DEPARTURE' ? 'dep' : 'arr'}`, state.callsign),
+      el('span', 'strip-type', state.type),
+    );
+
+    const line2 = el('div', 'strip-line2');
+    line2.textContent = `${Math.round(state.altitude)}ft  ${Math.round(state.speed)}kt`;
+
+    const line3 = el('div', 'strip-line3');
+    line3.textContent = PHASE_LABELS[state.phase] ?? state.phase;
+
+    body.append(line1, line2, line3);
+    strip.append(body);
+
+    container.append(strip);
+  }
+}
+
+/** Rebuild the radio log, newest last. */
+export function updateRadioLog(container: HTMLElement, log: readonly LoggedMessage[]): void {
+  container.innerHTML = '';
+
+  if (log.length === 0) {
+    container.append(el('p', 'hint', '交信なし'));
+    return;
+  }
+
+  // Only the tail is rendered. A long shift would otherwise grow the DOM without bound, and the
+  // player reads recent traffic, not the whole hour.
+  const tail = log.slice(-60);
+
+  for (const entry of tail) {
+    const message = entry.message;
+
+    const row = el('div', `radio-row radio-${message.priority.toLowerCase()}`);
+    if (!entry.acknowledged) row.classList.add('radio-unacked');
+
+    const at = Math.floor(message.atSeconds / 60);
+    row.append(el('span', 'radio-time', `${String(at).padStart(2, '0')}:00`));
+
+    const body = el('div', 'radio-body');
+    body.append(el('div', 'radio-from', message.from));
+    body.append(el('div', 'radio-text', message.text));
+
+    // The Japanese gloss is shown when the simulator provides one, as a help rather than a
+    // replacement: the phraseology is what the aircraft actually heard.
+    if (message.textJa) body.append(el('div', 'radio-ja', message.textJa));
+
+    row.append(body);
+    container.append(row);
+  }
+
+  // Keep the newest message in view without stealing scroll from the player.
+  const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 80;
+  if (nearBottom) container.scrollTop = container.scrollHeight;
+}
+
+/** Rebuild the selected-aircraft detail panel. */
+export function updateDetailPanel(container: HTMLElement, selected: AircraftState | null): void {
+  container.innerHTML = '';
+
+  if (!selected) {
+    container.append(el('p', 'hint', '航空機を選択してください'));
+    return;
+  }
+
+  const grid = el('div', 'detail-grid');
+
+  const rows: readonly (readonly [string, string])[] = [
+    ['コールサイン', selected.callsign],
+    ['機種', selected.type],
+    ['運航', selected.operation === 'DEPARTURE' ? '出港' : '着港'],
+    ['状態', PHASE_LABELS[selected.phase] ?? selected.phase],
+    ['高度', `${Math.round(selected.altitude)} ft`],
+    ['速度', `${Math.round(selected.speed)} kt`],
+    ['針路', `${Math.round(selected.heading)}°`],
+    ['垂直速度', `${Math.round(selected.verticalSpeed)} fpm`],
+    [
+      '目標高度',
+      selected.targetAltitude === null ? '—' : `${Math.round(selected.targetAltitude)} ft`,
+    ],
+    ['滑走路', selected.assignedRunway ?? '—'],
+    ['搭乗口', selected.assignedGate ?? '—'],
+    ['目的地', selected.destinationAirport],
+  ];
+
+  for (const [label, value] of rows) {
+    grid.append(el('div', 'detail-label', label));
+    grid.append(el('div', 'detail-value', value));
+  }
+
+  container.append(grid);
+}
+
+/** Rebuild the command panel with buttons appropriate to the selection. */
+export function updateCommandPanel(container: HTMLElement, selected: AircraftState | null): void {
+  // Keep the heading, replace everything below it.
+  while (container.children.length > 1) container.removeChild(container.lastChild!);
+
+  if (!selected) {
+    container.append(el('p', 'hint', '指令を出す航空機を選択してください'));
+    return;
+  }
+
+  const group = el('div', 'command-group');
+
+  // Which commands are offered depends on phase, because most are invalid otherwise. Rather than
+  // grey out everything, only the plausible ones are shown — the validator still has the final word.
+  const commands: readonly { label: string; command: string }[] = availableCommands(selected);
+
+  if (commands.length === 0) {
+    group.append(el('p', 'hint', 'この状態では指令できません'));
+  }
+
+  for (const entry of commands) {
+    const button = el('button', 'btn btn-command', entry.label);
+    button.dataset.command = entry.command;
+    button.dataset.aircraftId = selected.id;
+    group.append(button);
+  }
+
+  container.append(group);
+}
+
+/** Commands that make sense for an aircraft in its current phase. Exported for testing. */
+export function availableCommands(
+  state: AircraftState,
+): readonly { label: string; command: string }[] {
+  const commands: { label: string; command: string }[] = [];
+
+  switch (state.phase) {
+    case 'AT_GATE':
+      commands.push({ label: 'プッシュバック承認', command: 'PUSHBACK_APPROVED' });
+      break;
+
+    case 'TAXI_OUT':
+      // The taxi route is derived from the graph, so the player issues it rather than drawing one.
+      commands.push({ label: 'タクシー許可（待機点へ）', command: 'TAXI_CLEARANCE' });
+      break;
+
+    case 'WAITING_BEFORE_RUNWAY':
+      commands.push({ label: '離陸許可', command: 'CLEAR_TAKEOFF' });
+      break;
+
+    // An arrival in EN_ROUTE_ARRIVAL cannot be cleared to land yet: the validator accepts that
+    // clearance only from DESCENT onward, and EN_ROUTE_ARRIVAL -> DESCENT happens when an altitude is
+    // assigned. Offering both buttons together left the player to discover that ordering by hitting a
+    // rejection, so each phase offers only what it actually permits.
+    case 'EN_ROUTE_ARRIVAL':
+      commands.push({ label: '降下開始 3000 ft', command: 'CHANGE_ALTITUDE_3000' });
+      break;
+
+    case 'DESCENT':
+      commands.push({ label: '着陸許可', command: 'CLEAR_TO_LAND' });
+      break;
+
+    case 'APPROACH':
+    case 'FINAL_APPROACH':
+      commands.push({ label: 'ゴーアラウンド', command: 'GO_AROUND' });
+      break;
+
+    default:
+      break;
+  }
+
+  return commands;
+}
+
+/** Write a one-line status message, used for command rejections. */
+export function setStatus(container: HTMLElement, text: string): void {
+  container.textContent = text;
+}

@@ -1,0 +1,44 @@
+/**
+ * Application entry point.
+ *
+ * Boots the game: builds the UI shell, starts the engine and render loop, and wires browser input to
+ * engine commands. The simulation itself is headless — everything here is presentation and input.
+ *
+ * Opening the page with `?smoke=1` runs the core smoke checks instead, which verify the simulation in
+ * a real browser context rather than under Node.
+ */
+
+import { startGame } from './ui/game-controller';
+
+function main(): void {
+  const root = document.getElementById('app');
+
+  if (!root) {
+    // Without the shell there is nothing to mount into, and failing quietly would look like a blank
+    // page with no explanation.
+    document.body.textContent = 'Fatal: #app element not found.';
+    return;
+  }
+
+  if (new URLSearchParams(window.location.search).has('smoke')) {
+    void import('./smoke-checks').then((module) => {
+      module.runAllSmokeChecks();
+    });
+    return;
+  }
+
+  try {
+    startGame(root);
+  } catch (error) {
+    // A startup failure should say so on the page rather than leaving a black rectangle.
+    const message = error instanceof Error ? error.message : String(error);
+    root.textContent = `Fatal: ${message}`;
+    console.error('Startup failed:', error);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', main);
+} else {
+  main();
+}

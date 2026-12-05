@@ -1,0 +1,50 @@
+{
+  "name": "atc-game-v3",
+  "version": "0.1.0",
+  "description": "Air Traffic Control Simulation Game",
+  "type": "module",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run test/unit",
+    "test:integration": "vitest run test/integration",
+    "test:e2e": "playwright test",
+    "coverage": "vitest run --coverage",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"src/**/*.{ts,tsx,json}\" \"test/**/*.ts\" \"*.{json,ts,js,mjs}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,json}\" \"test/**/*.ts\"",
+    "type-check": "tsc --noEmit",
+    "verify": "pnpm run type-check && pnpm run lint && pnpm run format:check && pnpm run test"
+  },
+  "keywords": [
+    "game",
+    "simulation",
+    "atc",
+    "aviation"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.10.2",
+    "@typescript-eslint/eslint-plugin": "^8.19.0",
+    "@typescript-eslint/parser": "^8.19.0",
+    "@vitest/coverage-v8": "^2.1.8",
+    "eslint": "^9.17.0",
+    "eslint-config-prettier": "^9.1.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8",
+    "zod": "^4.6.7"
+  }
+}

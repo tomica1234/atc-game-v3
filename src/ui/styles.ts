@@ -1,0 +1,354 @@
+/**
+ * Stylesheet for the UI shell, injected once at startup.
+ *
+ * Lives in TypeScript rather than a .css file so the build has one fewer asset to wire up and the
+ * styles ship inside the same bundle as the code that needs them. Dark theme throughout, per the
+ * design doc: it reduces eye strain over long sessions and matches the radar aesthetic.
+ */
+
+export const UI_STYLES = `
+:root {
+  color-scheme: dark;
+
+  --bg: #0a0e14;
+  --panel: #11161f;
+  --panel-border: #1e2733;
+  --text: #e2e8f0;
+  --text-dim: #94a3b8;
+  --text-faint: #64748b;
+  --accent: #fbbf24;
+  --dep: #4ade80;
+  --arr: #60a5fa;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+
+  --font-data: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-ui: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+#app {
+  height: 100%;
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* --- Top bar -------------------------------------------------------------- */
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--panel-border);
+  flex: 0 0 auto;
+}
+
+.brand {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.clock,
+.score {
+  font-family: var(--font-data);
+  color: var(--text-dim);
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+/* --- Main area ------------------------------------------------------------ */
+
+.main {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-right: 1px solid var(--panel-border);
+  min-height: 0;
+}
+
+.panel-right {
+  border-right: none;
+  border-left: 1px solid var(--panel-border);
+}
+
+.panel-left {
+  width: 240px;
+  flex: 0 0 240px;
+}
+
+.panel-right {
+  width: 320px;
+  flex: 0 0 320px;
+}
+
+.panel-title {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: none;
+  border-bottom: 1px solid var(--panel-border);
+  flex: 0 0 auto;
+}
+
+.center {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.map {
+  flex: 1 1 auto;
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+}
+
+.status-line {
+  flex: 0 0 auto;
+  padding: 4px 12px;
+  font-family: var(--font-data);
+  font-size: 12px;
+  color: var(--text-faint);
+  background: var(--panel);
+  border-top: 1px solid var(--panel-border);
+  min-height: 24px;
+}
+
+/* --- Flight strips -------------------------------------------------------- */
+
+.strip-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.strip {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-bottom: 4px;
+  background: #0d1219;
+  border: 1px solid var(--panel-border);
+  border-left: 3px solid var(--text-faint);
+  cursor: pointer;
+}
+
+.strip:hover {
+  background: #131a24;
+}
+
+.strip-selected {
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+}
+
+.strip-alert {
+  color: var(--warn);
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.strip-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.strip-line1 {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.callsign {
+  font-family: var(--font-data);
+  font-weight: 600;
+}
+
+.callsign.dep {
+  color: var(--dep);
+}
+
+.callsign.arr {
+  color: var(--arr);
+}
+
+.strip-type {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.strip-line2 {
+  font-family: var(--font-data);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.strip-line3 {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+/* --- Detail panel -------------------------------------------------------- */
+
+.panel-detail {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-top: 1px solid var(--panel-border);
+  background: #0d1219;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  font-size: 12px;
+}
+
+.detail-label {
+  color: var(--text-faint);
+}
+
+.detail-value {
+  font-family: var(--font-data);
+  color: var(--text);
+  text-align: right;
+}
+
+/* --- Radio log ----------------------------------------------------------- */
+
+.radio-log {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 6px 8px;
+}
+
+.radio-row {
+  display: flex;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid #161d27;
+}
+
+.radio-time {
+  font-family: var(--font-data);
+  font-size: 11px;
+  color: var(--text-faint);
+  flex: 0 0 auto;
+}
+
+.radio-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.radio-from {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.radio-text {
+  font-family: var(--font-data);
+  font-size: 12px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.radio-ja {
+  font-size: 11px;
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+
+.radio-unacked {
+  background: rgba(245, 158, 11, 0.07);
+}
+
+.radio-urgent .radio-from,
+.radio-emergency .radio-from {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.radio-emergency {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* --- Command panel ------------------------------------------------------- */
+
+.panel-command {
+  flex: 0 0 auto;
+  padding: 8px 14px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--panel-border);
+}
+
+.command-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+/* --- Controls ------------------------------------------------------------ */
+
+.btn {
+  padding: 5px 10px;
+  background: #1a2230;
+  color: var(--text);
+  border: 1px solid #2a3547;
+  border-radius: 3px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: #232d3d;
+}
+
+.btn:active {
+  background: #2c3849;
+}
+
+.btn-command {
+  border-color: #3a4a63;
+}
+
+.hint {
+  margin: 4px 0;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+`;
