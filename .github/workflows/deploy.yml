@@ -16,10 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
+      # pnpm comes from the "packageManager" field in package.json; setting a version here as well
+      # makes pnpm/action-setup fail on the mismatch.
+      - uses: pnpm/action-setup@v4
 
       - name: Setup Node
         uses: actions/setup-node@v4
