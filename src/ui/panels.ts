@@ -6,7 +6,7 @@
  * update cadence tied to the frame loop rather than hidden inside a component tree.
  */
 
-import type { AircraftState } from '../core/domain/aircraft-types';
+import type { AircraftState, ControlSection } from '../core/domain/aircraft-types';
 import type { LoggedMessage } from '../core/radio/radio-message';
 import { el } from './layout';
 
@@ -168,6 +168,23 @@ export function updateTopBar(
 }
 
 /** Rebuild the flight strip list. Selected aircraft come first. */
+/** Strip list section filter state, shared across updates. */
+let stripSectionFilter: ControlSection | 'ALL' = 'ALL';
+
+/** Set the strip list section filter. Exported for tests and UI wiring. */
+export function setStripSectionFilter(section: ControlSection | 'ALL'): void {
+  stripSectionFilter = section;
+}
+
+const STRIP_SECTION_TABS: readonly { id: ControlSection | 'ALL'; label: string }[] = [
+  { id: 'ALL', label: '全体' },
+  { id: 'DELIVERY', label: 'DEL' },
+  { id: 'GROUND', label: 'GND' },
+  { id: 'TOWER', label: 'TWR' },
+  { id: 'DEPARTURE', label: 'DEP' },
+  { id: 'APPROACH', label: 'APP' },
+];
+
 export function updateStrips(
   container: HTMLElement,
   aircraft: readonly AircraftState[],
@@ -175,7 +192,30 @@ export function updateStrips(
 ): void {
   container.innerHTML = '';
 
-  const ordered = [...aircraft].sort((a, b) => {
+  // Section tabs filter the strip list by control section, mirroring the radio tabs.
+  const tabBar = el('div', 'strip-section-tabs');
+  for (const tab of STRIP_SECTION_TABS) {
+    const button = el(
+      'button',
+      `btn btn-radio-tab${tab.id === stripSectionFilter ? ' btn-selected' : ''}`,
+      tab.label,
+    ) as HTMLButtonElement;
+    button.type = 'button';
+    button.dataset.stripSection = tab.id;
+    button.addEventListener('click', () => {
+      setStripSectionFilter(tab.id);
+      updateStrips(container, aircraft, selectedId);
+    });
+    tabBar.append(button);
+  }
+  container.append(tabBar);
+
+  const visible =
+    stripSectionFilter === 'ALL'
+      ? aircraft
+      : aircraft.filter((state) => state.controlSection === stripSectionFilter);
+
+  const ordered = [...visible].sort((a, b) => {
     if (a.id === selectedId) return -1;
     if (b.id === selectedId) return 1;
     return a.scheduledDeparture - b.scheduledDeparture;
