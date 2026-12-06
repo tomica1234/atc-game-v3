@@ -54,6 +54,9 @@ export class GameController {
 
   /** Whether the camera follows the selected aircraft. */
   private followSelected = false;
+
+  /** Whether the result overlay has already been shown this shift. */
+  private resultShown = false;
   private lastFrameTime = 0;
   private frameHandle = 0;
 
@@ -128,8 +131,84 @@ export class GameController {
     this.applyFollow();
     this.draw();
     this.updatePanels();
+    this.checkScenarioEnd();
 
     this.frameHandle = requestAnimationFrame((time) => this.frame(time));
+  }
+
+  /**
+   * Show the result overlay once the scenario reports completion.
+   *
+   * The engine already evaluates success criteria every tick; nothing consumed the result, so a
+   * finished shift kept running with no indication that it was over. The overlay is shown once and
+   * the loop keeps running underneath so the player can still look around.
+   */
+  private checkScenarioEnd(): void {
+    if (this.resultShown) return;
+
+    const status = this.engine.getCompletionStatus();
+    if (status === null || !status.complete) return;
+
+    this.resultShown = true;
+    this.showResultOverlay(status);
+  }
+
+  /** Build and show the post-shift result overlay. */
+  private showResultOverlay(status: { kind: 'SUCCESS' | 'FAILURE' | 'TIME_EXPIRED' | null }): void {
+    const score = this.engine.getScore();
+
+    const overlay = document.createElement('div');
+    overlay.className = 'atc-result';
+
+    const panel = document.createElement('div');
+    panel.className = 'atc-result-panel';
+
+    const heading = document.createElement('h2');
+    heading.textContent =
+      status.kind === 'SUCCESS'
+        ? '業務完了'
+        : status.kind === 'TIME_EXPIRED'
+          ? '時間切れ'
+          : '業務終了';
+    panel.append(heading);
+
+    const grade = document.createElement('div');
+    grade.className = 'atc-result-grade';
+    grade.textContent = `評価 ${score.grade}（${score.overall} 点）`;
+    panel.append(grade);
+
+    const breakdown = document.createElement('div');
+    breakdown.className = 'atc-result-breakdown';
+    for (const [name, component] of Object.entries(score.components)) {
+      const row = document.createElement('div');
+      row.textContent = `${componentLabel(name)}: ${Math.round(component.rawScore)} / 100`;
+      breakdown.append(row);
+    }
+    panel.append(breakdown);
+
+    const events = document.createElement('div');
+    events.className = 'atc-result-events';
+    for (const event of score.events.slice(0, 8)) {
+      const row = document.createElement('div');
+      row.textContent = `${event.description}（${event.points > 0 ? '+' : ''}${event.points}）`;
+      events.append(row);
+    }
+    if (score.events.length === 0) {
+      const row = document.createElement('div');
+      row.textContent = '特記事項なし';
+      events.append(row);
+    }
+    panel.append(events);
+
+    const close = document.createElement('button');
+    close.className = 'btn';
+    close.type = 'button';
+    close.textContent = '閉じる';
+    close.addEventListener('click', () => overlay.remove());
+    panel.append(close);
+
+    overlay.append(panel);
+    this.ui.topBar.parentElement?.append(overlay);
   }
 
   private draw(): void {
@@ -537,6 +616,22 @@ function createRadioSpeech(): BrowserRadioSpeech | null {
   const voices: readonly SpeechSynthesisVoice[] = synth.getVoices();
 
   return new BrowserRadioSpeech(speechSynthesisLike, createUtterance, voices);
+}
+
+/** Japanese labels for score components. */
+function componentLabel(name: string): string {
+  switch (name) {
+    case 'safety':
+      return '安全';
+    case 'punctuality':
+      return '定時性';
+    case 'efficiency':
+      return '効率';
+    case 'procedure':
+      return '手順';
+    default:
+      return name;
+  }
 }
 
 /** Convenience entry point used by main.ts and the stage-select screen. */

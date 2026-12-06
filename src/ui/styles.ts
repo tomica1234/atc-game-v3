@@ -7,6 +7,59 @@
  */
 
 export const UI_STYLES = `
+  /* Post-shift result overlay. */
+  .atc-result {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(6, 9, 14, 0.72);
+    z-index: 40;
+  }
+
+  .atc-result-panel {
+    background: #131a24;
+    border: 1px solid #2f3b4a;
+    border-radius: 10px;
+    padding: 26px 32px;
+    min-width: 380px;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    color: #e2e8f0;
+  }
+
+  .atc-result-panel h2 {
+    margin: 0;
+    font-size: 22px;
+  }
+
+  .atc-result-grade {
+    font-size: 18px;
+    font-weight: 600;
+    color: #fbbf24;
+  }
+
+  .atc-result-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: #cbd5e1;
+  }
+
+  .atc-result-events {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    color: #94a3b8;
+    border-top: 1px solid #2f3b4a;
+    padding-top: 10px;
+  }
+
 :root {
   color-scheme: dark;
 
