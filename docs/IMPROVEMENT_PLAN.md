@@ -140,8 +140,15 @@ Seventh-cycle completions (2026-12-06, all CI green):
 | ------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Ground yield | 235ad95 | Taxiway conflicts resolve automatically: the yielding aircraft is stopped through the normal STOP_TAXI path and released when the pair separates. Priority: arrival yields to departure, later schedule waits, id tiebreak. 8 tests. |
 
+Eighth-cycle completions (2026-12-06, all CI green):
+
+| Item                  | Commit  | What landed                                                                                                                                                          |
+| --------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Itami arrival rush    | de44206 | Fifth stage: 7 arrivals + 4 departures at RJOO on both runways, hard difficulty.                                                                                     |
+| Arrival entry stagger | de44206 | Bug fix: all arrivals spawned at one point and stacked; entry distance now staggers by up to 18 km from schedule. Found by browser-verifying the new stage. 2 tests. |
+
 Still open:
 
 - 3D-readiness audit: confirm sim/render separation holds for a future 3D renderer.
-- Itami stages 3–4 (arrival rush, integrated control).
+- Itami stage 4 (integrated control with all sectors busy).
 - Taxiway re-route suggestions when a held aircraft's route is blocked for long.
