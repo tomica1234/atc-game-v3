@@ -57,6 +57,8 @@ export class AutoController {
   private readonly descended = new Set<string>();
   /** Aircraft ids we have already cleared to land. */
   private readonly landed = new Set<string>();
+  /** Aircraft ids we have already assigned a reduced speed to. */
+  private readonly slowed = new Set<string>();
 
   constructor(options: AutoControllerOptions) {
     this.options = options;
@@ -152,13 +154,21 @@ export class AutoController {
       issued += result.accepted ? 1 : 0;
     }
 
-    // Speed control keeps arrivals inside a sane band without player input.
+    // Speed control keeps arrivals inside a sane band without player input. Issued once
+    // per aircraft: repeating it every tick flooded the radio log with identical
+    // instructions while the aircraft was still decelerating to the assigned speed.
     if (
       (aircraft.phase === 'DESCENT' || aircraft.phase === 'APPROACH') &&
-      aircraft.speed > knots(200)
+      aircraft.speed > knots(200) &&
+      !this.slowed.has(aircraft.id)
     ) {
-      sink.issueCommand({ type: 'CHANGE_SPEED', aircraftId: aircraft.id, speed: knots(180) });
-      issued += 1;
+      const result = sink.issueCommand({
+        type: 'CHANGE_SPEED',
+        aircraftId: aircraft.id,
+        speed: knots(180),
+      });
+      if (result.accepted) this.slowed.add(aircraft.id);
+      issued += result.accepted ? 1 : 0;
     }
 
     void now;
@@ -181,6 +191,7 @@ export class AutoController {
     this.tookOff.delete(aircraftId);
     this.descended.delete(aircraftId);
     this.landed.delete(aircraftId);
+    this.slowed.delete(aircraftId);
   }
 
   private activeRunway(): RunwayData {
