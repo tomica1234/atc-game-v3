@@ -89,12 +89,22 @@ Items 1–7 and 10–11 are done. Commits in order:
 Verification at each step: `pnpm run verify` (1083 tests) plus browser screenshots in
 `/tmp/pwreview/`. Live site confirmed showing the title screen with both stages.
 
-### Remaining (P2/P3, not started)
+### Remaining (P2/P3)
 
-- Top bar fields: stage name, progress, weather, active runway, safety indicator.
-- Strip list columns: scheduled time, delay, assigned controller.
-- Ground conflict gameplay: congestion modelling, conflict-handling decisions.
-- Future-position prediction and issued-route overlay on the map.
-- Itami (RJOO) airport data with researched layout; simplified parts recorded.
-- Sector separation (DEL/GND/TWR/DEP/APP) with rule-based auto-controllers.
+Second-cycle completions (2026-12-06, all CI green):
+
+| Item              | Commit  | What landed                                                                                                                                                                                                                                                           |
+| ----------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Top bar fields    | 4d1bc84 | Stage name, progress count, weather summary, active runway, colour-coded safety indicator.                                                                                                                                                                            |
+| Strip columns     | 29ff3cc | Scheduled time, delay indicator and control section per strip.                                                                                                                                                                                                        |
+| Map overlays      | e0fe5cb | Issued taxi route as a cyan dashed polyline (read from the clearance, not the consumed route); dead-reckoning future-position ghosts.                                                                                                                                 |
+| Ground conflicts  | cd96577 | SafetyChecker ground scan (150 m / 60 m severe), GROUND_CONFLICT event, status-line warning with both callsigns. 6 tests.                                                                                                                                             |
+| Itami airport     | 7124478 | RJOO/ITM data: two parallel runways (2999×61 m and 1828×46 m on the 140/320 axis), North/South terminals, parallel taxiways with cross-links, five gates. Sources recorded in the file header; simplifications listed. Validator accepts L/C/R designations. 6 tests. |
+| Sector separation | 3f7b9a3 | Rule-based control-section handoff on every phase change (GROUND→TOWER→DEPARTURE for departures, APPROACH→TOWER→GROUND for arrivals). Visible in the strip list. 3 tests.                                                                                             |
+
+Still open:
+
+- Ground conflict _gameplay_: the detection exists; congestion modelling and explicit
+  hold/re-route decisions on taxiways are not built yet.
 - 3D-readiness audit: confirm sim/render separation holds for a future 3D renderer.
+- Itami is data-only: no scenario runs there yet, and the engine still defaults to Sakura.
