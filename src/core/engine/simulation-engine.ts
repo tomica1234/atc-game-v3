@@ -40,6 +40,7 @@ import {
 } from '../scenario/completion-tracker';
 import type { ScenarioDefinition } from '../scenario/scenario-schema';
 import { RadioSystem, type RadioTickResult } from '../radio/radio-system';
+import type { SpeechOutput } from '../radio/speech-output';
 import type { RadioMessage } from '../radio/radio-message';
 import type { PilotRequest } from '../radio/request-generator';
 import type { ScenarioScore } from '../scoring/scenario-score';
@@ -146,6 +147,11 @@ export interface SimulationEngineOptions {
   readonly airport?: AirportData;
   /** Set false to disable safety checking entirely (used by some tests). */
   readonly safetyEnabled?: boolean;
+  /**
+   * Speech output for radio messages. The presentation layer supplies a browser-backed
+   * implementation; headless runs and tests leave this undefined and get the silent one.
+   */
+  readonly speech?: SpeechOutput;
 }
 
 /** A read-only view of engine state, safe to hand to a renderer. */
@@ -281,6 +287,7 @@ export class SimulationEngine {
     this.radioSystem = new RadioSystem({
       airportName: this.airport.name,
       random: this.rng,
+      ...(options.speech !== undefined ? { speech: options.speech } : {}),
     });
 
     // The bus reads the clock at issue time, so it is given a thunk rather than a value.

@@ -8,6 +8,8 @@
  */
 
 import { SimulationEngine } from '../core/engine/simulation-engine';
+import type { SpeechSynthesisLike, UtteranceFactory } from '../core/radio/speech-output';
+import { BrowserRadioSpeech } from '../rendering/audio/browser-speech';
 import { getActiveRunway, SAKURA_AIRPORT } from '../core/airport/airport-data';
 import { holdingPointNodeId, resolveTaxiOrigin } from '../core/airport/taxiway-graph';
 import { altitudeMSL } from '../core/units/altitude';
@@ -42,6 +44,12 @@ export class GameController {
   private selectedId: string | null = null;
   private paused = false;
   private timeScaleIndex = DEFAULT_TIME_SCALE_INDEX;
+
+  /** Browser radio voice. Null when the browser offers no speech synthesis. */
+  private readonly radioSpeech: BrowserRadioSpeech | null = createRadioSpeech();
+
+  /** Whether radio audio is currently enabled. */
+  private voiceEnabled = true;
   private lastFrameTime = 0;
   private frameHandle = 0;
 
@@ -59,7 +67,10 @@ export class GameController {
   constructor(root: HTMLElement) {
     injectStyles();
 
-    this.engine = new SimulationEngine({ seed: 42 });
+    this.engine = new SimulationEngine({
+      seed: 42,
+      ...(this.radioSpeech !== null ? { speech: this.radioSpeech } : {}),
+    });
     this.renderer = new CanvasRenderer(SAKURA_AIRPORT);
     this.ui = buildUi(root);
 
@@ -277,6 +288,10 @@ export class GameController {
         case 'zoom-radar':
           this.renderer.resetView();
           break;
+
+        case 'toggle-voice':
+          this.toggleVoice(button);
+          break;
       }
     });
 
@@ -299,6 +314,18 @@ export class GameController {
 
       this.runCommand(button.dataset.command ?? '', aircraftId);
     });
+  }
+
+  /** Toggle radio audio and update the button label to match. */
+  private toggleVoice(button: HTMLButtonElement): void {
+    this.voiceEnabled = !this.voiceEnabled;
+
+    if (this.radioSpeech !== null) {
+      this.radioSpeech.setOptions({ muted: !this.voiceEnabled });
+      if (!this.voiceEnabled) this.radioSpeech.cancel();
+    }
+
+    button.textContent = this.voiceEnabled ? '音声: 入' : '音声: 切';
   }
 
   private cycleTimeScale(): void {
@@ -425,6 +452,33 @@ function injectStyles(): void {
   style.id = 'atc-ui-styles';
   style.textContent = UI_STYLES;
   document.head.append(style);
+}
+
+/**
+ * Build the browser radio voice, or null when speech synthesis is unavailable.
+ *
+ * Voices load asynchronously in most browsers, so this reads whatever is present at startup and
+ * leaves per-utterance selection to BrowserRadioSpeech.configureUtterance, which re-reads the
+ * list on every transmission. A missing API yields null and the game stays text-only.
+ */
+function createRadioSpeech(): BrowserRadioSpeech | null {
+  const synth = typeof window !== 'undefined' ? (window.speechSynthesis ?? null) : null;
+  if (synth === null) return null;
+
+  const speechSynthesisLike: SpeechSynthesisLike = {
+    speak: (u) => synth.speak(u as SpeechSynthesisUtterance),
+    cancel: () => synth.cancel(),
+    get speaking() {
+      return synth.speaking;
+    },
+  };
+
+  const createUtterance: UtteranceFactory = (text) => new SpeechSynthesisUtterance(text);
+
+  // The voice list is usually empty this early; the getter re-reads it per transmission.
+  const voices: readonly SpeechSynthesisVoice[] = synth.getVoices();
+
+  return new BrowserRadioSpeech(speechSynthesisLike, createUtterance, voices);
 }
 
 /** Convenience entry point used by main.ts. */
