@@ -282,9 +282,15 @@ export class ScenarioManager {
     const staggerSeconds = ((entry.scheduledArrival ?? 0) % 900) / 900;
     const entryDistance = this.arrivalEntryDistanceM + staggerSeconds * 18_000;
 
+    // Place the aircraft along the reciprocal of the approach heading, measured from the
+    // runway threshold rather than from the world origin. Using the origin put arrivals up to
+    // 2 km off the extended centreline on airports whose threshold is not at (0, 0), and the
+    // approach logic could not correct because the aircraft was already aligned with the final
+    // track heading — it just flew parallel alongside the runway.
+    const threshold = runway?.thresholdPosition ?? { x: 0, y: 0 };
     const spawnPosition = position(
-      Math.sin(offsetRadians) * entryDistance,
-      Math.cos(offsetRadians) * entryDistance,
+      threshold.x + Math.sin(offsetRadians) * entryDistance,
+      threshold.y + Math.cos(offsetRadians) * entryDistance,
     );
 
     return {

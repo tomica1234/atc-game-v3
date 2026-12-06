@@ -706,6 +706,12 @@ export class SimulationEngine {
   private rebuildForAirport(airport: AirportData): void {
     this.airport = airport;
 
+    // The manager holds its own airport reference for runway lookups, elevation and
+    // touchdown geometry. Without this it kept the previous airport's data after a
+    // scenario load switched fields, so flyApproach and detectTouchdown could not find
+    // the cleared runway and arrivals never stabilised on final.
+    this.manager.reconfigureAirport(airport);
+
     this.runwayController.reconfigure({ airport });
     this.taxiwayGraph = buildTaxiwayGraph(airport);
     this.taxiExecutor.reconfigureGraph(this.taxiwayGraph);

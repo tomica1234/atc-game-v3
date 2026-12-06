@@ -340,8 +340,14 @@ describe('scenario manager: placement', () => {
     const entry = manager.scenario.aircraftSchedule.find((e) => e.operation === 'ARRIVAL')!;
     const placement = manager.placementFor(entry);
 
-    const distanceFromField = Math.hypot(placement.position.x, placement.position.y);
-    expect(distanceFromField).toBeCloseTo(20000, -2);
+    // The spawn is placed relative to the runway threshold, not the world origin.
+    // Measure from the threshold so the test checks the entry distance, not the
+    // threshold offset.
+    const runway = SAKURA_AIRPORT.runways[0]!;
+    const dx = placement.position.x - runway.thresholdPosition.x;
+    const dy = placement.position.y - runway.thresholdPosition.y;
+    const distanceFromThreshold = Math.hypot(dx, dy);
+    expect(distanceFromThreshold).toBeCloseTo(20000, -2);
   });
 
   it('gives every placement a normalised heading', () => {

@@ -59,6 +59,17 @@ const TURN_ONTO_FINAL_TOLERANCE_M = 300;
 /** Altitude error within which an approach counts as stabilised, in feet. */
 const STABILISED_ALTITUDE_TOLERANCE_FT = 200;
 
+/**
+ * Maximum distance from the threshold at which an aircraft counts as stabilised on final.
+ *
+ * Without this gate an arrival that is already aligned and level far out triggers the
+ * APPROACH -> FINAL_APPROACH transition immediately, then sits in FINAL_APPROACH for minutes
+ * while it closes on the field. Touchdown detection only fires over the runway surface, so the
+ * aircraft never lands until it arrives — but by then the phase has been wrong for a long time
+ * and the controller sees "final approach" on a aircraft 50 km out.
+ */
+const STABILISED_ON_FINAL_MAX_DISTANCE_M = 5_000;
+
 /** Speed an aircraft slows to on final approach, in knots. */
 const APPROACH_SPEED_KT = 140;
 
@@ -110,6 +121,18 @@ export class AircraftManager {
   private readonly onPhaseChange: ((record: PhaseChangeRecord) => void) | undefined;
   private readonly isRunwayClear: (runway: string) => boolean;
   private readonly onTaxiStep: ((state: AircraftState, dt: number) => AircraftState) | undefined;
+
+  /**
+   * Point the manager at a different airport after construction.
+   *
+   * `SimulationEngine.rebuildForAirport` updates every subsystem except this one, so an
+   * aircraft loaded for Itami kept reasoning about Sakura's runways and elevation. The
+   * runway lookup in `flyApproach` and `detectTouchdown` returned null because the id
+   * existed at Itami but not at the stale airport the manager held.
+   */
+  reconfigureAirport(airport: AirportData): void {
+    (this as unknown as { airport: AirportData }).airport = airport;
+  }
 
   constructor(options: AircraftManagerOptions) {
     this.airport = options.airport;
@@ -282,12 +305,25 @@ export class AircraftManager {
       (state.position.x - threshold.x) * Math.cos(axisRadians) -
       (state.position.y - threshold.y) * Math.sin(axisRadians);
 
-    // Only turn when still well clear of the runway and far enough out that the intercept is
-    // shallow. An aircraft already aligned keeps its heading.
-    const shouldTurn = Math.abs(crossTrack) > TURN_ONTO_FINAL_TOLERANCE_M && alongAxis < 0;
+    // Turn when the aircraft is offset from the extended centreline by more than the tolerance.
+    // The old condition also required alongAxis < 0 (short of the threshold), which meant an
+    // arrival that crossed the threshold while still offset stopped correcting and flew parallel
+    // alongside the runway forever. Removing the alongAxis gate lets the aircraft turn onto the
+    // centreline regardless of whether it has passed the threshold yet; an already-aligned
+    // aircraft keeps its heading because crossTrack stays within tolerance.
+    const shouldTurn = Math.abs(crossTrack) > TURN_ONTO_FINAL_TOLERANCE_M;
 
     if (shouldTurn) {
-      state = { ...state, targetHeading: finalTrack };
+      // Lateral correction: turn toward the centreline. The sign must be such that a negative
+      // crossTrack (aircraft left of the extended centreline) produces a positive heading offset
+      // (turn right). The old formula had the opposite sign, so an aircraft placed on a parallel
+      // runway's centreline turned further away and its offset grew without bound.
+      // Clamp to +/-30 degrees so the turn is never too aggressive at close range.
+      const lateralCorrectionDeg = Math.max(
+        -30,
+        Math.min(30, (-crossTrack / Math.max(500, Math.abs(alongAxis))) * (180 / Math.PI) * 3),
+      );
+      state = { ...state, targetHeading: normalizeHeading(finalTrack + lateralCorrectionDeg) };
     } else if (state.targetHeading !== null && !shouldTurn) {
       state = { ...state, targetHeading: null };
     }
@@ -315,14 +351,18 @@ export class AircraftManager {
     );
 
     // Aligned and within a few hundred feet of the glide path counts as stabilised. That is what
-    // lets the transition table move the aircraft to FINAL_APPROACH.
+    // lets the transition table move the aircraft to FINAL_APPROACH. The distance gate prevents
+    // a premature transition: an aircraft 50 km out that happens to be aligned and level would
+    // otherwise enter FINAL_APPROACH immediately and never reach the runway because touchdown
+    // detection requires being over the paved surface.
     const headingAligned = Math.abs(shortestDiff(state.heading, finalTrack)) < 10;
     const onGlidePath = Math.abs(state.altitude - glideAltitude) < STABILISED_ALTITUDE_TOLERANCE_FT;
+    const closeEnough = distanceToThreshold < STABILISED_ON_FINAL_MAX_DISTANCE_M;
 
     return {
       ...state,
       targetAltitude: glideAltitude,
-      ...(headingAligned && onGlidePath ? { stabilisedOnFinal: true } : {}),
+      ...(headingAligned && onGlidePath && closeEnough ? { stabilisedOnFinal: true } : {}),
     };
   }
 
