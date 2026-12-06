@@ -468,10 +468,11 @@ export class CommandBus {
       clearance: { type: 'LANDING', runway: command.runway, issuedAt: now },
       // Write the cleared runway back so flyApproach and the touchdown check use it.
       assignedRunway: command.runway,
-      // A landing clearance is what puts an aircraft on the approach. Without this the arrival
-      // flies straight over the field: EN_ROUTE_ARRIVAL only leaves for DESCENT on an altitude
-      // change, and nothing else in the chain ever sets the flags the later transitions wait on.
-      phase: 'APPROACH',
+      // Set approachCleared so the transition table can move DESCENT -> APPROACH naturally.
+      // Do NOT force phase to APPROACH here: an aircraft that is still far from the field or
+      // on a parallel runway's centreline should not be teleported into the approach phase.
+      // The transition table checks approachCleared === true and moves the aircraft at the
+      // right time based on its actual position and alignment.
       approachCleared: true,
       phraseology: `${aircraft.callsign}, ${this.windPhrase()}, ${runwayName}, cleared to land.`,
     };

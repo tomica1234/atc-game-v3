@@ -34,7 +34,7 @@ import {
 import { knots, verticalSpeedFPM } from '../units/speed';
 import { mslToAgl } from '../units/altitude';
 import { distance } from '../math/vector2d';
-import { isPositionOverRunway } from '../airport/runway-geometry';
+import { isPositionOverRunway, toRunwayCoordinates } from '../airport/runway-geometry';
 import type { AirportData, RunwayData } from '../airport/airport-data';
 import { normalizeHeading } from '../units/angle';
 
@@ -54,7 +54,11 @@ export interface PhaseChangeRecord {
 const TOUCHDOWN_THRESHOLD_AGL_FT = 50;
 
 /** Lateral tolerance for considering an aircraft on the extended centreline, in metres. */
-const TURN_ONTO_FINAL_TOLERANCE_M = 300;
+// Tolerance for lateral alignment on final. Must be close to the runway half-width so the
+// aircraft actually stops correcting only when it is over the paved surface. The previous value
+// of 300 m let an aircraft sit 170 m off centreline and still count as aligned, well outside
+// the 23 m half-width of a typical runway, so touchdown detection never fired.
+const TURN_ONTO_FINAL_TOLERANCE_M = 50;
 
 /** Altitude error within which an approach counts as stabilised, in feet. */
 const STABILISED_ALTITUDE_TOLERANCE_FT = 200;
@@ -69,6 +73,13 @@ const STABILISED_ALTITUDE_TOLERANCE_FT = 200;
  * and the controller sees "final approach" on a aircraft 50 km out.
  */
 const STABILISED_ON_FINAL_MAX_DISTANCE_M = 5_000;
+
+/**
+ * Maximum lateral offset from the extended centreline at which an aircraft counts as
+ * established on final. Prevents a premature transition when the aircraft is close in
+ * distance but still on a parallel runway's track.
+ */
+const STABILISED_ON_FINAL_MAX_CROSS_TRACK_M = 500;
 
 /** Speed an aircraft slows to on final approach, in knots. */
 const APPROACH_SPEED_KT = 140;
@@ -319,6 +330,9 @@ export class AircraftManager {
       // (turn right). The old formula had the opposite sign, so an aircraft placed on a parallel
       // runway's centreline turned further away and its offset grew without bound.
       // Clamp to +/-30 degrees so the turn is never too aggressive at close range.
+      // Negative crossTrack means the aircraft is to the left of the extended centreline;
+      // turning right (increasing heading) closes the offset. The negation converts the
+      // lateral error into the correct turn direction.
       const lateralCorrectionDeg = Math.max(
         -30,
         Math.min(30, (-crossTrack / Math.max(500, Math.abs(alongAxis))) * (180 / Math.PI) * 3),
@@ -334,7 +348,11 @@ export class AircraftManager {
     // what a pilot actually does, so this is both correct and realistic.
     const approachSpeed = knots(APPROACH_SPEED_KT);
 
-    if (state.speed > approachSpeed && alongAxis < 0) {
+    // Slow to approach speed whenever the aircraft is in an approach phase. The old condition
+    // also required alongAxis < 0, which meant an aircraft that entered APPROACH past the
+    // threshold (e.g. on a parallel runway's centreline) never decelerated and flew away at
+    // cruise speed forever.
+    if (state.speed > approachSpeed) {
       state = { ...state, targetSpeed: approachSpeed };
     }
 
@@ -357,7 +375,16 @@ export class AircraftManager {
     // detection requires being over the paved surface.
     const headingAligned = Math.abs(shortestDiff(state.heading, finalTrack)) < 10;
     const onGlidePath = Math.abs(state.altitude - glideAltitude) < STABILISED_ALTITUDE_TOLERANCE_FT;
-    const closeEnough = distanceToThreshold < STABILISED_ON_FINAL_MAX_DISTANCE_M;
+    // Require both proximity and lateral alignment. An aircraft on a parallel runway's
+    // centreline can be within 5 km of this runway's threshold yet still 2 km off to the side;
+    // the old distance-only gate let it trigger FINAL_APPROACH immediately. Requiring the
+    // cross-track error to be small ensures the aircraft is actually established on final.
+    const euclideanDistToThreshold = Math.sqrt(
+      (state.position.x - threshold.x) ** 2 + (state.position.y - threshold.y) ** 2,
+    );
+    const closeEnough =
+      euclideanDistToThreshold < STABILISED_ON_FINAL_MAX_DISTANCE_M &&
+      Math.abs(crossTrack) < STABILISED_ON_FINAL_MAX_CROSS_TRACK_M;
 
     return {
       ...state,
@@ -405,12 +432,24 @@ export class AircraftManager {
     };
   }
 
-  /** True when an aircraft is over the runway surface. */
+  /** True when an aircraft is over the runway surface (with landing tolerance). */
   private isOverRunwaySurface(state: AircraftState): boolean {
     const runway = this.runwayFor(state.assignedRunway);
     if (!runway) return false;
 
-    return isPositionOverRunway(state.position, runway);
+    if (isPositionOverRunway(state.position, runway)) return true;
+
+    // Allow a small lateral tolerance beyond the paved surface width. Real landing gear has
+    // spread and the simulation's position update can accumulate a few metres of cross-track
+    // error during the final flare. Without this, an aircraft that is visually on short final
+    // but slightly off centreline never triggers touchdown even though it would in reality.
+    const { alongRunway, crossTrack } = toRunwayCoordinates(state.position, runway);
+    const landingToleranceM = 15;
+    return (
+      alongRunway >= 0 &&
+      alongRunway <= runway.lengthMeters &&
+      Math.abs(crossTrack) <= runway.widthMeters / 2 + landingToleranceM
+    );
   }
 
   /** Look up a runway by id from the injected airport. */

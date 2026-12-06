@@ -43,7 +43,12 @@ export const ARRIVAL_ENTRY_ALTITUDE_FT = 10000;
 export const ARRIVAL_ENTRY_SPEED_KT = 280;
 
 /** Distance from the airport at which arrivals appear, metres (~30 NM). */
-export const ARRIVAL_ENTRY_DISTANCE_M = 55560;
+// 120 km (~65 NM) gives arrivals enough time to be intercepted onto the correct runway's
+// centreline before reaching the field. At 280 kt this is about 14 minutes of flight, which
+// is sufficient for the lateral correction logic in flyApproach to close a ~2 km offset on
+// parallel runways. The previous value of 55 km put aircraft past the threshold by the time
+// they reached DESCENT, leaving no room for interception.
+export const ARRIVAL_ENTRY_DISTANCE_M = 120_000;
 
 // ---------------------------------------------------------------------------
 // Traffic density
