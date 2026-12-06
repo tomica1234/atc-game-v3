@@ -13,6 +13,7 @@ import { BrowserRadioSpeech } from '../rendering/audio/browser-speech';
 import { getActiveRunway, SAKURA_AIRPORT } from '../core/airport/airport-data';
 import { holdingPointNodeId, resolveTaxiOrigin } from '../core/airport/taxiway-graph';
 import { altitudeMSL } from '../core/units/altitude';
+import type { WorldPosition } from '../core/math/vector2d';
 import { knots } from '../core/units/speed';
 import { isTerminalPhase, type AircraftState } from '../core/domain/aircraft-types';
 import type { ScenarioScore } from '../core/scoring/scenario-score';
@@ -253,7 +254,32 @@ export class GameController {
       .filter((state) => state.id === this.selectedId)
       .map((state) => ({ aircraftId: state.id, kind: 'SELECTED' as const }));
 
-    this.renderer.render({ aircraft, highlights });
+    // Issued taxi routes: the clearance holds the full route as issued, while taxiRouteNodeIds is
+    // consumed node by node as the aircraft moves. Reading the clearance means the overlay shows
+    // the whole path the player cleared, not just what is left.
+    const graph = this.engine.getTaxiwayGraph();
+    const taxiRoutes = new Map<string, readonly WorldPosition[]>();
+    for (const state of aircraft) {
+      const clearance = state.clearance;
+      if (clearance === null || clearance.type !== 'TAXI') continue;
+
+      const positions: WorldPosition[] = [];
+      for (const nodeId of clearance.routeNodeIds) {
+        const node = graph.getNode(nodeId);
+        if (node !== null) positions.push(node.position);
+      }
+      if (positions.length >= 2) taxiRoutes.set(state.id, positions);
+    }
+
+    // Future positions: a short extrapolation along the current heading and speed, enough to hint
+    // at where the aircraft will be in a few seconds without pretending to be a full trajectory.
+    const futurePositions = new Map<string, readonly WorldPosition[]>();
+    for (const state of aircraft) {
+      const future = predictFuturePositions(state, 3);
+      if (future.length > 0) futurePositions.set(state.id, future);
+    }
+
+    this.renderer.render({ aircraft, highlights, taxiRoutes, futurePositions });
   }
 
   /**
@@ -720,6 +746,37 @@ function createRadioSpeech(): BrowserRadioSpeech | null {
   const voices: readonly SpeechSynthesisVoice[] = synth.getVoices();
 
   return new BrowserRadioSpeech(speechSynthesisLike, createUtterance, voices);
+}
+
+/**
+ * Predict a few future positions by extrapolating heading and speed.
+ *
+ * This is deliberately simple: constant-velocity dead reckoning at one-second intervals. A full
+ * trajectory would need the flight model, which lives in the engine; the strip's purpose is to hint
+ * at direction of travel so the player can anticipate a conflict, not to predict it exactly.
+ */
+function predictFuturePositions(state: AircraftState, steps: number): WorldPosition[] {
+  const positions: WorldPosition[] = [];
+
+  // Ground aircraft are excluded: their future is along the taxi route, already drawn as an overlay.
+  if (state.phase === 'AT_GATE' || state.phase === 'PUSHBACK' || state.phase === 'TAXI_OUT') {
+    return positions;
+  }
+
+  const headingRad = (state.heading * Math.PI) / 180;
+  // Speed is in knots; convert to metres per second for a per-second step.
+  const metresPerSecond = (state.speed * 1852) / 3600;
+
+  let x = state.position.x;
+  let y = state.position.y;
+
+  for (let i = 0; i < steps; i++) {
+    x += Math.sin(headingRad) * metresPerSecond;
+    y -= Math.cos(headingRad) * metresPerSecond;
+    positions.push({ x, y });
+  }
+
+  return positions;
 }
 
 /** Short weather summary for the top bar: visibility class plus wind. */

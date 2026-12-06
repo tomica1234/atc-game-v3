@@ -36,6 +36,12 @@ export const COLOR_BUILDING_EDGE = '#556070';
 /** Control tower: distinct so it is findable at a glance. */
 export const COLOR_TOWER = '#4a5568';
 
+/** Issued taxi route overlay: a cyan dashed line the player can trace. */
+export const COLOR_ROUTE_OVERLAY = '#22d3ee';
+
+/** Future-position ghost: a faint hollow circle ahead of the aircraft. */
+export const COLOR_FUTURE_GHOST = '#64748b';
+
 /** Controlled airspace boundary. Dashed so it reads as a limit rather than a feature. */
 export const COLOR_AIRSPACE_BOUNDARY = '#2f4a5e';
 

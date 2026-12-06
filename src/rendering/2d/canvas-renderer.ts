@@ -8,6 +8,7 @@
 
 import type { AirportData } from '../../core/airport/airport-data';
 import type { AircraftState } from '../../core/domain/aircraft-types';
+import type { WorldPosition } from '../../core/math/vector2d';
 import {
   CoordinateTransformer,
   DEFAULT_CAMERA,
@@ -20,12 +21,28 @@ import {
 } from '../../core/math/coordinate-transform';
 import { drawAirport } from './draw-airport';
 import { drawAircraft, type AircraftHighlight } from './draw-aircraft';
-import { COLOR_BACKGROUND } from '../palette';
+import { COLOR_BACKGROUND, COLOR_FUTURE_GHOST, COLOR_ROUTE_OVERLAY } from '../palette';
 
 /** Everything one frame needs. Assembled by the caller so this class stays stateless about gameplay. */
 export interface RenderFrame {
   readonly aircraft: readonly AircraftState[];
   readonly highlights?: readonly AircraftHighlight[];
+
+  /**
+   * Issued taxi routes to draw as a polyline under each aircraft, keyed by aircraft id.
+   *
+   * The player needs to see the route they issued, not just infer it from the aircraft's movement.
+   * Each entry is the world-space polyline of node positions for that aircraft's clearance.
+   */
+  readonly taxiRoutes?: ReadonlyMap<string, readonly WorldPosition[]>;
+
+  /**
+   * Future positions to draw as ghost markers, keyed by aircraft id.
+   *
+   * A short-term prediction of where each aircraft will be, so the player can anticipate conflicts
+   * instead of reacting to them. Each entry is a list of world positions at increasing time offsets.
+   */
+  readonly futurePositions?: ReadonlyMap<string, readonly WorldPosition[]>;
 }
 
 export class CanvasRenderer {
@@ -131,6 +148,8 @@ export class CanvasRenderer {
     ctx.fillRect(0, 0, width, height);
 
     drawAirport(ctx, this.airport, transformer);
+    drawTaxiRoutes(ctx, frame.taxiRoutes, transformer);
+    drawFuturePositions(ctx, frame.futurePositions, transformer);
     drawAircraft(ctx, frame.aircraft, transformer, frame.highlights ?? []);
   }
 
@@ -165,4 +184,57 @@ export class CanvasRenderer {
 
     return best;
   }
+}
+
+/** Draw issued taxi routes as dashed polylines under the aircraft. */
+function drawTaxiRoutes(
+  ctx: CanvasRenderingContext2D,
+  routes: ReadonlyMap<string, readonly WorldPosition[]> | undefined,
+  transformer: CoordinateTransformer,
+): void {
+  if (routes === undefined || routes.size === 0) return;
+
+  ctx.save();
+  ctx.strokeStyle = COLOR_ROUTE_OVERLAY;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+
+  for (const positions of routes.values()) {
+    if (positions.length < 2) continue;
+
+    ctx.beginPath();
+    const first = transformer.worldToScreen(positions[0]!);
+    ctx.moveTo(first.x, first.y);
+    for (let i = 1; i < positions.length; i++) {
+      const point = transformer.worldToScreen(positions[i]!);
+      ctx.lineTo(point.x, point.y);
+    }
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/** Draw future-position ghosts as small hollow circles along the predicted path. */
+function drawFuturePositions(
+  ctx: CanvasRenderingContext2D,
+  futures: ReadonlyMap<string, readonly WorldPosition[]> | undefined,
+  transformer: CoordinateTransformer,
+): void {
+  if (futures === undefined || futures.size === 0) return;
+
+  ctx.save();
+  ctx.strokeStyle = COLOR_FUTURE_GHOST;
+  ctx.lineWidth = 1;
+
+  for (const positions of futures.values()) {
+    for (const position of positions) {
+      const point = transformer.worldToScreen(position);
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
 }
