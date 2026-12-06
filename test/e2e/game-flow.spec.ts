@@ -23,6 +23,10 @@ test.describe('title and stage selection', () => {
 
     await page.locator('.atc-stage').first().click();
 
+    // The duty picker appears; choose TWR to continue.
+    await expect(page.locator('.atc-duty')).toHaveCount(5);
+    await page.locator('.atc-duty').nth(2).click();
+
     // The title screen disappears and the game shell appears.
     await expect(page.locator('.atc-title')).toHaveCount(0);
     await expect(page.locator('.top-bar')).toBeVisible();
@@ -33,6 +37,7 @@ test.describe('title and stage selection', () => {
 test('pushback then taxi issues a clearance and readback', async ({ page }) => {
   await page.goto('.');
   await page.locator('.atc-stage').first().click();
+  await page.locator('.atc-duty').nth(2).click();
 
   // Select JAL123 and approve pushback.
   await page.locator('.strip[data-aircraft-id="JAL123"]').click();
@@ -56,6 +61,7 @@ test('pushback then taxi issues a clearance and readback', async ({ page }) => {
 test('camera presets change the view', async ({ page }) => {
   await page.goto('.');
   await page.locator('.atc-stage').first().click();
+  await page.locator('.atc-duty').nth(2).click();
 
   // The canvas is present and rendering.
   const canvas = page.locator('canvas.map');
