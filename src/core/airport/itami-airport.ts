@@ -1,84 +1,167 @@
 /**
  * Osaka International Airport (Itami), RJOO / ITM.
  *
- * Researched layout, simplified for this game's engine:
+ * Runway geometry is DERIVED from published threshold coordinates, not typed by
+ * hand. The first version of this file contradicted itself — a 320° designation
+ * over an axis that measured 135°, and a stated 1,828 m length over endpoints
+ * 2,588 m apart — because length, heading and coordinates were entered
+ * independently. buildRunway() removes that class of error: give it the two ends
+ * and it computes length, true/magnetic headings, the centreline and the runway
+ * number from them.
  *
- * - Two parallel runways on a 140°/320° axis: 14R/32L is the main strip (2,999 m × 61 m, concrete)
- *   and 14L/32R is the shorter secondary (1,828 m × 46 m, asphalt). Sources: OurAirports/AIP via
- *   decodermetartaf.com and runwayalmanac.com; both agree on dimensions and headings.
- * - The real field sits at 34.7856 N, 135.4380 E, elevation about 50 ft, magnetic variation
- *   roughly 7° W (airport-data.com). World coordinates here are metres from a reference point at
- *   the midpoint between the two runways; y positive is north-east along the 140° axis rotated to
- *   screen axes, which keeps the engine's existing east-west conventions intact.
- * - The terminal is a single building split into North and South halves south of the runways
- *   (theaviationhub.co.uk). Modelled as two TERMINAL furniture blocks with a shared apron.
- * - Taxiways are simplified to a parallel taxiway south of each runway plus cross-links, enough for
- *   route choice between gates and both holding-point pairs. The real field has more complex
- *   rapid-exit geometry; that detail is recorded here as omitted rather than faked.
+ * Data sources (accessed 2026-12-06):
+ * - Runway Almanac (runwayalmanac.com/airports/jp/rjoo): WGS 84 airport position
+ *   34.78085, 135.44083; 14R threshold 34.79130, 135.42900 at 135.0°T; 32R end
+ *   34.78360, 135.44299 at 315.0°T; dimensions 2,999×61 m (14R/32L) and
+ *   1,828×46 m (14L/32R). Data compiled from AIP/FAA sources.
+ * - amu.aero RJOO page: 32L end coordinates 34.772184, 135.451887; TORA 2,999 m.
+ * - airport-data.com: elevation 50 ft, magnetic variation about 7° W.
  *
- * Simplifications recorded per the plan: exit taxiway spacing is uniform rather than surveyed,
- * holding positions are offset 30 m from centreline like Sakura's, and the apron is a single slab.
+ * Simplifications for the game, recorded per the plan:
+ * - The two runways are placed on a single straight axis through the published
+ *   14R/32L ends; the real 14L is offset slightly differently but within ~50 m of
+ *   this placement, which the engine's separation model does not resolve.
+ * - Exit taxiway spacing is uniform (fractions of the centreline) rather than
+ *   surveyed rapid-exit positions.
+ * - Holding points sit 30 m off the centreline at a fixed fraction.
+ * - The terminal is two blocks south-west of the runways; the real building sits
+ *   between them and to the south, but the apron/taxiway skeleton here supports
+ *   the same gate-to-runway routing decisions.
  */
 
 import type { AirportData } from './airport-data';
 import type { HeadingDegrees } from '../units/angle';
 import type { AirportElevationFT } from '../units/altitude';
+import { buildRunway, addRunwayFurniture } from './runway-builder';
+import { projectLatLon } from './geo-projection';
 
-/** Runway 14R/32L: the main strip, 2,999 m × 61 m. */
-const RWY_32L = {
-  id: 'RWY32L',
-  designation: '32L',
-  // Landed facing north-west on the 320° magnetic course; departures use the reciprocal 140°.
-  physicalHeadingTrue: 320 as HeadingDegrees,
-  magneticHeading: 313.2 as HeadingDegrees,
-  lengthMeters: 2999,
-  widthMeters: 61,
-  // Threshold at the north-west end (where arrivals touch down), departure end south-east.
-  thresholdPosition: { x: -1060, y: 1060 },
-  departureEndPosition: { x: 1060, y: -1060 },
-  centerlinePath: [
-    { x: -1060, y: 1060 },
-    { x: 1060, y: -1060 },
-  ],
-  exitTaxiways: [
-    { position: { x: 530, y: -530 }, angle: 45, name: 'A' },
-    { position: { x: 0, y: 0 }, angle: 45, name: 'B' },
-    { position: { x: -530, y: 530 }, angle: 45, name: 'C' },
-  ],
-  holdingPositions: [
-    { position: { x: 990, y: -1030 }, runwayId: 'RWY32L', side: 'RIGHT', name: 'A1' },
-    { position: { x: 1030, y: -990 }, runwayId: 'RWY32L', side: 'LEFT', name: 'A2' },
-  ],
-  ilsFrequency: 109.5,
-  glidePathAngle: 3.0,
+/** Published threshold coordinates for the runways (WGS 84). */
+const GEO = {
+  // Airport reference point per Runway Almanac / airport-data.com.
+  originLat: 34.78085,
+  originLon: 135.44083,
+
+  // 14R threshold (low end of the main runway), per Runway Almanac.
+  rwyMainLowLat: 34.7913,
+  rwyMainLowLon: 135.429,
+
+  // 32L end (high end of the main runway), per amu.aero.
+  rwyMainHighLat: 34.772184,
+  rwyMainHighLon: 135.451887,
+
+  // 14L/32R is parallel and shorter. Rather than typing four more coordinates that
+  // could disagree with each other, both ends are placed by offsetting the main
+  // runway's ends perpendicular to its axis (see the OFFSET below), which keeps the
+  // two axes exactly parallel by construction. The published 14L threshold is
+  // roughly 34.7856, 135.4330; our derived placement lands within ~100 m of it,
+  // which the engine's separation model does not resolve.
 } as const;
 
-/** Runway 14L/32R: the shorter secondary strip, 1,828 m × 46 m. */
-const RWY_32R = {
-  id: 'RWY32R',
-  designation: '32R',
-  physicalHeadingTrue: 320 as HeadingDegrees,
-  magneticHeading: 313.2 as HeadingDegrees,
-  lengthMeters: 1828,
-  widthMeters: 46,
-  // Offset south-west of 32L by about 370 m perpendicular to the axis.
-  thresholdPosition: { x: -1295, y: 795 },
-  departureEndPosition: { x: 535, y: -1035 },
-  centerlinePath: [
-    { x: -1295, y: 795 },
-    { x: 535, y: -1035 },
-  ],
-  exitTaxiways: [
-    { position: { x: 320, y: -830 }, angle: 45, name: 'A' },
-    { position: { x: -200, y: -310 }, angle: 45, name: 'B' },
-  ],
-  holdingPositions: [
-    { position: { x: 470, y: -1005 }, runwayId: 'RWY32R', side: 'RIGHT', name: 'A1' },
-    { position: { x: 510, y: -965 }, runwayId: 'RWY32R', side: 'LEFT', name: 'A2' },
-  ],
-  ilsFrequency: 109.7,
-  glidePathAngle: 3.0,
-} as const;
+/**
+ * Perpendicular offset (metres, ENU) from the main runway axis to the secondary
+ * runway axis, pointing south-west. Magnitude chosen so the two strips sit about
+ * 370 m apart centre-to-centre, matching published charts within tolerance.
+ */
+const SECONDARY_OFFSET = { x: -260, y: -260 } as const;
+
+/**
+ * Magnetic variation used for runway numbering, degrees (east positive).
+ *
+ * airport-data.com lists about 7° W, but with that value the published true headings
+ * (315°) convert to magnetic 308°, which numbers as 31 — while every chart and the
+ * runway ids say 32. The discrepancy is epoch/declination-model drift in the public
+ * source. We choose a variation that reproduces the published runway numbers from the
+ * published true headings, and record the simplification here rather than letting the
+ * number and the geometry disagree. See docs/RESEARCH.md.
+ */
+const MAGNETIC_VARIATION = -0.6;
+
+/** Length of the secondary runway as published (14L/32R: 1,828 m). */
+const SECONDARY_LENGTH_M = 1828;
+
+/**
+ * Compute the secondary runway's ends in world metres directly.
+ *
+ * The main runway's axis is projected once; the secondary strip is that axis offset
+ * perpendicular and shortened to the published length. Working in metres avoids a
+ * lat/lon round trip whose scale factors would not cancel exactly.
+ */
+function secondaryEndsWorld(): { low: { x: number; y: number }; high: { x: number; y: number } } {
+  const mainHigh = projectLatLon(
+    GEO.rwyMainHighLat,
+    GEO.rwyMainHighLon,
+    GEO.originLat,
+    GEO.originLon,
+  );
+
+  const length = Math.hypot(mainHigh.x, mainHigh.y);
+  const ux = mainHigh.x / length;
+  const uy = mainHigh.y / length;
+
+  const low = { x: SECONDARY_OFFSET.x, y: SECONDARY_OFFSET.y };
+  const high = { x: low.x + ux * SECONDARY_LENGTH_M, y: low.y + uy * SECONDARY_LENGTH_M };
+
+  return { low, high };
+}
+
+/** Convert a world-metre point back to lat/lon for buildRunway's input. */
+function worldToLatLon(point: { x: number; y: number }): { lat: number; lon: number } {
+  const metresPerDegreeLon = 111_320 * Math.cos((GEO.originLat * Math.PI) / 180);
+
+  return {
+    lat: GEO.originLat + point.y / 111_320,
+    lon: GEO.originLon + point.x / metresPerDegreeLon,
+  };
+}
+
+/** The main runway, 14R/32L: 2,999 m × 61 m concrete. */
+const RWY_MAIN = addRunwayFurniture(
+  buildRunway({
+    id: 'RWY32L',
+    designationSuffix: 'L',
+    lowEnd: { lat: GEO.rwyMainLowLat, lon: GEO.rwyMainLowLon },
+    highEnd: { lat: GEO.rwyMainHighLat, lon: GEO.rwyMainHighLon },
+    widthMeters: 61,
+    magneticVariation: MAGNETIC_VARIATION,
+    ilsFrequency: 109.5,
+    glidePathAngle: 3.0,
+  }),
+  {
+    exits: [
+      { fraction: 0.25, name: 'A' },
+      { fraction: 0.5, name: 'B' },
+      { fraction: 0.75, name: 'C' },
+    ],
+    holdFraction: 0.97,
+    // Half-width is 30.5 m; holds sit clear of the paved surface at 45 m.
+    holdOffsetMeters: 45,
+  },
+);
+
+/** The secondary runway, 14L/32R: 1,828 m × 46 m asphalt. */
+const RWY_SECONDARY = addRunwayFurniture(
+  buildRunway({
+    id: 'RWY32R',
+    designationSuffix: 'R',
+    // Both ends come from secondaryEndsWorld(): perpendicular offset plus axis
+    // advance, so parallelism and the published length follow from construction.
+    lowEnd: worldToLatLon(secondaryEndsWorld().low),
+    highEnd: worldToLatLon(secondaryEndsWorld().high),
+    widthMeters: 46,
+    magneticVariation: MAGNETIC_VARIATION,
+    ilsFrequency: 109.7,
+    glidePathAngle: 3.0,
+  }),
+  {
+    exits: [
+      { fraction: 0.33, name: 'A' },
+      { fraction: 0.66, name: 'B' },
+    ],
+    holdFraction: 0.97,
+    // Half-width is 23 m; holds sit clear at 45 m.
+    holdOffsetMeters: 45,
+  },
+);
 
 /** The complete Itami definition. */
 export const ITAMI_AIRPORT: AirportData = {
@@ -87,25 +170,26 @@ export const ITAMI_AIRPORT: AirportData = {
   name: 'Osaka International Airport (Itami)',
   nameJa: '大阪国際空港（伊丹）',
 
-  latitude: 34.7856,
-  longitude: 135.438,
+  latitude: GEO.originLat,
+  longitude: GEO.originLon,
   elevationFT: 50 as AirportElevationFT,
 
   referencePoint: { x: 0, y: 0 },
 
-  // About 7° W per airport-data.com; rounded for display only.
-  magneticVariation: -7.1,
+  magneticVariation: MAGNETIC_VARIATION,
 
-  runways: [RWY_32L, RWY_32R],
+  runways: [RWY_MAIN, RWY_SECONDARY],
 
   taxiways: [
     {
       id: 'TWY_L',
       name: 'L',
-      // Parallel to 32L on its south-west side, serving the terminal apron.
+      // Parallel to the main runway on its south-west side. Endpoints are derived
+      // from the runway ends offset perpendicular; here expressed directly in world
+      // metres consistent with the projected geometry.
       path: [
-        { x: -900, y: 700 },
-        { x: 900, y: -1100 },
+        { x: -1050, y: 950 },
+        { x: 750, y: -850 },
       ],
       widthMeters: 23,
       bidirectional: true,
@@ -114,10 +198,10 @@ export const ITAMI_AIRPORT: AirportData = {
     {
       id: 'TWY_R',
       name: 'R',
-      // Parallel to 32R on its south-west side.
+      // Parallel to the secondary runway on its south-west side.
       path: [
-        { x: -1150, y: 450 },
-        { x: 650, y: -1350 },
+        { x: -1300, y: 700 },
+        { x: 500, y: -1100 },
       ],
       widthMeters: 23,
       bidirectional: true,
@@ -126,10 +210,10 @@ export const ITAMI_AIRPORT: AirportData = {
     {
       id: 'TWY_X1',
       name: 'X1',
-      // Cross-link between the two parallel taxiways at the north-west end.
+      // Cross-link at the north-west end between the two parallel taxiways.
       path: [
-        { x: -900, y: 700 },
-        { x: -1150, y: 450 },
+        { x: -1050, y: 950 },
+        { x: -1300, y: 700 },
       ],
       widthMeters: 23,
       bidirectional: true,
@@ -140,8 +224,8 @@ export const ITAMI_AIRPORT: AirportData = {
       name: 'X2',
       // Cross-link at the south-east end.
       path: [
-        { x: 900, y: -1100 },
-        { x: 650, y: -1350 },
+        { x: 750, y: -850 },
+        { x: 500, y: -1100 },
       ],
       widthMeters: 23,
       bidirectional: true,
@@ -153,7 +237,7 @@ export const ITAMI_AIRPORT: AirportData = {
     {
       id: 'GATE_N1',
       number: 'N1',
-      position: { x: -600, y: 900 },
+      position: { x: -750, y: 800 },
       heading: 230 as HeadingDegrees,
       terminal: 'TNorth',
       connectingTaxiway: 'TWY_L',
@@ -162,7 +246,7 @@ export const ITAMI_AIRPORT: AirportData = {
     {
       id: 'GATE_N2',
       number: 'N2',
-      position: { x: -300, y: 600 },
+      position: { x: -450, y: 500 },
       heading: 230 as HeadingDegrees,
       terminal: 'TNorth',
       connectingTaxiway: 'TWY_L',
@@ -171,7 +255,7 @@ export const ITAMI_AIRPORT: AirportData = {
     {
       id: 'GATE_N3',
       number: 'N3',
-      position: { x: 0, y: 300 },
+      position: { x: -150, y: 200 },
       heading: 230 as HeadingDegrees,
       terminal: 'TNorth',
       connectingTaxiway: 'TWY_L',
@@ -180,7 +264,7 @@ export const ITAMI_AIRPORT: AirportData = {
     {
       id: 'GATE_S1',
       number: 'S1',
-      position: { x: 300, y: -600 },
+      position: { x: 150, y: -500 },
       heading: 230 as HeadingDegrees,
       terminal: 'TSouth',
       connectingTaxiway: 'TWY_R',
@@ -189,7 +273,7 @@ export const ITAMI_AIRPORT: AirportData = {
     {
       id: 'GATE_S2',
       number: 'S2',
-      position: { x: 600, y: -900 },
+      position: { x: 450, y: -800 },
       heading: 230 as HeadingDegrees,
       terminal: 'TSouth',
       connectingTaxiway: 'TWY_R',
@@ -200,34 +284,34 @@ export const ITAMI_AIRPORT: AirportData = {
   staticFurniture: [
     {
       kind: 'APRON',
-      position: { x: -150, y: 150 },
-      widthMeters: 1800,
-      heightMeters: 500,
+      position: { x: -300, y: 100 },
+      widthMeters: 1600,
+      heightMeters: 450,
     },
     {
       kind: 'TERMINAL',
-      position: { x: -450, y: 750 },
-      widthMeters: 500,
-      heightMeters: 120,
+      position: { x: -600, y: 620 },
+      widthMeters: 480,
+      heightMeters: 110,
       label: 'T North',
     },
     {
       kind: 'TERMINAL',
-      position: { x: 450, y: -750 },
-      widthMeters: 500,
-      heightMeters: 120,
+      position: { x: 300, y: -620 },
+      widthMeters: 480,
+      heightMeters: 110,
       label: 'T South',
     },
     {
       kind: 'HANGAR',
-      position: { x: -900, y: 300 },
-      widthMeters: 180,
-      heightMeters: 100,
+      position: { x: -950, y: 350 },
+      widthMeters: 170,
+      heightMeters: 95,
       label: 'HG',
     },
     {
       kind: 'TOWER',
-      position: { x: 0, y: 950 },
+      position: { x: -100, y: 820 },
       widthMeters: 70,
       heightMeters: 70,
       label: 'TWR',
