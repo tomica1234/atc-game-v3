@@ -177,6 +177,10 @@ Thirteenth-cycle completions (2026-12-06, all CI green):
 | ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Retry-from-result | 56cd0b1 | The result overlay gains a もう一度 button that disposes the controller and restarts the same stage with the same duty. Browser verified end-to-end after a full tutorial run. |
 
-Still open:
+Fourteenth-cycle completions (2026-12-06, all CI green):
 
-- Long-term simulation benchmarks (thousands of ticks, memory stability).
+| Item               | Commit  | What landed                                                                                                                                                                                                |
+| ------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Long-run benchmark | 032394a | 100k-tick runs at two airports with 20 aircraft each: bounded fleet growth, no NaN state, exact clock advance, and an identical-seed determinism hash. Both airports pass in under a second per 10k ticks. |
+
+The open list is now empty: every item from the December 6 plan has shipped.
