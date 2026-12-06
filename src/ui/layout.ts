@@ -17,6 +17,7 @@ export interface UiElements {
   readonly radioLog: HTMLElement;
   readonly commandPanel: HTMLElement;
   readonly detailPanel: HTMLElement;
+  readonly warningsPanel: HTMLElement;
   readonly statusLine: HTMLElement;
 }
 
@@ -67,6 +68,10 @@ export function buildUi(
   detailPanel.append(el('p', 'hint', '航空機を選択してください'));
   leftPanel.append(detailPanel);
 
+  const warningsPanel = el('div', 'panel-warnings');
+  warningsPanel.append(el('p', 'hint', '警告なし'));
+  leftPanel.append(warningsPanel);
+
   const center = el('div', 'center');
   const canvas = document.createElement('canvas');
   canvas.className = 'map';
@@ -91,7 +96,16 @@ export function buildUi(
   center.append(statusLine);
   root.append(shell);
 
-  return { canvas, topBar, stripList, radioLog, commandPanel, detailPanel, statusLine };
+  return {
+    canvas,
+    topBar,
+    stripList,
+    radioLog,
+    commandPanel,
+    detailPanel,
+    warningsPanel,
+    statusLine,
+  };
 }
 
 /** Create an element with a class list and optional text or dataset. */

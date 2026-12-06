@@ -48,6 +48,8 @@ import {
   updateStrips,
   updateTopBar,
   type TopBarContext,
+  updateWarningsPanel,
+  findingToView,
 } from './panels';
 import { UI_STYLES } from './styles';
 
@@ -92,6 +94,7 @@ export class GameController {
   private lastStripSignature = '';
   private lastDetailSignature = '';
   private lastLogSignature = '';
+  private lastWarningSignature = '';
 
   /** The control section the player chose to work; informational for now. */
   readonly duty: ControlSection | null;
@@ -390,17 +393,25 @@ export class GameController {
       updateCommandPanel(this.ui.commandPanel, selected);
     }
 
-    // Surface an active ground conflict on the status line so the player knows to resolve it.
-    const groundConflict = this.engine
-      .getSafetyChecker()
-      .findings.find((f) => f.type === 'GROUND_CONFLICT');
-    if (groundConflict !== undefined && groundConflict.type === 'GROUND_CONFLICT') {
-      const a1 = aircraft.find((a) => a.id === groundConflict.aircraft1)?.callsign ?? '?';
-      const a2 = aircraft.find((a) => a.id === groundConflict.aircraft2)?.callsign ?? '?';
-      setStatusText(
-        this.ui.statusLine,
-        `警告: ${a1} と ${a2} が接近中 (${Math.round(groundConflict.distanceMeters)}m)`,
-      );
+    // Surface all active safety findings in the warnings panel. The status line keeps the
+    // most urgent one so it is visible even when the player is not looking at the panel.
+    const findings = this.engine.getSafetyChecker().findings;
+    const callsignOf = (id: string): string => aircraft.find((a) => a.id === id)?.callsign ?? '?';
+
+    const views = findings.map((f) => findingToView(f, callsignOf));
+
+    const warningSignature = views.map((v) => v.text).join('|');
+    if (warningSignature !== this.lastWarningSignature) {
+      this.lastWarningSignature = warningSignature;
+      updateWarningsPanel(this.ui.warningsPanel, views);
+    }
+
+    // Keep the most urgent finding on the status line as well.
+    const urgent = views.find(
+      (v) => v.type === 'GROUND_CONFLICT' || v.type === 'SEPARATION_VIOLATION',
+    );
+    if (urgent !== undefined) {
+      setStatusText(this.ui.statusLine, `警告: ${urgent.text}`);
     }
 
     // The log only grows, so its length plus the newest id is enough to detect a change.

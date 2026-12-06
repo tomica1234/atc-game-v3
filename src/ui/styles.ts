@@ -333,6 +333,33 @@ body {
 
 /* --- Detail panel -------------------------------------------------------- */
 
+.panel-warnings {
+  flex: 0 0 auto;
+  max-height: 140px;
+  overflow-y: auto;
+  padding: 6px 8px;
+  border-top: 1px solid #1c2530;
+}
+
+.warning-row {
+  font-size: 11px;
+  padding: 3px 0;
+  border-bottom: 1px solid #161d27;
+  color: var(--text-dim);
+}
+
+.warning-ground_conflict,
+.warning_separation_violation {
+  color: #e05c5c;
+}
+
+.warning_separation_warning,
+.warning_landing_spacing_violation,
+.warning_mixed_operation_conflict,
+.warning_unauthorized_runway_entry {
+  color: #d9a441;
+}
+
 .panel-detail {
   flex: 0 0 auto;
   padding: 8px 12px;

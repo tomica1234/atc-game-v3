@@ -507,6 +507,85 @@ export function availableCommands(
   return commands;
 }
 
+export interface SafetyFindingView {
+  readonly type: string;
+  readonly text: string;
+}
+
+/**
+ * Convert a safety finding into a display view. Pure so it can be tested without a DOM.
+ * `callsignOf` resolves an aircraft id to its callsign; the caller supplies it because
+ * only the engine knows the fleet.
+ */
+export function findingToView(
+  f: {
+    readonly type: string;
+    readonly aircraft1?: string;
+    readonly aircraft2?: string;
+    readonly distanceMeters?: number;
+    readonly lateralDistanceNM?: number;
+    readonly verticalDistanceFT?: number;
+    readonly spacingSeconds?: number;
+    readonly runway?: string;
+  },
+  callsignOf: (id: string) => string,
+): SafetyFindingView {
+  const pair = (a?: string, b?: string): string =>
+    a !== undefined && b !== undefined
+      ? `${callsignOf(a)} と ${callsignOf(b)}`
+      : a !== undefined
+        ? callsignOf(a)
+        : '?';
+
+  switch (f.type) {
+    case 'GROUND_CONFLICT':
+      return {
+        type: f.type,
+        text: `地上接近: ${pair(f.aircraft1, f.aircraft2)} (${Math.round(f.distanceMeters ?? 0)}m)`,
+      };
+    case 'SEPARATION_VIOLATION':
+      return {
+        type: f.type,
+        text: `間隔違反: ${pair(f.aircraft1, f.aircraft2)} (横 ${(f.lateralDistanceNM ?? 0).toFixed(1)}NM / 縦 ${Math.round(f.verticalDistanceFT ?? 0)}ft)`,
+      };
+    case 'SEPARATION_WARNING':
+      return { type: f.type, text: `間接近近: ${pair(f.aircraft1, f.aircraft2)}` };
+    case 'LANDING_SPACING_VIOLATION':
+      return {
+        type: f.type,
+        text: `着陸間隔不足: ${pair(f.aircraft1, f.aircraft2)} (${f.spacingSeconds?.toFixed(0) ?? '?'}秒)`,
+      };
+    case 'MIXED_OPERATION_CONFLICT':
+      return {
+        type: f.type,
+        text: `離着陸混在: ${pair(f.aircraft1, f.aircraft2)} (${f.runway ?? '?'})`,
+      };
+    case 'UNAUTHORIZED_RUNWAY_ENTRY':
+      return { type: f.type, text: `進入権限なし: ${pair(f.aircraft1)} (${f.runway ?? '?'})` };
+    default:
+      return { type: 'UNKNOWN', text: '不明な警告' };
+  }
+}
+
+/** Render active safety findings into the warnings panel. Exported for testing. */
+export function updateWarningsPanel(
+  container: HTMLElement,
+  findings: readonly SafetyFindingView[],
+): void {
+  container.innerHTML = '';
+
+  if (findings.length === 0) {
+    container.append(el('p', 'hint', '警告なし'));
+    return;
+  }
+
+  for (const finding of findings) {
+    const row = el('div', `warning-row warning-${finding.type.toLowerCase()}`);
+    row.textContent = finding.text;
+    container.append(row);
+  }
+}
+
 /** Write a one-line status message, used for command rejections. */
 export function setStatus(container: HTMLElement, text: string): void {
   container.textContent = text;
