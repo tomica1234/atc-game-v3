@@ -7,6 +7,26 @@
  */
 
 export const UI_STYLES = `
+  /* Taxi route choice buttons. */
+  .taxi-choice-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #2f3b4a;
+  }
+
+  .taxi-choice-label {
+    font-size: 12px;
+    color: #94a3b8;
+  }
+
+  .btn-selected {
+    border-color: #fbbf24 !important;
+    background: #2a2410 !important;
+  }
+
   /* Post-shift result overlay. */
   .atc-result {
     position: fixed;
@@ -190,6 +210,8 @@ body {
 
 .status-line {
   flex: 0 0 auto;
+  position: relative;
+  z-index: 1;
   padding: 4px 12px;
   font-family: var(--font-data);
   font-size: 12px;
@@ -361,6 +383,8 @@ body {
 /* --- Command panel ------------------------------------------------------- */
 
 .panel-command {
+  position: relative;
+  z-index: 2;
   flex: 0 0 auto;
   padding: 8px 14px 12px;
   background: var(--panel);

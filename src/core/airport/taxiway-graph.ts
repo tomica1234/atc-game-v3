@@ -339,11 +339,7 @@ export class TaxiwayGraph {
    * previous route in turn and re-running A*, which yields genuinely different paths on a network
    * with parallel taxiways. Duplicates and nulls are filtered out.
    */
-  findCandidateRoutes(
-    fromNodeId: string,
-    toNodeId: string,
-    limit = 3,
-  ): readonly TaxiRoute[] {
+  findCandidateRoutes(fromNodeId: string, toNodeId: string, limit = 3): readonly TaxiRoute[] {
     const routes: TaxiRoute[] = [];
     const seen = new Set<string>();
 

@@ -189,8 +189,23 @@ export function updateDetailPanel(container: HTMLElement, selected: AircraftStat
 
 /** Rebuild the command panel with buttons appropriate to the selection. */
 export function updateCommandPanel(container: HTMLElement, selected: AircraftState | null): void {
-  // Keep the heading, replace everything below it.
-  while (container.children.length > 1) container.removeChild(container.lastChild!);
+  // Keep the heading and any taxi-choice group the controller rendered, replace the rest.
+  // The choice group lives outside the command list so it survives rebuilds triggered by phase or
+  // speed changes; without this it was deleted every time the panel refreshed.
+  const preserved = new Set<HTMLElement>();
+  for (const child of [...container.children]) {
+    if (child instanceof HTMLElement && child.querySelector('[data-taxi-route]')) {
+      preserved.add(child);
+    }
+  }
+
+  // Remove every non-heading, non-preserved child. Children are collected first because removing
+  // while iterating a live HTMLCollection shifts indices.
+  for (const child of [...container.children]) {
+    if (child === container.firstElementChild) continue;
+    if (preserved.has(child as HTMLElement)) continue;
+    container.removeChild(child);
+  }
 
   if (!selected) {
     container.append(el('p', 'hint', '指令を出す航空機を選択してください'));

@@ -527,8 +527,10 @@ export class GameController {
   /**
    * Issue a taxi clearance to the active runway's holding point.
    *
-   * The route is computed from the graph rather than drawn by the player: the MVP has one runway and
-   * a fixed set of stands, so there is nothing for the player to choose here beyond "go".
+   * Spec §5 asks for route choice. The first press computes candidate routes and shows them in the
+   * status line; pressing again issues the currently selected one, and the route-choice buttons that
+   * appear let the player switch. With a single candidate there is nothing to choose, so it issues
+   * immediately as before.
    */
   private issueTaxi(aircraftId: string): {
     accepted: boolean;
@@ -552,9 +554,27 @@ export class GameController {
       return { accepted: false, rejection: { detail: '航空機が taxi network 外にいます' } };
     }
 
-    const route = graph.findPath(origin, holdPoint);
-    if (!route)
+    const candidates = graph.findCandidateRoutes(origin, holdPoint, 3);
+    if (candidates.length === 0) {
       return { accepted: false, rejection: { detail: `経路が見つかりません (${origin})` } };
+    }
+
+    // One candidate: nothing to choose, issue it directly.
+    if (candidates.length === 1 || this.taxiChoiceAircraftId !== aircraftId) {
+      this.taxiChoiceAircraftId = aircraftId;
+      this.taxiChoiceIndex = 0;
+      this.renderTaxiChoices(aircraftId, candidates);
+
+      // With several candidates the first press only presents them; the player confirms.
+      if (candidates.length > 1) {
+        return {
+          accepted: true,
+          phraseology: `経路を${candidates.length}件提示しました。確認して再送信してください。`,
+        };
+      }
+    }
+
+    const route = candidates[this.taxiChoiceIndex] ?? candidates[0]!;
 
     return this.unwrap(
       this.engine.issueCommand({
@@ -564,6 +584,48 @@ export class GameController {
         destination: holdPoint,
       }),
     );
+  }
+
+  /** Which aircraft the pending taxi choice belongs to, and which candidate is selected. */
+  private taxiChoiceAircraftId: string | null = null;
+  private taxiChoiceIndex = 0;
+
+  /** Render route-choice buttons under the command panel for the pending taxi. */
+  private renderTaxiChoices(
+    aircraftId: string,
+    candidates: readonly { nodeIds: readonly string[] }[],
+  ): void {
+    const host = this.ui.commandPanel;
+    host.querySelectorAll('[data-taxi-route]').forEach((node) => node.remove());
+
+    if (candidates.length < 2) return;
+
+    const group = document.createElement('div');
+    group.className = 'taxi-choice-group';
+
+    const label = document.createElement('div');
+    label.className = 'taxi-choice-label';
+    label.textContent = 'タクシー経路を選択:';
+    group.append(label);
+
+    candidates.forEach((route, index) => {
+      const button = document.createElement('button');
+      button.className = 'btn btn-command';
+      button.type = 'button';
+      button.dataset.taxiRoute = String(index);
+      button.textContent = `経路 ${index + 1}（${route.nodeIds.length} ノード）`;
+
+      if (index === this.taxiChoiceIndex) button.classList.add('btn-selected');
+
+      button.addEventListener('click', () => {
+        this.taxiChoiceIndex = index;
+        this.renderTaxiChoices(aircraftId, candidates);
+      });
+
+      group.append(button);
+    });
+
+    host.append(group);
   }
 
   /** Normalise a CommandResult into the shape the status line expects. */
