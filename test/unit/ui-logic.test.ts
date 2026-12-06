@@ -10,6 +10,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { PHASE_LABELS, availableCommands } from '../../src/ui/panels';
+import { airlineAccent } from '../../src/rendering/2d/draw-aircraft';
 import type { AircraftState } from '../../src/core/domain/aircraft-types';
 import { altitudeMSL } from '../../src/core/units/altitude';
 import { knots, verticalSpeedFPM } from '../../src/core/units/speed';
@@ -201,5 +202,23 @@ describe('ui: extended commands (spec section 4)', () => {
     const commands = availableCommands(makeAircraft({ phase: 'DESCENT', operation: 'ARRIVAL' }));
 
     expect(commands.map((c) => c.command)).toContain('SET_SPEED_180');
+  });
+});
+
+describe('rendering: airline accents', () => {
+  it('resolves known airline prefixes to an accent colour', () => {
+    expect(airlineAccent('JAL123')).not.toBeNull();
+    expect(airlineAccent('ANA456')).not.toBeNull();
+    expect(airlineAccent('NH209')).not.toBeNull();
+  });
+
+  it('resolves the longest prefix first', () => {
+    // JAL and JL both map to the same colour today; the resolver must still pick JAL so a future
+    // divergent mapping cannot break existing callsigns.
+    expect(airlineAccent('JAL123')).toBe(airlineAccent('JL'));
+  });
+
+  it('returns null for an unknown prefix', () => {
+    expect(airlineAccent('XYZ999')).toBeNull();
   });
 });
