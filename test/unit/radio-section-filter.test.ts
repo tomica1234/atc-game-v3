@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildMessage, type MessageDraft } from '../../src/core/radio/radio-message';
+import { seconds } from '../../src/core/units/time';
 
 describe('radio message section', () => {
   it('carries the section when provided', () => {
@@ -8,7 +9,7 @@ describe('radio message section', () => {
       from: 'JAL123',
       to: 'Sakura Ground',
       text: 'requesting pushback',
-      atSeconds: 0,
+      atSeconds: seconds(0),
       section: 'GROUND',
     };
 
@@ -22,7 +23,7 @@ describe('radio message section', () => {
       from: 'JAL123',
       to: 'Sakura Ground',
       text: 'requesting pushback',
-      atSeconds: 0,
+      atSeconds: seconds(0),
     };
 
     const message = buildMessage('m2', draft);
