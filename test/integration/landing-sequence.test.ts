@@ -39,7 +39,7 @@ function makeApproach(overrides: Partial<AircraftState> = {}): AircraftState {
     targetHeading: null,
     phase: 'FINAL_APPROACH',
     controlSection: 'TOWER',
-    clearance: null,
+    clearance: { type: 'LANDING', runway: 'RWY27', issuedAt: seconds(0) },
     assignedRunway: 'RWY27',
     taxiRouteNodeIds: null,
     pushbackElapsedSeconds: 0,

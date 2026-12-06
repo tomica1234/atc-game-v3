@@ -322,6 +322,11 @@ export class AircraftManager {
     // Already detected: nothing to do, and re-detecting would fight the transition.
     if (state.touchdownDetected === true) return state;
 
+    // Require a landing clearance before allowing touchdown detection.
+    // Without this check an aircraft could reach FINAL_APPROACH via approach guidance alone
+    // and touch down without ever receiving CLEAR_TO_LAND from the controller.
+    if (state.clearance?.type !== 'LANDING') return state;
+
     const runwayId = state.assignedRunway;
     if (!runwayId || !this.isOverRunwaySurface(state)) return state;
 
