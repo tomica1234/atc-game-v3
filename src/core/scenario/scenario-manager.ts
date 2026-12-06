@@ -268,12 +268,18 @@ export class ScenarioManager {
     // Start one entry distance out along the reciprocal of the approach heading.
     const offsetRadians = ((approachHeading + 180) * Math.PI) / 180;
 
-    const spawnPosition = position(
-      Math.sin(offsetRadians) * this.arrivalEntryDistanceM,
-      Math.cos(offsetRadians) * this.arrivalEntryDistanceM,
-    );
+    // Stagger arrivals that share a scheduled window: without an offset, several
+    // aircraft spawned in the same minute all appear at the identical entry point and
+    // immediately report zero-distance separation violations. The offset is derived
+    // from the scheduled time so it is deterministic and spreads arrivals along the
+    // inbound path by up to 18 km.
+    const staggerSeconds = ((entry.scheduledArrival ?? 0) % 900) / 900;
+    const entryDistance = this.arrivalEntryDistanceM + staggerSeconds * 18_000;
 
-    void entry;
+    const spawnPosition = position(
+      Math.sin(offsetRadians) * entryDistance,
+      Math.cos(offsetRadians) * entryDistance,
+    );
 
     return {
       position: spawnPosition,
