@@ -168,15 +168,19 @@ export class PhysicsInvariantChecker {
       );
     }
 
-    // Speed change.
+    // Speed change. Allow larger changes during LANDING_ROLL -> TAXI_IN transition
+    // because the stop-pin creates a legitimate discontinuity when the aircraft
+    // crosses the isStopped threshold and gets pinned to 0 in one tick.
+    const isLandingRollToTaxiIn = prev.phase === 'LANDING_ROLL' && curr.phase === 'TAXI_IN';
+    const speedLimit = isLandingRollToTaxiIn ? 10 : this.options.maxSpeedChangeKT;
     const spdChange = Math.abs(curr.speed - prev.speed);
-    if (spdChange > this.options.maxSpeedChangeKT) {
+    if (spdChange > speedLimit) {
       this.recordViolation(
         prev,
         curr,
         atSeconds,
         'EXCESSIVE_SPEED_CHANGE',
-        `Speed changed ${spdChange.toFixed(1)}kt in one tick (limit: ${this.options.maxSpeedChangeKT}kt)`,
+        `Speed changed ${spdChange.toFixed(1)}kt in one tick (limit: ${speedLimit}kt)`,
       );
     }
 

@@ -1461,7 +1461,9 @@ export class SimulationEngine {
       stoppedOnRunway: false,
       taxiStopped: false,
       taxiRouteNodeIds: assignment.routeNodeIds,
-      heading: assignment.exitHeading,
+      // Set target heading instead of instant heading change. The taxi executor
+      // will steer gradually toward this target using ground turn rate limits.
+      targetHeading: assignment.exitHeading,
     });
   }
 
