@@ -39,6 +39,11 @@ const DUTY_LABELS_JA: Record<string, string> = {
 };
 import tutorialRaw from '../core/scenario/definitions/tutorial-01.json';
 import { CanvasRenderer } from '../rendering/2d/canvas-renderer';
+import {
+  createDefaultProgressStorage,
+  recordResult,
+  type ProgressStorage,
+} from '../core/progress/progress-store';
 import type { AircraftHighlight } from '../rendering/2d/draw-aircraft';
 import { buildUi, type UiElements } from './layout';
 import {
@@ -63,6 +68,8 @@ const DEFAULT_TIME_SCALE_INDEX = 1;
 
 export class GameController {
   private readonly engine: SimulationEngine;
+  private readonly progressStorage: ProgressStorage;
+  private currentStageId: string | null = null;
   private readonly renderer: CanvasRenderer;
   private readonly ui: UiElements;
 
@@ -118,6 +125,9 @@ export class GameController {
     const dutyLabel =
       duty === null || duty === undefined ? '' : `担当: ${DUTY_LABELS_JA[duty] ?? duty}`;
     this.ui = buildUi(root, airport, dutyLabel);
+
+    this.progressStorage = createDefaultProgressStorage();
+    this.currentStageId = resolvedScenario.id;
 
     this.engine.loadScenario(resolvedScenario);
 
@@ -234,6 +244,17 @@ export class GameController {
   /** Build and show the post-shift result overlay. */
   private showResultOverlay(status: { kind: 'SUCCESS' | 'FAILURE' | 'TIME_EXPIRED' | null }): void {
     const score = this.engine.getScore();
+
+    // Persist the outcome so the title screen can show best scores later.
+    if (this.currentStageId !== null) {
+      recordResult(
+        this.progressStorage,
+        this.currentStageId,
+        score.overall,
+        score.grade,
+        status.kind === 'SUCCESS',
+      );
+    }
 
     const overlay = document.createElement('div');
     overlay.className = 'atc-result';

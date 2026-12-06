@@ -6,6 +6,11 @@
  * game controller with it. The screen is plain DOM like the rest of the UI — no canvas, no framework.
  */
 
+import {
+  createDefaultProgressStorage,
+  loadProgress,
+  type StageProgress,
+} from '../core/progress/progress-store';
 import { STAGE_CATALOGUE, type StageEntry } from '../core/scenario/catalogue';
 import type { ControlSection } from '../core/domain/aircraft-types';
 
@@ -72,6 +77,12 @@ const TITLE_STYLES = `
     color: #94a3b8;
     font-size: 12px;
     margin-top: 4px;
+  }
+
+  .atc-stage .stage-best {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #7ec97e;
   }
 
   .atc-stage .stage-difficulty {
@@ -205,6 +216,12 @@ function showDutyPicker(
   screen.append(overlay);
 }
 
+/** Read saved progress once per page load; the title screen is built once. */
+function progressFor(stageId: string): StageProgress | undefined {
+  const storage = createDefaultProgressStorage();
+  return loadProgress(storage)[stageId];
+}
+
 export function buildTitleScreen(root: HTMLElement, onSelect: StageSelectedCallback): void {
   const style = document.createElement('style');
   style.id = 'atc-title-styles';
@@ -243,6 +260,15 @@ export function buildTitleScreen(root: HTMLElement, onSelect: StageSelectedCallb
     const meta = document.createElement('div');
     meta.className = 'stage-meta';
     meta.textContent = stage.description;
+
+    // Show the player's best result for this stage when one exists.
+    const progress = progressFor(stage.id);
+    if (progress !== undefined) {
+      const best = document.createElement('div');
+      best.className = 'stage-best';
+      best.textContent = `自己ベスト: ${progress.bestGrade}（${Math.round(progress.bestScore)} 点）${progress.completed ? ' ✔クリア' : ''}`;
+      button.append(best);
+    }
 
     button.append(name, meta);
     button.addEventListener('click', () => {
