@@ -9,6 +9,7 @@
  */
 
 import { startGame } from './ui/game-controller';
+import { buildTitleScreen } from './ui/title-screen';
 
 function main(): void {
   const root = document.getElementById('app');
@@ -27,14 +28,16 @@ function main(): void {
     return;
   }
 
-  try {
-    startGame(root);
-  } catch (error) {
-    // A startup failure should say so on the page rather than leaving a black rectangle.
-    const message = error instanceof Error ? error.message : String(error);
-    root.textContent = `Fatal: ${message}`;
-    console.error('Startup failed:', error);
-  }
+  // Title screen first: the player picks a stage instead of being dropped into the tutorial.
+  buildTitleScreen(root, (stage) => {
+    try {
+      startGame(root, stage.scenario);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      root.textContent = `Fatal: ${message}`;
+      console.error('Startup failed:', error);
+    }
+  });
 }
 
 if (document.readyState === 'loading') {

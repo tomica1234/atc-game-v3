@@ -15,7 +15,7 @@ import { holdingPointNodeId, resolveTaxiOrigin } from '../core/airport/taxiway-g
 import { altitudeMSL } from '../core/units/altitude';
 import { knots } from '../core/units/speed';
 import type { AircraftState } from '../core/domain/aircraft-types';
-import { parseScenario } from '../core/scenario/scenario-schema';
+import { parseScenario, type ScenarioDefinition } from '../core/scenario/scenario-schema';
 import tutorialRaw from '../core/scenario/definitions/tutorial-01.json';
 import { CanvasRenderer } from '../rendering/2d/canvas-renderer';
 import type { AircraftHighlight } from '../rendering/2d/draw-aircraft';
@@ -68,7 +68,7 @@ export class GameController {
   private lastDetailSignature = '';
   private lastLogSignature = '';
 
-  constructor(root: HTMLElement) {
+  constructor(root: HTMLElement, scenario?: ScenarioDefinition) {
     injectStyles();
 
     this.engine = new SimulationEngine({
@@ -78,7 +78,7 @@ export class GameController {
     this.renderer = new CanvasRenderer(SAKURA_AIRPORT);
     this.ui = buildUi(root);
 
-    this.engine.loadScenario(parseScenario(tutorialRaw));
+    this.engine.loadScenario(scenario ?? parseScenario(tutorialRaw));
     this.engine.setTimeScale(TIME_SCALES[this.timeScaleIndex]!);
 
     this.attachCanvas();
@@ -539,9 +539,9 @@ function createRadioSpeech(): BrowserRadioSpeech | null {
   return new BrowserRadioSpeech(speechSynthesisLike, createUtterance, voices);
 }
 
-/** Convenience entry point used by main.ts. */
-export function startGame(root: HTMLElement): GameController {
-  return new GameController(root);
+/** Convenience entry point used by main.ts and the stage-select screen. */
+export function startGame(root: HTMLElement, scenario?: ScenarioDefinition): GameController {
+  return new GameController(root, scenario);
 }
 
 /** Re-exported so callers can type a selection without importing the domain layer. */

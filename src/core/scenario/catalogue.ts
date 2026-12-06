@@ -1,0 +1,42 @@
+/**
+ * The catalogue of shipped scenarios, in the order the stage-select screen shows them.
+ *
+ * Kept as data rather than discovered from the filesystem so the bundle stays static-hosting
+ * friendly: every definition is imported explicitly and Vite inlines it.
+ */
+
+import tutorialRaw from './definitions/tutorial-01.json';
+import morningRushRaw from './definitions/morning-rush-01.json';
+import { parseScenario, type ScenarioDefinition } from './scenario-schema';
+
+/** One entry per selectable stage. */
+export interface StageEntry {
+  readonly id: string;
+  readonly nameJa: string;
+  readonly description: string;
+  readonly difficulty: string;
+  readonly scenario: ScenarioDefinition;
+}
+
+/** Every shipped stage, ordered for presentation. */
+export const STAGE_CATALOGUE: readonly StageEntry[] = [
+  {
+    id: 'tutorial-01',
+    nameJa: 'チュートリアル：はじめての管制',
+    description: '出発1機と到着1機。プッシュバックから駐機まで一連の流れを学ぶ。',
+    difficulty: 'TUTORIAL',
+    scenario: parseScenario(tutorialRaw),
+  },
+  {
+    id: 'morning-rush-01',
+    nameJa: '午前離陸ラッシュ',
+    description: '20分間に4機の離陸。列をさばき、滑走路の競合を避ける。',
+    difficulty: 'MEDIUM',
+    scenario: parseScenario(morningRushRaw),
+  },
+];
+
+/** Look up a stage by id. */
+export function findStage(id: string): StageEntry | undefined {
+  return STAGE_CATALOGUE.find((stage) => stage.id === id);
+}
