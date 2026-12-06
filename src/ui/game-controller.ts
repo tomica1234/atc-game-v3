@@ -638,7 +638,11 @@ export class GameController {
     switch (command) {
       case 'PUSHBACK_APPROVED':
         return this.unwrap(
-          this.engine.issueCommand({ type: 'PUSHBACK_APPROVED', aircraftId, direction: 'RIGHT' }),
+          this.engine.issueCommand({
+            type: 'PUSHBACK_APPROVED',
+            aircraftId,
+            direction: this.resolvePushbackDirection(aircraftId),
+          }),
         );
 
       case 'TAXI_CLEARANCE':
@@ -730,6 +734,24 @@ export class GameController {
    * appear let the player switch. With a single candidate there is nothing to choose, so it issues
    * immediately as before.
    */
+  /**
+   * Resolve the pushback direction from the aircraft's assigned gate.
+   *
+   * The gate data carries a pushbackDirection per stand; hard-coding RIGHT meant every
+   * aircraft pushed back the same way regardless of where it was parked. Falls back to
+   * RIGHT when the gate is unknown, matching the previous behaviour.
+   */
+  private resolvePushbackDirection(aircraftId: string): 'LEFT' | 'RIGHT' {
+    const aircraft = this.engine.getAircraftManager().get(aircraftId);
+    if (!aircraft?.assignedGate) return 'RIGHT';
+
+    const gate = this.engine
+      .getAirport()
+      .gates.find((g) => g.id === aircraft.assignedGate || g.number === aircraft.assignedGate);
+
+    return gate?.pushbackDirection ?? 'RIGHT';
+  }
+
   /**
    * Resolve which runway a command should name for an aircraft.
    *
