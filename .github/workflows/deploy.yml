@@ -39,6 +39,12 @@ jobs:
       - name: Verify (type-check, lint, format, test)
         run: pnpm run verify
 
+      - name: Install Playwright browser
+        run: npx playwright install chromium --with-deps
+
+      - name: End-to-end tests
+        run: pnpm run test:e2e
+
       - name: Build
         run: pnpm run build
 
