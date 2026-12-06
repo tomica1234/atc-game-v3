@@ -37,7 +37,9 @@ test.describe('title and stage selection', () => {
 test('pushback then taxi issues a clearance and readback', async ({ page }) => {
   await page.goto('.');
   await page.locator('.atc-stage').first().click();
-  await page.locator('.atc-duty').nth(2).click();
+  // GND duty: the player owns the ground sector, so JAL123 at the gate stays with them
+  // instead of being pushed back by the auto-controller.
+  await page.locator('.atc-duty').nth(1).click();
 
   // Select JAL123 and approve pushback.
   await page.locator('.strip[data-aircraft-id="JAL123"]').click();

@@ -120,6 +120,13 @@ export class GameController {
     this.ui = buildUi(root, airport, dutyLabel);
 
     this.engine.loadScenario(resolvedScenario);
+
+    // The duty the player chose on the title screen decides which sector they work;
+    // every other sector is driven by the engine's auto-controller.
+    if (duty !== null && duty !== undefined) {
+      this.engine.setPlayerDuty(duty);
+    }
+
     this.engine.setTimeScale(TIME_SCALES[this.timeScaleIndex]!);
 
     this.attachCanvas();

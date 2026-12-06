@@ -57,6 +57,7 @@ import {
   type RunwayEvent,
 } from '../airport/runway-controller';
 import { SafetyChecker, type SafetyFinding } from '../safety/safety-checker';
+import { AutoController } from './auto-controller';
 import { degrees, normalizeHeading } from '../units/angle';
 import { altitudeMSL } from '../units/altitude';
 import { knots } from '../units/speed';
@@ -245,6 +246,7 @@ export class SimulationEngine {
   private readonly safetyEnabled: boolean;
   private readonly runwayController: RunwayController;
   private readonly safetyChecker: SafetyChecker;
+  private autoController: AutoController | null = null;
 
   /** Surface movement network, built once from the airport layout. */
   private taxiwayGraph: TaxiwayGraph;
@@ -330,6 +332,14 @@ export class SimulationEngine {
     this.safetyChecker = new SafetyChecker();
 
     this.taxiwayGraph = buildTaxiwayGraph(this.airport);
+
+    // The auto-controller starts with no duty assigned; setDuty activates it. Until then
+    // every aircraft is left to the player, preserving existing behaviour exactly.
+    this.autoController = new AutoController({
+      playerDuty: null,
+      airport: this.airport,
+      graph: this.taxiwayGraph,
+    });
 
     // Built here because it needs the graph. The manager's hook closes over this field, so
     // assigning it after the manager is safe as long as no tick runs before this line, and
@@ -610,6 +620,25 @@ export class SimulationEngine {
     return this.safetyChecker;
   }
 
+  /** The auto-controller that handles sectors outside the player's duty. */
+  getAutoController(): AutoController | null {
+    return this.autoController;
+  }
+
+  /**
+   * Assign the player's duty section. Aircraft in that section are left to the player;
+   * every other sector is driven by the auto-controller through the normal command path.
+   */
+  setPlayerDuty(duty: ControlSection | null): void {
+    if (this.autoController === null) return;
+
+    this.autoController = new AutoController({
+      playerDuty: duty,
+      airport: this.airport,
+      graph: this.taxiwayGraph,
+    });
+  }
+
   /** The surface movement network. */
   getTaxiwayGraph(): TaxiwayGraph {
     return this.taxiwayGraph;
@@ -845,6 +874,17 @@ export class SimulationEngine {
     // phase changes as a result. Splitting them across two loops would let a
     // transition observe a position from the previous tick.
     this.manager.step();
+
+    // 4b. The auto-controller issues standard clearances for aircraft outside the
+    // player's duty. It runs after physics so it sees current phases, and before safety
+    // checks so its instructions are evaluated against fresh positions.
+    if (this.autoController !== null) {
+      this.autoController.tickFleet(
+        this.manager.getAll(),
+        { issueCommand: (command) => this.issueCommand(command) },
+        this.clock.getTime(),
+      );
+    }
 
     // 5. Safety checks run after physics so they see real positions. The checker
     // itself lands in Phase 3; the hook is here so the order is already correct.
