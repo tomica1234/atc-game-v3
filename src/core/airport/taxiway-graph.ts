@@ -84,8 +84,10 @@ export class TaxiwayGraph {
       });
     }
 
-    // Taxiway endpoints become nodes. The parallel taxiway (A) runs east-west north
-    // of the runway; connectors (B, C, D) run south to it.
+    // Taxiway endpoints become nodes. Two passes: create every node first so that
+    // inter-taxiway connections can reference any other taxiway's endpoints regardless
+    // of declaration order. The old single pass meant the first taxiway in the list
+    // could not connect to the second because the second's nodes did not exist yet.
     for (const taxiway of airport.taxiways) {
       const start = taxiway.path[0];
       const end = taxiway.path[taxiway.path.length - 1];
@@ -103,15 +105,42 @@ export class TaxiwayGraph {
         type: 'INTERSECTION',
         taxiwayName: taxiway.name,
       });
+    }
 
-      // Each connector gets an edge to and from the parallel taxiway.
+    // Each taxiway gets an edge along its own length, so an aircraft can travel from one end
+    // to the other. Without this the network was a set of isolated endpoints connected only
+    // through other taxiways, and a gate on one parallel could not reach an exit on another.
+    for (const taxiway of airport.taxiways) {
+      const start = taxiway.path[0];
+      const end = taxiway.path[taxiway.path.length - 1];
+      if (!start || !end) continue;
+
       this.addEdge({
-        id: `EDGE_${taxiway.name}_A`,
+        id: `EDGE_${taxiway.name}_SELF`,
         fromNode: `TWY_${taxiway.name}_START`,
-        toNode: `TWY_A_${taxiway.name === 'A' ? 'END' : 'START'}`,
+        toNode: `TWY_${taxiway.name}_END`,
         taxiwayName: taxiway.name,
         lengthMeters: distance(start, end),
       });
+    }
+
+    // Now connect each taxiway to the nearest other taxiway's endpoint.
+    for (const taxiway of airport.taxiways) {
+      const start = taxiway.path[0];
+      const end = taxiway.path[taxiway.path.length - 1];
+      if (!start || !end) continue;
+
+      const targetId = this.nearestOtherTaxiwayEnd(`TWY_${taxiway.name}_START`, airport);
+      if (targetId !== null && this.nodes.has(targetId)) {
+        const targetNode = this.getNode(targetId);
+        this.addEdge({
+          id: `EDGE_${taxiway.name}_PARALLEL`,
+          fromNode: `TWY_${taxiway.name}_START`,
+          toNode: targetId,
+          taxiwayName: taxiway.name,
+          lengthMeters: targetNode ? distance(start, targetNode.position) : distance(start, end),
+        });
+      }
     }
 
     // Holding points, exits and their connections, for every runway the airport has.
@@ -174,17 +203,21 @@ export class TaxiwayGraph {
         // taxi two kilometres west and then back east to reach a stand on the eastern half of the
         // apron.
         const parallelNode = this.nearestParallelTaxiwayEnd(exit.position);
-        if (this.nodes.has(parallelNode)) {
-          this.addEdge({
-            id: `EDGE_A_RWI_${runway.designation}_${exit.name}`,
-            fromNode: parallelNode,
-            toNode: exitNode,
-            taxiwayName: 'A',
-            lengthMeters: distance(
-              this.getNode(parallelNode)?.position ?? exit.position,
-              exit.position,
-            ),
-          });
+        const parallelPosition = this.getNode(parallelNode)?.position;
+        // Skip the connection when the "parallel" node is the exit's own connector end at the
+        // same position: the edge would have zero length and add nothing to routing. This
+        // happens now that the lookup accepts any taxiway end, not only one named A.
+        if (this.nodes.has(parallelNode) && parallelPosition !== undefined) {
+          const len = distance(parallelPosition, exit.position);
+          if (len > 1) {
+            this.addEdge({
+              id: `EDGE_A_RWI_${runway.designation}_${exit.name}`,
+              fromNode: parallelNode,
+              toNode: exitNode,
+              taxiwayName: 'A',
+              lengthMeters: len,
+            });
+          }
         }
       }
 
@@ -216,7 +249,9 @@ export class TaxiwayGraph {
     let best: { id: string; distance: number } | null = null;
 
     for (const [id, node] of this.nodes) {
-      if (!id.startsWith('TWY_A_')) continue;
+      // Any taxiway endpoint that is not a connector qualifies as "parallel" for gate routing.
+      if (!id.startsWith('TWY_') || id.includes('_X')) continue;
+      if (!id.endsWith('_START') && !id.endsWith('_END')) continue;
 
       const d = distance(position, node.position);
       if (best === null || d < best.distance) {
@@ -260,17 +295,92 @@ export class TaxiwayGraph {
    * Falls back to the start if neither end exists, so a malformed airport degrades rather than
    * throwing during graph construction.
    */
+  /**
+   * The endpoint of the taxiway nearest to `excludeId` that is not itself, for connecting
+   * two parallel taxiways that share no common name. Returns null when there is no other
+   * taxiway, so a single-taxiway airport degrades rather than throwing.
+   */
+  private nearestOtherTaxiwayEnd(excludeId: string, airport: AirportData): string | null {
+    const excludeNode = this.getNode(excludeId);
+    if (!excludeNode) return null;
+
+    // Extract the taxiway name from the excluded node so we can skip its own ends.
+    // TWY_B_START -> taxiway name is "B".
+    const match = /TWY_([A-Z0-9]+)_/.exec(excludeId);
+    const ownName = match ? match[1] : null;
+
+    let best: { id: string; distance: number } | null = null;
+
+    for (const taxiway of airport.taxiways) {
+      // Skip the taxiway that owns the excluded node: connecting B_START to B_END is just
+      // the taxiway itself, not a link to the parallel network.
+      if (ownName !== null && taxiway.name === ownName) continue;
+
+      const startId = `TWY_${taxiway.name}_START`;
+      const endId = `TWY_${taxiway.name}_END`;
+
+      for (const candidate of [startId, endId]) {
+        if (candidate === excludeId) continue;
+        const node = this.getNode(candidate);
+        if (!node) continue;
+
+        const d = distance(node.position, excludeNode.position);
+        // Skip candidates at the exact same position: an edge between two nodes that occupy
+        // the same point is zero-length and A* treats it as already visited, so the connection
+        // does not actually extend the network. Itami's X1 cross-link starts at the same point
+        // as TWY_L, which would otherwise win as "nearest" and leave L_START isolated.
+        if (d < 1) continue;
+
+        if (best === null || d < best.distance) {
+          best = { id: candidate, distance: d };
+        }
+      }
+    }
+
+    return best?.id ?? null;
+  }
+
   private nearestParallelTaxiwayEnd(position: WorldPosition): string {
-    const start = this.getNode('TWY_A_START');
-    const end = this.getNode('TWY_A_END');
+    // Prefer the ends of long taxiways (the parallel network) over short connector stubs.
+    // A connector end sitting at the exit's own position produces a zero-length edge that
+    // adds nothing; the old code hard-coded TWY_A, which only exists at Sakura.
+    let best: { id: string; distance: number; length: number } | null = null;
 
-    if (!start) return 'TWY_A_END';
-    if (!end) return 'TWY_A_START';
+    for (const [id, node] of this.nodes) {
+      if (!id.startsWith('TWY_') || id.includes('_X')) continue;
+      if (!id.endsWith('_START') && !id.endsWith('_END')) continue;
 
-    const toStart = distance(position, start.position);
-    const toEnd = distance(position, end.position);
+      // Compute the taxiway's own length to prefer long parallel taxiways.
+      const nameMatch = /TWY_([A-Z0-9]+)_/.exec(id);
+      const taxiwayName = nameMatch ? nameMatch[1] : null;
+      let taxiwayLength = 0;
+      if (taxiwayName !== null) {
+        const startNode = this.getNode(`TWY_${taxiwayName}_START`);
+        const endNode = this.getNode(`TWY_${taxiwayName}_END`);
+        if (startNode && endNode) {
+          taxiwayLength = distance(startNode.position, endNode.position);
+        }
+      }
 
-    return toStart <= toEnd ? 'TWY_A_START' : 'TWY_A_END';
+      const d = distance(position, node.position);
+
+      // Prefer the longer taxiway when two candidates are close in distance. A connector
+      // stub ending at the exit's own position is 0 m away but leads nowhere; the parallel
+      // runway 400 m away is what actually connects the network. Among candidates within
+      // 600 m of the exit, pick the longest taxiway; beyond that, pick the closest.
+      if (best === null) {
+        best = { id, distance: d, length: taxiwayLength };
+      } else if (d <= 600 && best.distance <= 600) {
+        // Both are near: prefer the longer taxiway.
+        if (taxiwayLength > best.length) {
+          best = { id, distance: d, length: taxiwayLength };
+        }
+      } else if (d < best.distance) {
+        best = { id, distance: d, length: taxiwayLength };
+      }
+    }
+
+    return best?.id ?? 'TWY_A_END';
   }
 
   /** Look up a node by id. */
