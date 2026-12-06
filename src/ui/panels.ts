@@ -228,26 +228,45 @@ export function availableCommands(
       commands.push({ label: 'プッシュバック承認', command: 'PUSHBACK_APPROVED' });
       break;
 
-    case 'TAXI_OUT':
+    case 'TAXI_OUT': {
       // The taxi route is derived from the graph, so the player issues it rather than drawing one.
       commands.push({ label: 'タクシー許可（待機点へ）', command: 'TAXI_CLEARANCE' });
-      break;
 
-    case 'WAITING_BEFORE_RUNWAY':
-      commands.push({ label: '離陸許可', command: 'CLEAR_TAKEOFF' });
+      // Spec §4: hold short and speed control exist in the engine and must be reachable. A taxiing
+      // aircraft can be told to slow down or stop before the runway without cancelling its route.
+      commands.push({ label: '速度 15 kt', command: 'SET_SPEED_15' });
+      commands.push({ label: '速度 30 kt', command: 'SET_SPEED_30' });
       break;
+    }
+
+    case 'WAITING_BEFORE_RUNWAY': {
+      commands.push({ label: '離陸許可', command: 'CLEAR_TAKEOFF' });
+
+      // Hold short is the standard instruction when another aircraft has the runway; cancelling it
+      // releases the aircraft to line up again. Both are engine features that were UI-invisible.
+      commands.push({ label: 'ホールドショート', command: 'HOLD_SHORT' });
+      commands.push({ label: 'ホールド解除', command: 'CANCEL_HOLD_SHORT' });
+      break;
+    }
 
     // An arrival in EN_ROUTE_ARRIVAL cannot be cleared to land yet: the validator accepts that
     // clearance only from DESCENT onward, and EN_ROUTE_ARRIVAL -> DESCENT happens when an altitude is
     // assigned. Offering both buttons together left the player to discover that ordering by hitting a
     // rejection, so each phase offers only what it actually permits.
-    case 'EN_ROUTE_ARRIVAL':
+    case 'EN_ROUTE_ARRIVAL': {
       commands.push({ label: '降下開始 3000 ft', command: 'CHANGE_ALTITUDE_3000' });
-      break;
 
-    case 'DESCENT':
-      commands.push({ label: '着陸許可', command: 'CLEAR_TO_LAND' });
+      // Heading and speed control for arrivals: spec §4 asks for these, and the engine has them.
+      commands.push({ label: '速度 250 kt', command: 'SET_SPEED_250' });
+      commands.push({ label: '速度 280 kt', command: 'SET_SPEED_280' });
       break;
+    }
+
+    case 'DESCENT': {
+      commands.push({ label: '着陸許可', command: 'CLEAR_TO_LAND' });
+      commands.push({ label: '速度 180 kt', command: 'SET_SPEED_180' });
+      break;
+    }
 
     case 'APPROACH':
     case 'FINAL_APPROACH':

@@ -171,3 +171,35 @@ describe('ui: command availability', () => {
     expect(commands).toEqual([]);
   });
 });
+
+describe('ui: extended commands (spec section 4)', () => {
+  it('offers speed control while taxiing', () => {
+    const commands = availableCommands(makeAircraft({ phase: 'TAXI_OUT' }));
+
+    expect(commands.map((c) => c.command)).toContain('SET_SPEED_15');
+    expect(commands.map((c) => c.command)).toContain('SET_SPEED_30');
+  });
+
+  it('offers hold short and its cancellation at the holding point', () => {
+    const commands = availableCommands(
+      makeAircraft({ phase: 'WAITING_BEFORE_RUNWAY', operation: 'DEPARTURE' }),
+    );
+
+    expect(commands.map((c) => c.command)).toContain('HOLD_SHORT');
+    expect(commands.map((c) => c.command)).toContain('CANCEL_HOLD_SHORT');
+  });
+
+  it('offers speed control on arrival', () => {
+    const commands = availableCommands(
+      makeAircraft({ phase: 'EN_ROUTE_ARRIVAL', operation: 'ARRIVAL' }),
+    );
+
+    expect(commands.map((c) => c.command)).toContain('SET_SPEED_250');
+  });
+
+  it('offers approach speed in descent', () => {
+    const commands = availableCommands(makeAircraft({ phase: 'DESCENT', operation: 'ARRIVAL' }));
+
+    expect(commands.map((c) => c.command)).toContain('SET_SPEED_180');
+  });
+});

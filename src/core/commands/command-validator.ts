@@ -75,6 +75,10 @@ export const COMMAND_PHASE_MATRIX: ReadonlyMap<ATCCommand['type'], readonly Flig
     [
       'CHANGE_SPEED',
       [
+        // Ground phases included: slowing or stopping before the runway is a routine instruction,
+        // and without them the speed buttons in the panel would always be refused on the ground.
+        'TAXI_OUT',
+        'TAXI_IN',
         'INITIAL_CLIMB',
         'EN_ROUTE_DEPARTURE',
         'EN_ROUTE_ARRIVAL',

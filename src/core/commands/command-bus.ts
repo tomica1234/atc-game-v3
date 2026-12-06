@@ -516,7 +516,8 @@ export class CommandBus {
     const aircraft = this.manager.get(command.aircraftId);
     if (!aircraft) return '';
 
-    return `${aircraft.callsign}, maintain ${speakSpeed(Math.round(command.speed))} knots.`;
+    // speakSpeed already ends with " knots"; appending it here produced "knots knots".
+    return `${aircraft.callsign}, maintain ${speakSpeed(Math.round(command.speed))}.`;
   }
 
   /** Clear the audit trail. */

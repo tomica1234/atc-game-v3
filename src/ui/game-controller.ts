@@ -13,6 +13,7 @@ import { BrowserRadioSpeech } from '../rendering/audio/browser-speech';
 import { getActiveRunway, SAKURA_AIRPORT } from '../core/airport/airport-data';
 import { holdingPointNodeId, resolveTaxiOrigin } from '../core/airport/taxiway-graph';
 import { altitudeMSL } from '../core/units/altitude';
+import { knots } from '../core/units/speed';
 import type { AircraftState } from '../core/domain/aircraft-types';
 import { parseScenario } from '../core/scenario/scenario-schema';
 import tutorialRaw from '../core/scenario/definitions/tutorial-01.json';
@@ -381,6 +382,43 @@ export class GameController {
 
       case 'GO_AROUND':
         return this.unwrap(this.engine.issueCommand({ type: 'GO_AROUND', aircraftId }));
+
+      case 'SET_SPEED_15':
+        return this.unwrap(
+          this.engine.issueCommand({ type: 'CHANGE_SPEED', aircraftId, speed: knots(15) }),
+        );
+
+      case 'SET_SPEED_30':
+        return this.unwrap(
+          this.engine.issueCommand({ type: 'CHANGE_SPEED', aircraftId, speed: knots(30) }),
+        );
+
+      case 'SET_SPEED_250':
+        return this.unwrap(
+          this.engine.issueCommand({ type: 'CHANGE_SPEED', aircraftId, speed: knots(250) }),
+        );
+
+      case 'SET_SPEED_280':
+        return this.unwrap(
+          this.engine.issueCommand({ type: 'CHANGE_SPEED', aircraftId, speed: knots(280) }),
+        );
+
+      case 'SET_SPEED_180':
+        return this.unwrap(
+          this.engine.issueCommand({ type: 'CHANGE_SPEED', aircraftId, speed: knots(180) }),
+        );
+
+      case 'HOLD_SHORT':
+        return this.unwrap(
+          this.engine.issueCommand({
+            type: 'HOLD_SHORT',
+            aircraftId,
+            runway: getActiveRunway(SAKURA_AIRPORT).id,
+          }),
+        );
+
+      case 'CANCEL_HOLD_SHORT':
+        return this.unwrap(this.engine.issueCommand({ type: 'CANCEL_HOLD_SHORT', aircraftId }));
 
       default:
         return { accepted: false, rejection: { detail: `未対応の指令: ${command}` } };

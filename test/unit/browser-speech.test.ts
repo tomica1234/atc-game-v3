@@ -44,12 +44,19 @@ function makeMessage(overrides: Partial<RadioMessage> = {}): RadioMessage {
   };
 }
 
-function makeSpeech(
-  options: Partial<BrowserRadioVoiceOptions> = {},
-): { speech: BrowserRadioSpeech; synthesis: FakeSynthesis } {
+function makeSpeech(options: Partial<BrowserRadioVoiceOptions> = {}): {
+  speech: BrowserRadioSpeech;
+  synthesis: FakeSynthesis;
+} {
   const synthesis = new FakeSynthesis();
   const speech = new BrowserRadioSpeech(
-    { speak: (u) => synthesis.speak(u), cancel: () => synthesis.cancel(), get speaking() { return synthesis.speaking; } },
+    {
+      speak: (u) => synthesis.speak(u),
+      cancel: () => synthesis.cancel(),
+      get speaking() {
+        return synthesis.speaking;
+      },
+    },
     (text) => ({ text }),
     [],
     { muted: false, volume: 0.9, rate: 1.05, ...options },
