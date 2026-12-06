@@ -179,6 +179,13 @@ export interface AircraftState {
    */
   readonly taxiStopped: boolean;
 
+  /**
+   * Seconds this aircraft has been continuously taxi-stopped, or 0 when moving.
+   * Used to suggest an alternative route when a hold lasts too long. Optional so
+   * fixtures that predate the field keep compiling; readers treat undefined as 0.
+   */
+  readonly taxiStoppedSeconds?: number;
+
   /** True once the aircraft has reached its arrival gate. */
   readonly gateArrived: boolean;
 

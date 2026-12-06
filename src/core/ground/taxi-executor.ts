@@ -127,11 +127,24 @@ export class TaxiExecutor {
     // A player-ordered stop freezes the aircraft in place. The route is kept so a
     // later resume continues from exactly here; only movement and heading change.
     if (aircraft.taxiStopped) {
+      // Track how long the hold has lasted so the engine can suggest an alternative
+      // route when it drags on. dt is in seconds.
+      const stoppedSeconds = (aircraft.taxiStoppedSeconds ?? 0) + dt;
+
       return {
-        aircraft: { ...aircraft, speed: 0 as AircraftState['speed'] },
+        aircraft: {
+          ...aircraft,
+          speed: 0 as AircraftState['speed'],
+          taxiStoppedSeconds: stoppedSeconds,
+        },
         arrived: false,
         waypointReached: false,
       };
+    }
+
+    // Moving: clear any accumulated hold time so a later stop starts from zero.
+    if ((aircraft.taxiStoppedSeconds ?? 0) > 0) {
+      aircraft = { ...aircraft, taxiStoppedSeconds: 0 };
     }
 
     let route = aircraft.taxiRouteNodeIds;

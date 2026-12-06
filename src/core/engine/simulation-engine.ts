@@ -27,6 +27,10 @@ import { SimulationClock } from '../clock/simulation-clock';
 import { FIXED_DT, MAX_FRAME_TIME, type TimeScale } from '../clock/constants';
 import { SeededRandom } from '../rng/seeded-random';
 import { SAKURA_AIRPORT, type AirportData } from '../airport/airport-data';
+import { resolveTaxiOrigin } from '../airport/taxiway-graph';
+
+/** Seconds a taxi hold must last before the engine suggests an alternative route. */
+const REROUTE_SUGGESTION_SECONDS = 45;
 import { getAirport } from '../airport/airport-registry';
 import { buildTaxiwayGraph, type TaxiwayGraph } from '../airport/taxiway-graph';
 import type { RunwayData } from '../airport/airport-data';
@@ -123,6 +127,13 @@ export type SimulationEvent =
       readonly aircraft2: AircraftId;
       readonly distanceMeters: number;
       readonly severity: 'SEVERE' | 'MODERATE' | 'MINOR';
+      readonly atSeconds: Seconds;
+    }
+  | {
+      readonly type: 'REROUTE_SUGGESTED';
+      readonly aircraftId: AircraftId;
+      readonly reason: 'HELD_TOO_LONG';
+      readonly candidateCount: number;
       readonly atSeconds: Seconds;
     }
   | { readonly type: 'RUNWAY_OCCUPIED'; readonly runway: string; readonly aircraftId: AircraftId }
@@ -249,6 +260,8 @@ export class SimulationEngine {
   private readonly safetyChecker: SafetyChecker;
   private autoController: AutoController | null = null;
   private readonly groundYield = new GroundYieldManager();
+  /** Aircraft ids we have already raised a reroute suggestion for this hold. */
+  private readonly rerouteSuggested = new Set<string>();
 
   /** Surface movement network, built once from the airport layout. */
   private taxiwayGraph: TaxiwayGraph;
@@ -722,6 +735,11 @@ export class SimulationEngine {
     this.radioSystem.reset();
   }
 
+  /** Forget a reroute suggestion so a later hold can raise it again. */
+  clearRerouteSuggestion(aircraftId: string): void {
+    this.rerouteSuggested.delete(aircraftId);
+  }
+
   /** Unload the current scenario. */
   unloadScenario(): void {
     this.scenarioManager = null;
@@ -902,6 +920,42 @@ export class SimulationEngine {
       { issueCommand: (command) => this.issueCommand(command) },
       this.clock.getTime(),
     );
+
+    // 5c. Reroute suggestions: an aircraft held on its taxi route for too long may be
+    // waiting behind a conflict that will not clear soon. Offer alternative routes so
+    // the player can send it around instead of stacking up. Emits at most one event per
+    // aircraft per threshold crossing, tracked by the suggested set below.
+    const now = this.clock.getTime();
+    for (const state of this.manager.getAll()) {
+      // A moving aircraft has no active hold: forget any suggestion so a later hold
+      // can raise it again.
+      if (!state.taxiStopped) {
+        this.rerouteSuggested.delete(state.id);
+        continue;
+      }
+      const heldSeconds = state.taxiStoppedSeconds ?? 0;
+      if (heldSeconds < REROUTE_SUGGESTION_SECONDS) continue;
+      if (this.rerouteSuggested.has(state.id)) continue;
+
+      // Only suggest when alternatives actually exist.
+      const route = state.taxiRouteNodeIds;
+      if (route === null || route.length < 2) continue;
+
+      const origin = resolveTaxiOrigin(this.taxiwayGraph, state.position);
+      const candidates =
+        origin === null
+          ? []
+          : this.taxiwayGraph.findCandidateRoutes(origin, route[route.length - 1]!, 3);
+
+      this.rerouteSuggested.add(state.id);
+      this.pendingEvents.push({
+        type: 'REROUTE_SUGGESTED',
+        aircraftId: state.id,
+        reason: 'HELD_TOO_LONG',
+        candidateCount: candidates.length,
+        atSeconds: now,
+      });
+    }
 
     // 6. Scenario progression: spawn scheduled aircraft and detect completion. Runs
     // after physics so the active count reflects aircraft that have already left.
