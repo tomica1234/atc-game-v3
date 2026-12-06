@@ -171,8 +171,12 @@ Twelfth-cycle completions (2026-12-06, all CI green):
 | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Progress persistence | 68202fc | Per-stage best score/grade/completion/plays in localStorage with an in-memory fallback; title screen shows 自己ベスト on stage cards. Browser verified with seeded storage. 9 tests. |
 
+Thirteenth-cycle completions (2026-12-06, all CI green):
+
+| Item              | Commit  | What landed                                                                                                                                                                    |
+| ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Retry-from-result | 56cd0b1 | The result overlay gains a もう一度 button that disposes the controller and restarts the same stage with the same duty. Browser verified end-to-end after a full tutorial run. |
+
 Still open:
 
 - Long-term simulation benchmarks (thousands of ticks, memory stability).
-- Retry-from-result flow (the result overlay closes to the running game; a
-  "もう一度" button would complete the retry loop).
