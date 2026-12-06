@@ -10,11 +10,11 @@ import { expect, test } from '@playwright/test';
  */
 
 test.describe('title and stage selection', () => {
-  test('shows the title screen with both stages', async ({ page }) => {
+  test('shows the title screen with all stages', async ({ page }) => {
     await page.goto('.');
 
     await expect(page.locator('.atc-title h1')).toHaveText('航空管制官');
-    await expect(page.locator('.atc-stage')).toHaveCount(6);
+    await expect(page.locator('.atc-stage')).toHaveCount(8);
     await expect(page.locator('.atc-stage').first()).toContainText('チュートリアル');
   });
 
