@@ -8,6 +8,7 @@
 import tutorialRaw from './definitions/tutorial-01.json';
 import morningRushRaw from './definitions/morning-rush-01.json';
 import itamiIntroRaw from './definitions/itami-intro-01.json';
+import itamiDepartureRushRaw from './definitions/itami-departure-rush-01.json';
 import { parseScenario, type ScenarioDefinition } from './scenario-schema';
 
 /** One entry per selectable stage. */
@@ -41,6 +42,14 @@ export const STAGE_CATALOGUE: readonly StageEntry[] = [
     description: '大阪国際空港（伊丹）。並行滑走路32L/32Rを使い分け、出発3機・到着2機をさばく。',
     difficulty: 'EASY',
     scenario: parseScenario(itamiIntroRaw),
+  },
+  {
+    id: 'itami-departure-rush-01',
+    nameJa: '伊丹空港：午前離陸ラッシュ',
+    description:
+      '大阪国際空港（伊丹）。20分間に8機の離陸と3機の到着。滑走路の割当とタクシー経路で渋滞をさばく。',
+    difficulty: 'MEDIUM',
+    scenario: parseScenario(itamiDepartureRushRaw),
   },
 ];
 

@@ -1,0 +1,178 @@
+{
+  "id": "itami-departure-rush-01",
+  "name": "Itami Morning Departure Rush",
+  "nameJa": "伊丹空港：午前離陸ラッシュ",
+  "description": "Morning departure wave at Itami: eight departures and three arrivals across parallel runways 32L and 32R. Taxi congestion and takeoff sequencing decide the shift.",
+  "briefingText": [
+    "Osaka International (Itami) is busy this morning.",
+    "Eight departures are scheduled within twenty minutes, plus three arrivals.",
+    "Both runways are available: 32L for the main flow, 32R for lighter traffic.",
+    "Taxiway congestion is expected — use stop and resume to break conflicts,",
+    "and choose taxi routes that keep the parallel taxiways clear of each other.",
+    "Sequence takeoffs so departures do not stack on the same runway."
+  ],
+  "airportId": "RJOO",
+  "activeRunways": ["RWY32L", "RWY32R"],
+  "startTime": 0,
+  "endTime": 5400,
+  "estimatedDurationMinutes": 45,
+  "difficulty": "medium",
+  "weather": {
+    "visibility": 9000,
+    "windDirection": 315,
+    "windSpeed": 12,
+    "temperature": 16,
+    "conditions": "CLEAR"
+  },
+  "aircraftSchedule": [
+    {
+      "aircraftId": "JL101",
+      "callsign": "JAL101",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 120,
+      "initialGate": "GATE_N1",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "NH202",
+      "callsign": "ANA202",
+      "airline": "NH",
+      "type": "E190",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 240,
+      "initialGate": "GATE_N2",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "JL303",
+      "callsign": "JAL303",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 360,
+      "initialGate": "GATE_N3",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "7J404",
+      "callsign": "AIRDO404",
+      "airline": "7J",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 480,
+      "initialGate": "GATE_S1",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "JL505",
+      "callsign": "JAL505",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 600,
+      "initialGate": "GATE_S2",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "NH606",
+      "callsign": "ANA606",
+      "airline": "NH",
+      "type": "E190",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 720,
+      "initialGate": "GATE_N1",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "JL707",
+      "callsign": "JAL707",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 840,
+      "initialGate": "GATE_N2",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "7J808",
+      "callsign": "AIRDO808",
+      "airline": "7J",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 960,
+      "initialGate": "GATE_N3",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "JL909",
+      "callsign": "JAL909",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 600,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_S1"
+    },
+    {
+      "aircraftId": "NH1010",
+      "callsign": "ANA1010",
+      "airline": "NH",
+      "type": "E190",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 1500,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_S2"
+    },
+    {
+      "aircraftId": "JL1111",
+      "callsign": "JAL1111",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 2400,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_N1"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "OBJ_DEPART",
+      "description": "Complete at least six departures",
+      "type": "PRIMARY"
+    },
+    {
+      "id": "OBJ_ARRIVE",
+      "description": "Complete at least two arrivals",
+      "type": "PRIMARY"
+    },
+    {
+      "id": "ON_TIME",
+      "description": "Keep average delay under ten minutes",
+      "type": "SECONDARY"
+    },
+    {
+      "id": "OBJ_CLEAN",
+      "description": "Finish with no separation violations",
+      "type": "BONUS"
+    }
+  ],
+  "successCriteria": {
+    "minimumAircraftCompleted": 6,
+    "maximumSeparationViolations": 4,
+    "maximumDelayMinutes": 12
+  },
+  "tags": ["itami", "two-runway", "departure-rush"]
+}
