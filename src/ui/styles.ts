@@ -126,7 +126,13 @@ body {
 
 /* --- Top bar -------------------------------------------------------------- */
 
-.top-bar .stage-name {
+.top-bar .duty {
+  font-size: 12px;
+  color: var(--accent);
+  padding: 0 6px;
+}
+
+.stage-name {
   color: var(--text);
   font-weight: 600;
 }

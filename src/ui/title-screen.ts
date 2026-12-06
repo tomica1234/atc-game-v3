@@ -7,9 +7,10 @@
  */
 
 import { STAGE_CATALOGUE, type StageEntry } from '../core/scenario/catalogue';
+import type { ControlSection } from '../core/domain/aircraft-types';
 
 /** Callback fired when the player picks a stage. */
-export type StageSelectedCallback = (stage: StageEntry) => void;
+export type StageSelectedCallback = (stage: StageEntry, duty: ControlSection) => void;
 
 const TITLE_STYLES = `
   .atc-title {
@@ -83,6 +84,58 @@ const TITLE_STYLES = `
     color: #cbd5e1;
   }
 
+  .atc-duty-picker {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 14, 20, 0.96);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    z-index: 10;
+  }
+
+  .duty-heading {
+    font-size: 18px;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .atc-duty {
+    width: 320px;
+    padding: 10px 14px;
+    background: #1a222d;
+    border: 1px solid #2a3542;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .atc-duty:hover {
+    border-color: #4a90d9;
+  }
+
+  .duty-label {
+    font-size: 14px;
+    font-weight: bold;
+  }
+
+  .duty-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .atc-duty-cancel {
+    margin-top: 8px;
+    padding: 6px 16px;
+    background: transparent;
+    border: 1px solid #2a3542;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+
   .atc-title .hint {
     color: #64748b;
     font-size: 12px;
@@ -90,6 +143,68 @@ const TITLE_STYLES = `
 `;
 
 /** Build the title screen into `root` and wire stage selection. */
+/** Control sections offered as player duties, with their Japanese labels. */
+const DUTY_CHOICES: readonly { id: ControlSection; label: string; hint: string }[] = [
+  { id: 'DELIVERY', label: 'DEL（出発許可）', hint: 'プッシュバックとタクシーの許可を出す' },
+  { id: 'GROUND', label: 'GND（地上）', hint: '誘導路の交通を管理する' },
+  { id: 'TOWER', label: 'TWR（タワー）', hint: '滑走路の離着陸を管理する' },
+  { id: 'DEPARTURE', label: 'DEP（離陸）', hint: '離陸後の初期進入を管理する' },
+  { id: 'APPROACH', label: 'APP（进入）', hint: '降下と進入を管理する' },
+];
+
+/**
+ * Show a duty picker over the title screen. The player chooses which control section
+ * they will work for this shift; the choice is passed to onSelect. For now every
+ * section is playable — the rest of the airport is handled automatically — but the
+ * duty determines which radio traffic the player is responsible for reading first.
+ */
+function showDutyPicker(
+  screen: HTMLElement,
+  stage: StageEntry,
+  onSelect: StageSelectedCallback,
+): void {
+  const overlay = document.createElement('div');
+  overlay.className = 'atc-duty-picker';
+
+  const heading = document.createElement('div');
+  heading.className = 'duty-heading';
+  heading.textContent = `${stage.nameJa} — 担当部署を選択`;
+  overlay.append(heading);
+
+  for (const choice of DUTY_CHOICES) {
+    const button = document.createElement('button');
+    button.className = 'atc-duty';
+    button.type = 'button';
+
+    const label = document.createElement('div');
+    label.className = 'duty-label';
+    label.textContent = choice.label;
+
+    const hint = document.createElement('div');
+    hint.className = 'duty-hint';
+    hint.textContent = choice.hint;
+
+    button.append(label, hint);
+    button.addEventListener('click', () => {
+      screen.remove();
+      onSelect(stage, choice.id);
+    });
+
+    overlay.append(button);
+  }
+
+  const cancel = document.createElement('button');
+  cancel.className = 'atc-duty-cancel';
+  cancel.type = 'button';
+  cancel.textContent = '戻る';
+  cancel.addEventListener('click', () => {
+    overlay.remove();
+  });
+  overlay.append(cancel);
+
+  screen.append(overlay);
+}
+
 export function buildTitleScreen(root: HTMLElement, onSelect: StageSelectedCallback): void {
   const style = document.createElement('style');
   style.id = 'atc-title-styles';
@@ -131,8 +246,7 @@ export function buildTitleScreen(root: HTMLElement, onSelect: StageSelectedCallb
 
     button.append(name, meta);
     button.addEventListener('click', () => {
-      screen.remove();
-      onSelect(stage);
+      showDutyPicker(screen, stage, onSelect);
     });
 
     list.append(button);

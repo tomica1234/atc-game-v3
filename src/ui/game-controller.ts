@@ -20,9 +20,23 @@ import {
 import { altitudeMSL } from '../core/units/altitude';
 import type { WorldPosition } from '../core/math/vector2d';
 import { knots } from '../core/units/speed';
-import { isTerminalPhase, type AircraftState } from '../core/domain/aircraft-types';
+import {
+  isTerminalPhase,
+  type AircraftState,
+  type ControlSection,
+} from '../core/domain/aircraft-types';
 import type { ScenarioScore } from '../core/scoring/scenario-score';
 import { parseScenario, type ScenarioDefinition } from '../core/scenario/scenario-schema';
+
+/** Short Japanese labels for control sections, shown in the top bar. */
+const DUTY_LABELS_JA: Record<string, string> = {
+  DELIVERY: 'DEL',
+  GROUND: 'GND',
+  TOWER: 'TWR',
+  DEPARTURE: 'DEP',
+  APPROACH: 'APP',
+  UNASSIGNED: '未割当',
+};
 import tutorialRaw from '../core/scenario/definitions/tutorial-01.json';
 import { CanvasRenderer } from '../rendering/2d/canvas-renderer';
 import type { AircraftHighlight } from '../rendering/2d/draw-aircraft';
@@ -79,8 +93,13 @@ export class GameController {
   private lastDetailSignature = '';
   private lastLogSignature = '';
 
-  constructor(root: HTMLElement, scenario?: ScenarioDefinition) {
+  /** The control section the player chose to work; informational for now. */
+  readonly duty: ControlSection | null;
+
+  constructor(root: HTMLElement, scenario?: ScenarioDefinition, duty?: ControlSection) {
     injectStyles();
+
+    this.duty = duty ?? null;
 
     const resolvedScenario = scenario ?? parseScenario(tutorialRaw);
     // The airport follows the scenario through the registry; the engine re-resolves
@@ -93,7 +112,9 @@ export class GameController {
       ...(this.radioSpeech !== null ? { speech: this.radioSpeech } : {}),
     });
     this.renderer = new CanvasRenderer(airport);
-    this.ui = buildUi(root, airport);
+    const dutyLabel =
+      duty === null || duty === undefined ? '' : `担当: ${DUTY_LABELS_JA[duty] ?? duty}`;
+    this.ui = buildUi(root, airport, dutyLabel);
 
     this.engine.loadScenario(resolvedScenario);
     this.engine.setTimeScale(TIME_SCALES[this.timeScaleIndex]!);
@@ -858,8 +879,12 @@ function componentLabel(name: string): string {
 }
 
 /** Convenience entry point used by main.ts and the stage-select screen. */
-export function startGame(root: HTMLElement, scenario?: ScenarioDefinition): GameController {
-  return new GameController(root, scenario);
+export function startGame(
+  root: HTMLElement,
+  scenario?: ScenarioDefinition,
+  duty?: ControlSection,
+): GameController {
+  return new GameController(root, scenario, duty);
 }
 
 /** Re-exported so callers can type a selection without importing the domain layer. */

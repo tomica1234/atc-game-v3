@@ -29,9 +29,9 @@ function main(): void {
   }
 
   // Title screen first: the player picks a stage instead of being dropped into the tutorial.
-  buildTitleScreen(root, (stage) => {
+  buildTitleScreen(root, (stage, duty) => {
     try {
-      startGame(root, stage.scenario);
+      startGame(root, stage.scenario, duty);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       root.textContent = `Fatal: ${message}`;

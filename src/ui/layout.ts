@@ -21,7 +21,11 @@ export interface UiElements {
 }
 
 /** Create the whole shell inside `root` and return the elements to drive. */
-export function buildUi(root: HTMLElement, airport = getAirport('FAKE')): UiElements {
+export function buildUi(
+  root: HTMLElement,
+  airport = getAirport('FAKE'),
+  duty?: string,
+): UiElements {
   root.innerHTML = '';
 
   const shell = el('div', 'shell');
@@ -32,6 +36,7 @@ export function buildUi(root: HTMLElement, airport = getAirport('FAKE')): UiElem
     el('span', 'brand', `${airport.nameJa ?? airport.name}  ${airport.icaoCode}`),
     // Stage name and progress are filled by updateTopBar once the scenario is known.
     el('span', 'stage-name', ''),
+    el('span', 'duty', duty ?? ''),
     el('span', 'clock', 'T+00:00'),
     el('span', 'progress', ''),
     el('span', 'weather', ''),
