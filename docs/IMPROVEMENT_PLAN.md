@@ -112,11 +112,19 @@ Third-cycle completions (2026-12-06, all CI green):
 | Stop/resume taxi            | 0656a22 | STOP_TAXI / RESUME_TAXI freeze and release an aircraft without cancelling its route; UI buttons switch with state.                                                                                                                            |
 | Route choice on map         | 0f5e4ab | Candidates show metres and estimated minutes; all candidate polylines draw on the map while a choice is pending.                                                                                                                              |
 
+Fourth-cycle completions (2026-12-06, all CI green):
+
+| Item                 | Commit  | What landed                                                                                                                   |
+| -------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Radio section tabs   | af5be04 | Radio messages carry their control section; the log filters by 全体/DEL/GND/TWR/DEP/APP.                                      |
+| Strip list filter    | e9d8871 | Flight strips filter by control section with the same tab pattern.                                                            |
+| Itami departure rush | a372029 | Fourth stage: 8 departures + 3 arrivals at RJOO on both parallel runways; taxi congestion is the challenge. Browser verified. |
+
 Still open:
 
 - Ground conflict _gameplay_ depth: congestion modelling, taxiway re-route decisions
   and deadlock reporting beyond stop/resume.
-- Control section tabs and per-section radio queues (DEL/GND/TWR/DEP/APP as player
-  duties with auto-controllers for the rest).
+- Control section duties: player picks a sector before the stage starts, with
+  auto-controllers handling the rest through the same command interface.
 - 3D-readiness audit: confirm sim/render separation holds for a future 3D renderer.
-- Itami stages 2–4 (departure rush, arrival rush, integrated control).
+- Itami stages 3–4 (arrival rush, integrated control).
