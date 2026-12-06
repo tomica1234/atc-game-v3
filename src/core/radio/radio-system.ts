@@ -11,7 +11,12 @@
  * you are still dealing with the previous one.
  */
 
-import type { AircraftId, AircraftState, Clearance } from '../domain/aircraft-types';
+import type {
+  AircraftId,
+  AircraftState,
+  Clearance,
+  ControlSection,
+} from '../domain/aircraft-types';
 import type { RunwayData } from '../airport/airport-data';
 import type { Seconds } from '../units/time';
 import type { SeededRandom } from '../rng/seeded-random';
@@ -307,6 +312,7 @@ export class RadioSystem {
     text: string,
     nowSeconds: Seconds,
     aircraftId?: AircraftId,
+    section?: ControlSection,
   ): RadioMessage {
     return buildMessage(this.ids.take(), {
       type: 'CONTROLLER_INSTRUCTION',
@@ -316,6 +322,7 @@ export class RadioSystem {
       atSeconds: nowSeconds,
       priority: 'NORMAL',
       ...(aircraftId !== undefined ? { aircraftId } : {}),
+      ...(section !== undefined ? { section } : {}),
     });
   }
 

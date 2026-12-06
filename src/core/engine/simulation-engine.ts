@@ -431,6 +431,7 @@ export class SimulationEngine {
       change.phraseology,
       now,
       aircraftId,
+      aircraft.controlSection,
     );
 
     this.radioSystem.enqueue(message);
@@ -585,6 +586,7 @@ export class SimulationEngine {
           change.phraseology,
           now,
           change.aircraftId,
+          aircraft.controlSection,
         );
 
         this.radioSystem.enqueue(message);

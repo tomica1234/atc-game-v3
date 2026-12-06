@@ -8,7 +8,7 @@
  * emergency jumps ahead while two normal requests stay in the order they arrived.
  */
 
-import type { AircraftId } from '../domain/aircraft-types';
+import type { AircraftId, ControlSection } from '../domain/aircraft-types';
 import type { Seconds } from '../units/time';
 
 /** What kind of radio traffic this is. */
@@ -35,6 +35,13 @@ export interface RadioMessage {
   readonly from: string;
   /** Callsign or position name of the intended recipient. */
   readonly to: string;
+
+  /**
+   * The control section this message belongs to, for per-section radio filtering.
+   * Derived from the recipient's position name when the message is built; absent
+   * for messages that do not belong to a single sector (system broadcasts).
+   */
+  readonly section?: ControlSection;
 
   /** Message content in English phraseology. */
   readonly text: string;
@@ -154,6 +161,8 @@ export interface MessageDraft {
   readonly priority?: RadioPriority;
   readonly textJa?: string;
   readonly aircraftId?: AircraftId;
+  /** Control section this message belongs to, for per-sector filtering. */
+  readonly section?: ControlSection;
 }
 
 /**
@@ -175,6 +184,9 @@ export function buildMessage(id: string, draft: MessageDraft): RadioMessage {
   };
 
   // Attach optionals only when present.
+  if (draft.section !== undefined) {
+    (message as { section?: ControlSection }).section = draft.section;
+  }
   if (draft.textJa !== undefined) {
     (message as { textJa?: string }).textJa = draft.textJa;
   }

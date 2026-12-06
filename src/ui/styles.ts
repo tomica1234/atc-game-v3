@@ -353,6 +353,29 @@ body {
 
 /* --- Radio log ----------------------------------------------------------- */
 
+.radio-section-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px 0 6px;
+  border-bottom: 1px solid #1c2530;
+  margin-bottom: 4px;
+}
+
+.btn-radio-tab {
+  font-size: 10px;
+  padding: 2px 8px;
+  background: #1a222d;
+  border: 1px solid #2a3542;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.btn-radio-tab.btn-selected {
+  background: #2c3e50;
+  border-color: #4a90d9;
+  color: var(--text);
+}
+
 .radio-log {
   flex: 1 1 auto;
   overflow-y: auto;

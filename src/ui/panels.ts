@@ -222,17 +222,61 @@ export function updateStrips(
 }
 
 /** Rebuild the radio log, newest last. */
+/** Control sections offered as radio filter tabs, in display order. */
+const RADIO_SECTION_TABS: readonly { id: string; label: string }[] = [
+  { id: 'ALL', label: '全体' },
+  { id: 'DELIVERY', label: 'DEL' },
+  { id: 'GROUND', label: 'GND' },
+  { id: 'TOWER', label: 'TWR' },
+  { id: 'DEPARTURE', label: 'DEP' },
+  { id: 'APPROACH', label: 'APP' },
+];
+
+/** The section tab currently selected, kept across updates so filtering is stable. */
+let radioSectionFilter = 'ALL';
+
+/** Set the active radio section filter. Exported for tests and the UI wiring. */
+export function setRadioSectionFilter(section: string): void {
+  radioSectionFilter = section;
+}
+
 export function updateRadioLog(container: HTMLElement, log: readonly LoggedMessage[]): void {
   container.innerHTML = '';
 
-  if (log.length === 0) {
+  // Filter by the selected section. Messages without a section (system broadcasts)
+  // only show under ALL, so a filtered view never hides traffic it cannot attribute.
+  const filtered =
+    radioSectionFilter === 'ALL'
+      ? log
+      : log.filter((entry) => entry.message.section === radioSectionFilter);
+
+  // Section tabs: clicking one refilters the log. Rendered fresh each update so the
+  // selected tab is always highlighted correctly.
+  const tabBar = el('div', 'radio-section-tabs');
+  for (const tab of RADIO_SECTION_TABS) {
+    const button = el(
+      'button',
+      `btn btn-radio-tab${tab.id === radioSectionFilter ? ' btn-selected' : ''}`,
+      tab.label,
+    ) as HTMLButtonElement;
+    button.type = 'button';
+    button.dataset.radioSection = tab.id;
+    button.addEventListener('click', () => {
+      setRadioSectionFilter(tab.id);
+      updateRadioLog(container, log);
+    });
+    tabBar.append(button);
+  }
+  container.append(tabBar);
+
+  if (filtered.length === 0) {
     container.append(el('p', 'hint', '交信なし'));
     return;
   }
 
   // Only the tail is rendered. A long shift would otherwise grow the DOM without bound, and the
   // player reads recent traffic, not the whole hour.
-  const tail = log.slice(-60);
+  const tail = filtered.slice(-60);
 
   for (const entry of tail) {
     const message = entry.message;
