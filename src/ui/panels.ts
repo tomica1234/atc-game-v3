@@ -357,10 +357,28 @@ export function availableCommands(
       // The taxi route is derived from the graph, so the player issues it rather than drawing one.
       commands.push({ label: 'タクシー許可（待機点へ）', command: 'TAXI_CLEARANCE' });
 
+      // Stop and resume let the player break a conflict without cancelling the route; the
+      // aircraft holds position and continues from exactly there on resume.
+      if (state.taxiStopped) {
+        commands.push({ label: 'タクシー再開', command: 'RESUME_TAXI' });
+      } else {
+        commands.push({ label: '位置保持（停止）', command: 'STOP_TAXI' });
+      }
+
       // Spec §4: hold short and speed control exist in the engine and must be reachable. A taxiing
       // aircraft can be told to slow down or stop before the runway without cancelling its route.
       commands.push({ label: '速度 15 kt', command: 'SET_SPEED_15' });
       commands.push({ label: '速度 30 kt', command: 'SET_SPEED_30' });
+      break;
+    }
+
+    case 'TAXI_IN': {
+      // An arrival taxiing to its stand can also be stopped and resumed.
+      if (state.taxiStopped) {
+        commands.push({ label: 'タクシー再開', command: 'RESUME_TAXI' });
+      } else {
+        commands.push({ label: '位置保持（停止）', command: 'STOP_TAXI' });
+      }
       break;
     }
 

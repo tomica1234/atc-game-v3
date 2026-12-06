@@ -66,6 +66,7 @@ function makeAircraft(overrides: Partial<AircraftState> = {}): AircraftState {
     hasRotated: false,
     vacatedRunway: false,
     stoppedOnRunway: false,
+    taxiStopped: false,
     gateArrived: false,
     touchdownDetected: false,
     approachCleared: false,
@@ -117,6 +118,16 @@ describe('ui: command availability', () => {
     const commands = availableCommands(makeAircraft({ phase: 'TAXI_OUT' }));
 
     expect(commands.map((c) => c.command)).toContain('TAXI_CLEARANCE');
+  });
+
+  it('offers stop while taxiing and resume while stopped', () => {
+    const moving = availableCommands(makeAircraft({ phase: 'TAXI_OUT' }));
+    expect(moving.map((c) => c.command)).toContain('STOP_TAXI');
+    expect(moving.map((c) => c.command)).not.toContain('RESUME_TAXI');
+
+    const stopped = availableCommands(makeAircraft({ phase: 'TAXI_OUT', taxiStopped: true }));
+    expect(stopped.map((c) => c.command)).toContain('RESUME_TAXI');
+    expect(stopped.map((c) => c.command)).not.toContain('STOP_TAXI');
   });
 
   it('offers takeoff clearance at the holding point', () => {

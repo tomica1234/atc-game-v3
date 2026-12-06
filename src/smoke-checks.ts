@@ -96,6 +96,7 @@ function makeSmokeAircraft(overrides: Partial<AircraftState> = {}): AircraftStat
     hasRotated: false,
     vacatedRunway: false,
     stoppedOnRunway: false,
+    taxiStopped: false,
     gateArrived: false,
     touchdownDetected: false,
     taxiRouteExhausted: false,

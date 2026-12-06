@@ -29,6 +29,7 @@ function makeAircraft(overrides: Partial<AircraftState> & { id: string }): Aircr
     gateArrived: false,
     vacatedRunway: false,
     stoppedOnRunway: false,
+    taxiStopped: false,
     approachCleared: false,
     assignedGate: overrides.assignedGate ?? null,
     departureAirport: 'RJAA',

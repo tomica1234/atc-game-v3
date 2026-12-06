@@ -37,6 +37,18 @@ export interface TaxiClearanceCommand {
   readonly destination: string;
 }
 
+/** Stop taxiing immediately and wait in place. */
+export interface StopTaxiCommand {
+  readonly type: 'STOP_TAXI';
+  readonly aircraftId: AircraftId;
+}
+
+/** Resume taxiing along the assigned route after a stop. */
+export interface ResumeTaxiCommand {
+  readonly type: 'RESUME_TAXI';
+  readonly aircraftId: AircraftId;
+}
+
 /** Instruct an aircraft to hold short of a runway. */
 export interface HoldShortCommand {
   readonly type: 'HOLD_SHORT';
@@ -118,6 +130,8 @@ export interface ChangeSpeedCommand {
 export type ATCCommand =
   | PushbackApprovedCommand
   | TaxiClearanceCommand
+  | StopTaxiCommand
+  | ResumeTaxiCommand
   | HoldShortCommand
   | CancelHoldShortCommand
   | ClearTakeoffCommand

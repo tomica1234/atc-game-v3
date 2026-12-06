@@ -32,6 +32,7 @@ function makeAircraft(overrides: Partial<AircraftState> = {}): AircraftState {
     hasRotated: false,
     vacatedRunway: false,
     stoppedOnRunway: false,
+    taxiStopped: false,
     gateArrived: false,
     touchdownDetected: false,
     taxiRouteExhausted: false,

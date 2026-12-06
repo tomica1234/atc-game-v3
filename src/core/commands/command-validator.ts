@@ -31,6 +31,10 @@ export const COMMAND_PHASE_MATRIX: ReadonlyMap<ATCCommand['type'], readonly Flig
     // An aircraft may be re-cleared while taxiing, including after landing.
     ['TAXI_CLEARANCE', ['PUSHBACK', 'TAXI_OUT', 'LANDING_ROLL', 'TAXI_IN']],
 
+    // Stop/resume apply while the aircraft is moving under a taxi clearance.
+    ['STOP_TAXI', ['PUSHBACK', 'TAXI_OUT', 'TAXI_IN']],
+    ['RESUME_TAXI', ['PUSHBACK', 'TAXI_OUT', 'TAXI_IN']],
+
     ['HOLD_SHORT', ['TAXI_OUT', 'WAITING_BEFORE_RUNWAY']],
 
     // Line-up-and-wait is a hold-short variant issued at the holding point.
@@ -190,6 +194,10 @@ function describeCommand(type: ATCCommand['type']): string {
       return 'approve pushback';
     case 'TAXI_CLEARANCE':
       return 'clear to taxi';
+    case 'STOP_TAXI':
+      return 'stop taxiing';
+    case 'RESUME_TAXI':
+      return 'resume taxi';
     case 'HOLD_SHORT':
       return 'hold short';
     case 'CANCEL_HOLD_SHORT':

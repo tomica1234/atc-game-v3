@@ -172,6 +172,13 @@ export interface AircraftState {
   /** True once the aircraft has come to a full stop on the runway. */
   readonly stoppedOnRunway: boolean;
 
+  /**
+   * True while the player has ordered a taxi stop. The taxi executor halts
+   * movement and ignores route progress until RESUME_TAXI clears it. Distinct
+   * from hold-short, which is a position on the surface rather than a pause.
+   */
+  readonly taxiStopped: boolean;
+
   /** True once the aircraft has reached its arrival gate. */
   readonly gateArrived: boolean;
 

@@ -70,6 +70,8 @@ export interface PendingChange {
   readonly targetAltitudeFT?: number;
   /** Target heading in degrees true, when the instruction assigns one. */
   readonly targetHeadingDegrees?: number;
+  /** Freeze or release taxi movement, for stop/resume instructions. */
+  readonly taxiStopped?: boolean;
 }
 
 /** The result of issuing a command, including what will happen next tick. */
@@ -216,6 +218,12 @@ export class CommandBus {
       case 'TAXI_CLEARANCE':
         return this.translateTaxi(command, now);
 
+      case 'STOP_TAXI':
+        return this.translateStopTaxi(command, now);
+
+      case 'RESUME_TAXI':
+        return this.translateResumeTaxi(command, now);
+
       case 'HOLD_SHORT':
         return this.translateHoldShort(command, now);
 
@@ -330,6 +338,38 @@ export class CommandBus {
     // Set only when there is something to set: exactOptionalPropertyTypes forbids an explicit
     // undefined in an optional field.
     return leavesStand ? { ...change, phase: 'TAXI_OUT' as FlightPhase } : change;
+  }
+
+  /** Stop: freeze taxi movement without cancelling the route. */
+  private translateStopTaxi(
+    command: Extract<ATCCommand, { type: 'STOP_TAXI' }>,
+    _now: Seconds,
+  ): PendingChange | null {
+    const aircraft = this.manager.get(command.aircraftId);
+    if (!aircraft) return null;
+
+    return {
+      aircraftId: command.aircraftId,
+      clearance: aircraft.clearance,
+      taxiStopped: true,
+      phraseology: `${aircraft.callsign}, hold position.`,
+    };
+  }
+
+  /** Resume: clear the stop flag so the taxi executor continues. */
+  private translateResumeTaxi(
+    command: Extract<ATCCommand, { type: 'RESUME_TAXI' }>,
+    _now: Seconds,
+  ): PendingChange | null {
+    const aircraft = this.manager.get(command.aircraftId);
+    if (!aircraft) return null;
+
+    return {
+      aircraftId: command.aircraftId,
+      clearance: aircraft.clearance,
+      taxiStopped: false,
+      phraseology: `${aircraft.callsign}, resume taxi.`,
+    };
   }
 
   private translateHoldShort(

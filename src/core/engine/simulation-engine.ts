@@ -560,6 +560,7 @@ export class SimulationEngine {
           change.targetHeadingDegrees !== undefined
             ? normalizeHeading(change.targetHeadingDegrees)
             : aircraft.targetHeading,
+        taxiStopped: change.taxiStopped !== undefined ? change.taxiStopped : aircraft.taxiStopped,
       };
 
       this.manager.setState(updated.id, updated);
@@ -1303,6 +1304,7 @@ export class SimulationEngine {
       ...aircraft,
       vacatedRunway: true,
       stoppedOnRunway: false,
+      taxiStopped: false,
       taxiRouteNodeIds: assignment.routeNodeIds,
       heading: assignment.exitHeading,
     });

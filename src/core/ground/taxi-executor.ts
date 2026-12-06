@@ -124,6 +124,16 @@ export class TaxiExecutor {
    * emit events without re-deriving progress from the state diff.
    */
   update(aircraft: AircraftState, dt: number): TaxiUpdateResult {
+    // A player-ordered stop freezes the aircraft in place. The route is kept so a
+    // later resume continues from exactly here; only movement and heading change.
+    if (aircraft.taxiStopped) {
+      return {
+        aircraft: { ...aircraft, speed: 0 as AircraftState['speed'] },
+        arrived: false,
+        waypointReached: false,
+      };
+    }
+
     let route = aircraft.taxiRouteNodeIds;
 
     // Nothing assigned: the aircraft holds position.

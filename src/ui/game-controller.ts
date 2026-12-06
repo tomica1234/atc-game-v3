@@ -607,6 +607,12 @@ export class GameController {
       case 'CANCEL_HOLD_SHORT':
         return this.unwrap(this.engine.issueCommand({ type: 'CANCEL_HOLD_SHORT', aircraftId }));
 
+      case 'STOP_TAXI':
+        return this.unwrap(this.engine.issueCommand({ type: 'STOP_TAXI', aircraftId }));
+
+      case 'RESUME_TAXI':
+        return this.unwrap(this.engine.issueCommand({ type: 'RESUME_TAXI', aircraftId }));
+
       default:
         return { accepted: false, rejection: { detail: `未対応の指令: ${command}` } };
     }

@@ -82,6 +82,7 @@ export function makeScenarioAircraft(
     hasRotated: false,
     vacatedRunway: false,
     stoppedOnRunway: false,
+    taxiStopped: false,
     gateArrived: false,
     touchdownDetected: false,
     taxiRouteExhausted: false,
