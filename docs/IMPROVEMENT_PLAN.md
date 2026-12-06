@@ -127,10 +127,16 @@ Fifth-cycle completions (2026-12-06, all CI green):
 | Duty selection | 96d9711 | Title screen shows a duty picker (DEL/GND/TWR/DEP/APP) after stage choice; the duty appears in the top bar. E2E updated (e6b8a31).                                                         |
 | Warnings panel | 791f9c4 | Every active safety finding — ground conflicts, separation violations, landing spacing, runway conflicts — is listed in a colour-coded panel; the mapping is a pure function with 6 tests. |
 
+Sixth-cycle completions (2026-12-06, all CI green):
+
+| Item            | Commit  | What landed                                                                                                                                                                                                                      |
+| --------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auto-controller | 6cf877e | Sectors outside the player's duty are driven automatically through the normal command path — validated, radio-logged and scored like human instructions. Dormant until a duty is assigned, so manual play is unchanged. 7 tests. |
+| Speed spam fix  | 181b850 | The auto speed instruction was re-issued every tick; now once per aircraft. Browser verified with TWR duty: clean log showing auto pushback, taxi and descent.                                                                   |
+
 Still open:
 
 - Ground conflict _gameplay_ depth: congestion modelling and taxiway re-route
   decisions beyond stop/resume.
-- Auto-controllers for non-duty sections so the player's chosen sector matters.
 - 3D-readiness audit: confirm sim/render separation holds for a future 3D renderer.
 - Itami stages 3–4 (arrival rush, integrated control).
