@@ -143,9 +143,19 @@ function runScaleBenchmark(targetCount: number): BenchmarkMetrics {
 
         case 'DESCENT': {
           if (!commanded.has(key)) {
+            // Issue approach clearance first, then landing clearance.
+            engine.issueCommand({ type: 'CLEAR_APPROACH', aircraftId: ac.id });
+            commanded.add(key);
+          }
+          break;
+        }
+
+        case 'APPROACH': {
+          const landKey = `${ac.id}:LAND`;
+          if (!commanded.has(landKey)) {
             const rwyId = ac.assignedRunway ?? 'RWY32R';
             engine.issueCommand({ type: 'CLEAR_TO_LAND', aircraftId: ac.id, runway: rwyId });
-            commanded.add(key);
+            commanded.add(landKey);
           }
           break;
         }

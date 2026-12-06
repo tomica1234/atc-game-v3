@@ -722,6 +722,9 @@ export class GameController {
       case 'RESUME_TAXI':
         return this.unwrap(this.engine.issueCommand({ type: 'RESUME_TAXI', aircraftId }));
 
+      case 'CLEAR_APPROACH':
+        return this.unwrap(this.engine.issueCommand({ type: 'CLEAR_APPROACH', aircraftId }));
+
       case 'CROSS_RUNWAY':
         return this.unwrap(
           this.engine.issueCommand({

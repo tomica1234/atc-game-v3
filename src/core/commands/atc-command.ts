@@ -85,6 +85,11 @@ export interface LineUpAndWaitCommand {
 // ---------------------------------------------------------------------------
 
 /** Clear an aircraft to land. */
+export interface ClearApproachCommand {
+  readonly type: 'CLEAR_APPROACH';
+  readonly aircraftId: AircraftId;
+}
+
 export interface ClearToLandCommand {
   readonly type: 'CLEAR_TO_LAND';
   readonly aircraftId: AircraftId;
@@ -144,6 +149,7 @@ export type ATCCommand =
   | CrossRunwayCommand
   | ClearTakeoffCommand
   | LineUpAndWaitCommand
+  | ClearApproachCommand
   | ClearToLandCommand
   | GoAroundCommand
   | ChangeHeadingCommand

@@ -315,7 +315,17 @@ describe('arrival lands end to end', () => {
         altitudeIssued = true;
       }
 
-      if (!landingIssued && (ana.phase === 'DESCENT' || ana.phase === 'APPROACH')) {
+      // Issue approach clearance first (separate from landing clearance per spec).
+      if (!landingIssued && ana.phase === 'DESCENT') {
+        const approachResult = engine.issueCommand({
+          type: 'CLEAR_APPROACH',
+          aircraftId: ana.id,
+        });
+        expect(approachResult.accepted).toBe(true);
+      }
+
+      // Then issue landing clearance once in APPROACH or later.
+      if (!landingIssued && (ana.phase === 'APPROACH' || ana.phase === 'FINAL_APPROACH')) {
         const result = engine.issueCommand({
           type: 'CLEAR_TO_LAND',
           aircraftId: ana.id,

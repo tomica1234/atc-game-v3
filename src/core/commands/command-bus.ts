@@ -249,6 +249,9 @@ export class CommandBus {
       case 'LINE_UP_AND_WAIT':
         return this.translateLineUp(command, now);
 
+      case 'CLEAR_APPROACH':
+        return this.translateApproach(command, now);
+
       case 'CLEAR_TO_LAND':
         return this.translateLanding(command, now);
 
@@ -475,6 +478,21 @@ export class CommandBus {
     };
   }
 
+  private translateApproach(
+    command: Extract<ATCCommand, { type: 'CLEAR_APPROACH' }>,
+    now: Seconds,
+  ): PendingChange | null {
+    const aircraft = this.manager.get(command.aircraftId);
+    if (!aircraft) return null;
+
+    return {
+      aircraftId: command.aircraftId,
+      clearance: { type: 'APPROACH', issuedAt: now },
+      approachCleared: true,
+      phraseology: `${aircraft.callsign}, ${this.windPhrase()}, approach approved.`,
+    };
+  }
+
   private translateLanding(
     command: Extract<ATCCommand, { type: 'CLEAR_TO_LAND' }>,
     now: Seconds,
@@ -490,7 +508,6 @@ export class CommandBus {
       aircraftId: command.aircraftId,
       clearance: { type: 'LANDING', runway: command.runway, issuedAt: now },
       assignedRunway: command.runway,
-      approachCleared: true,
       phraseology: `${aircraft.callsign}, ${this.windPhrase()}, ${runwayName}, cleared to land.`,
     };
   }

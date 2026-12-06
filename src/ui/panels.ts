@@ -491,11 +491,15 @@ export function availableCommands(
       commands.push({ label: '速度 250 kt', command: 'SET_SPEED_250' });
       commands.push({ label: '速度 280 kt', command: 'SET_SPEED_280' });
       commands.push({ label: '針路変更', command: 'CHANGE_HEADING' });
+
+      // Approach clearance is a separate instruction from landing clearance per spec §3.
+      commands.push({ label: 'アプローチ許可', command: 'CLEAR_APPROACH' });
       break;
     }
 
     case 'DESCENT': {
       commands.push({ label: '着陸許可', command: 'CLEAR_TO_LAND' });
+      commands.push({ label: 'アプローチ許可', command: 'CLEAR_APPROACH' });
       commands.push({ label: '速度 180 kt', command: 'SET_SPEED_180' });
       commands.push({ label: '針路変更', command: 'CHANGE_HEADING' });
       break;

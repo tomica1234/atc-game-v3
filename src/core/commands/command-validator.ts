@@ -47,6 +47,7 @@ export const COMMAND_PHASE_MATRIX: ReadonlyMap<ATCCommand['type'], readonly Flig
     // DESCENT is included because that is where an arrival actually is when a controller clears
     // it for the approach. Requiring APPROACH here would be a deadlock: the only thing that moves
     // an aircraft into APPROACH is this very clearance.
+    ['CLEAR_APPROACH', ['EN_ROUTE_ARRIVAL', 'DESCENT']],
     ['CLEAR_TO_LAND', ['DESCENT', 'APPROACH', 'FINAL_APPROACH']],
     ['GO_AROUND', ['APPROACH', 'FINAL_APPROACH']],
 
@@ -209,6 +210,8 @@ function describeCommand(type: ATCCommand['type']): string {
       return 'clear for takeoff';
     case 'LINE_UP_AND_WAIT':
       return 'line up and wait';
+    case 'CLEAR_APPROACH':
+      return 'clear the approach';
     case 'CLEAR_TO_LAND':
       return 'clear to land';
     case 'GO_AROUND':
