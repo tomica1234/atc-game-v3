@@ -153,8 +153,13 @@ Ninth-cycle completions (2026-12-06, all CI green):
 | ---------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Itami integrated stage | 3ab5e1c | Sixth stage: 4 arrivals + 5 departures at RJOO in rain on two runways, expert difficulty. Ground conflicts, landing spacing and departure clearances compete at once. Browser verified with the warnings panel showing an approach proximity notice. |
 
+Tenth-cycle completions (2026-12-06, all CI green):
+
+| Item               | Commit  | What landed                                                                                                                                                                                                                               |
+| ------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3D-readiness audit | ec59a50 | docs/3D-READINESS-AUDIT.md: the renderer consumes a readonly RenderFrame of plain data and imports only types from core, so a 3D renderer attaches at the same seam. Verdict: ready; main work is presentation (models, terrain, camera). |
+
 Still open:
 
-- 3D-readiness audit: confirm sim/render separation holds for a future 3D renderer.
 - Taxiway re-route suggestions when a held aircraft's route is blocked for long.
 - Save/retry and stage progression persistence.
