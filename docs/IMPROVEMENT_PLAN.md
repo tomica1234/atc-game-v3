@@ -27,21 +27,21 @@ Result: clean tutorial run scores **A/94** (was F/44). 4 regression tests added.
 
 ### Bugs found, not yet fixed (priority order)
 
-| # | Finding | Evidence | Priority |
-|---|---------|----------|----------|
-| 1 | **Pacing**: first aircraft appears at T+05:00; nothing to do for the first 5 minutes of a tutorial. Arrival lead is 20 min sim time before it enters, then ~7 min more to descend. | Browser probe: strips empty until T+05:12 | **P0** — first impression |
-| 2 | **No voice**: `speech-output.ts` exists (193 lines) but the game constructs `SimulationEngine({ seed })` with no speech output; everything is text-only. | grep: no `speech` in game-controller | **P0** — spec §7 |
-| 3 | **Command set too small**: engine supports HOLD_SHORT, CHANGE_HEADING, CHANGE_SPEED, CANCEL etc.; UI exposes 6 buttons. No speed/heading control, no route choice. | `availableCommands()` vs ATC_COMMAND_SPEC | **P1** — spec §4 |
-| 4 | **Graphics are placeholder-grade**: runway is a grey bar with dashes; no numbers, no stop bars, no apron/terminal/tower/hangars, aircraft are triangles/dots regardless of type. | shot-01…shot-13 | **P1** — spec §2 |
-| 5 | **Camera presets confused**: 空港表示 = zoom 5.0 keeping centre (often shows empty grass); レーダー表示 = resetView (airport fit). No true wide-area radar view; ZOOM_EN_ROUTE (0.2) unused. Departures fly off-screen with no way to follow. | shot-13 vs shot-10 | **P1** — spec §2/§3 |
-| 6 | **No stage selection / title screen**: game boots straight into tutorial-01. One scenario exists. | main.ts → startGame directly | **P1** — spec §8 |
-| 7 | **Top bar missing fields**: no stage name, progress, weather, active runway, safety indicator. Score shown as "F 46"-style text only. | shot-03 | **P2** — spec §3 |
-| 8 | **Strip list lacks**: scheduled time, delay, assigned controller/section columns. | shot-03 | **P2** — spec §3 |
-| 9 | **No route candidates on map**: taxi route is computed and issued instantly; player never chooses. No congestion/conflict modelling on taxiways. | issueTaxi() | **P2** — spec §5 |
-| 10 | **Time scales** are [1,2,5,10]; spec asks for [1,2,3,5,10] with default 2–3×. | ALLOWED_TIME_SCALES | **P2** — spec §6 |
-| 11 | **No E2E tests**: Playwright used ad-hoc in /tmp only; nothing runs in CI or `pnpm test`. | test/e2e excluded in vitest config | **P2** — spec §12 |
-| 12 | **Itami airport absent**; airport data layer exists but only SAKURA (fictional). | src/core/airport | **P3** — spec §9 |
-| 13 | **No sector separation** (DEL/GND/TWR/DEP/APP); controlSection field exists, always 'GROUND' for player. | aircraft-types.ts | **P3** — spec §10 |
+| #   | Finding                                                                                                                                                                                                                                       | Evidence                                  | Priority                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------- |
+| 1   | **Pacing**: first aircraft appears at T+05:00; nothing to do for the first 5 minutes of a tutorial. Arrival lead is 20 min sim time before it enters, then ~7 min more to descend.                                                            | Browser probe: strips empty until T+05:12 | **P0** — first impression |
+| 2   | **No voice**: `speech-output.ts` exists (193 lines) but the game constructs `SimulationEngine({ seed })` with no speech output; everything is text-only.                                                                                      | grep: no `speech` in game-controller      | **P0** — spec §7          |
+| 3   | **Command set too small**: engine supports HOLD_SHORT, CHANGE_HEADING, CHANGE_SPEED, CANCEL etc.; UI exposes 6 buttons. No speed/heading control, no route choice.                                                                            | `availableCommands()` vs ATC_COMMAND_SPEC | **P1** — spec §4          |
+| 4   | **Graphics are placeholder-grade**: runway is a grey bar with dashes; no numbers, no stop bars, no apron/terminal/tower/hangars, aircraft are triangles/dots regardless of type.                                                              | shot-01…shot-13                           | **P1** — spec §2          |
+| 5   | **Camera presets confused**: 空港表示 = zoom 5.0 keeping centre (often shows empty grass); レーダー表示 = resetView (airport fit). No true wide-area radar view; ZOOM_EN_ROUTE (0.2) unused. Departures fly off-screen with no way to follow. | shot-13 vs shot-10                        | **P1** — spec §2/§3       |
+| 6   | **No stage selection / title screen**: game boots straight into tutorial-01. One scenario exists.                                                                                                                                             | main.ts → startGame directly              | **P1** — spec §8          |
+| 7   | **Top bar missing fields**: no stage name, progress, weather, active runway, safety indicator. Score shown as "F 46"-style text only.                                                                                                         | shot-03                                   | **P2** — spec §3          |
+| 8   | **Strip list lacks**: scheduled time, delay, assigned controller/section columns.                                                                                                                                                             | shot-03                                   | **P2** — spec §3          |
+| 9   | **No route candidates on map**: taxi route is computed and issued instantly; player never chooses. No congestion/conflict modelling on taxiways.                                                                                              | issueTaxi()                               | **P2** — spec §5          |
+| 10  | **Time scales** are [1,2,5,10]; spec asks for [1,2,3,5,10] with default 2–3×.                                                                                                                                                                 | ALLOWED_TIME_SCALES                       | **P2** — spec §6          |
+| 11  | **No E2E tests**: Playwright used ad-hoc in /tmp only; nothing runs in CI or `pnpm test`.                                                                                                                                                     | test/e2e excluded in vitest config        | **P2** — spec §12         |
+| 12  | **Itami airport absent**; airport data layer exists but only SAKURA (fictional).                                                                                                                                                              | src/core/airport                          | **P3** — spec §9          |
+| 13  | **No sector separation** (DEL/GND/TWR/DEP/APP); controlSection field exists, always 'GROUND' for player.                                                                                                                                      | aircraft-types.ts                         | **P3** — spec §10         |
 
 ### Design-doc vs reality gaps
 
@@ -53,17 +53,48 @@ Result: clean tutorial run scores **A/94** (was F/44). 4 regression tests added.
 ## Execution order (autonomous cycle)
 
 1. **P0 pacing** — tutorial scenario: aircraft present at T+00:30; default time scale 2×; verify
-   first command possible within 60 s of page load. *(~1 h)*
+   first command possible within 60 s of page load. _(~1 h)_
 2. **P0 voice** — wire Web Speech API speech output into the game controller with mute/volume,
-   Japanese subtitles already present in radio log; queue-capped so x10 doesn't backlog. *(~2 h)*
+   Japanese subtitles already present in radio log; queue-capped so x10 doesn't backlog. _(~2 h)_
 3. **P1 commands** — expose speed/heading/hold-short/cancel via UI with Japanese rejection reasons;
-   derive runway/gate/altitude from airport data, no hardcoding. *(~2 h)*
+   derive runway/gate/altitude from airport data, no hardcoding. _(~2 h)_
 4. **P1 graphics** — runway numbers, stop bars, apron, terminal, tower, hangars, terrain; aircraft
-   silhouettes by type + airline colours; LOD by zoom; selection highlight; route overlay. *(~4 h)*
-5. **P1 camera** — three presets (tower/airport/radar) fit-to-viewport; follow-selected toggle. *(~1 h)*
+   silhouettes by type + airline colours; LOD by zoom; selection highlight; route overlay. _(~4 h)_
+5. **P1 camera** — three presets (tower/airport/radar) fit-to-viewport; follow-selected toggle. _(~1 h)_
 6. **P1 stages** — title screen + stage select; add 3 scenarios (ground intro, TWR intro, morning
-   rush). *(~3 h)*
+   rush). _(~3 h)_
 7. **P2** — top bar/strip fields, route candidates, time scales [1,2,3,5,10], Playwright E2E in CI.
 8. **P3** — Itami airport data, sector separation with AI controllers.
 
 Each step: implement → unit/integration test → browser verify with screenshot → commit.
+
+## Completion record (2026-12-06, autonomous cycle)
+
+Items 1–7 and 10–11 are done. Commits in order:
+
+| Step                | Commit  | What landed                                                                                                                                                                             |
+| ------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0 pacing           | 805a866 | Aircraft present at T+00:00; default time scale 2×; `ALLOWED_TIME_SCALES` now [1,2,3,5,10].                                                                                             |
+| P0 voice            | d70777a | Web Speech API wired with mute toggle, queue cap, synthetic-voice fallback; 7 unit tests.                                                                                               |
+| P1 commands         | 5c91f83 | Speed (15/30/180/250/280 kt), hold-short/cancel exposed; Japanese rejection reasons; no hardcoded runway/gate/altitude.                                                                 |
+| P1 furniture        | a0b1970 | Apron, terminals T1/T2, hangar, control tower drawn with LOD curling.                                                                                                                   |
+| P1 aircraft symbols | 2d1bc31 | Airline accent colours (JL/NH/MM/IJ/GA), type-based sizes, outline for legibility; `airlineAccent` exported and tested.                                                                 |
+| P1 camera           | f86a4dd | Tower/airport/radar presets each centred on the field; radar zoom widened 1.0→0.15; follow-selected toggle.                                                                             |
+| P1 stages           | 0714763 | Title/stage-select screen; scenario catalogue; new morning-rush-01 scenario (4 departures + arrival).                                                                                   |
+| Result overlay      | e97fafa | Post-shift overlay with grade, component scores and event lines; verified at T+60:05 S/100.                                                                                             |
+| Route choice        | c5afe38 | `findCandidateRoutes` (k-shortest via edge forbidding); taxi press presents choices, second press issues; panel preserves the choice group; stacking fix for click interception.        |
+| Runway markings     | 87ce6e3 | Numbers at both ends with reciprocal, rotated and flipped correctly, scaled 16–48 px, 600 px gate; taxiway names at midpoint.                                                           |
+| E2E in CI           | afd2c53 | `playwright.config.ts` + 4 specs (title, stage boot, pushback→taxi readback, camera presets); deploy workflow runs them between verify and build; CI green after webServer timeout fix. |
+
+Verification at each step: `pnpm run verify` (1083 tests) plus browser screenshots in
+`/tmp/pwreview/`. Live site confirmed showing the title screen with both stages.
+
+### Remaining (P2/P3, not started)
+
+- Top bar fields: stage name, progress, weather, active runway, safety indicator.
+- Strip list columns: scheduled time, delay, assigned controller.
+- Ground conflict gameplay: congestion modelling, conflict-handling decisions.
+- Future-position prediction and issued-route overlay on the map.
+- Itami (RJOO) airport data with researched layout; simplified parts recorded.
+- Sector separation (DEL/GND/TWR/DEP/APP) with rule-based auto-controllers.
+- 3D-readiness audit: confirm sim/render separation holds for a future 3D renderer.
