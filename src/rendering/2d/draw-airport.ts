@@ -127,7 +127,35 @@ function drawTaxiway(
     strokePolyline(ctx, path, transformer);
   }
 
+  // Taxiway name at the midpoint, only when there is room to read it.
+  if (name !== undefined && path.length >= 2) {
+    const midIndex = Math.floor(path.length / 2);
+    const mid = transformer.worldToScreen(path[midIndex]!);
+    const lengthPx = pathLengthPx(path, transformer);
+
+    if (lengthPx > 80) {
+      ctx.save();
+      ctx.fillStyle = COLOR_GATE_LABEL;
+      ctx.font = FONT_SMALL;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(name, mid.x, mid.y - Math.max(6, widthMeters * zoom * 0.4));
+      ctx.restore();
+    }
+  }
+
   ctx.restore();
+}
+
+/** Approximate on-screen length of a polyline in pixels. */
+function pathLengthPx(path: readonly WorldPosition[], transformer: CoordinateTransformer): number {
+  let total = 0;
+  for (let i = 0; i + 1 < path.length; i++) {
+    const a = transformer.worldToScreen(path[i]!);
+    const b = transformer.worldToScreen(path[i + 1]!);
+    total += Math.hypot(b.x - a.x, b.y - a.y);
+  }
+  return total;
 }
 
 /** A runway: bright surface, edge lines, and a dashed centreline. */
@@ -180,19 +208,72 @@ function drawRunwayDesignation(
 ): void {
   const zoom = transformer.camera.zoomLevel;
 
-  // Below this scale the number would be a few pixels tall and just noise.
-  if (runway.lengthMeters * zoom < 120) return;
+  // Below this scale the number would be a few pixels tall and just noise. The previous gate of
+  // 120 px let numbers appear at scales where they were unreadable smears; 600 px is roughly the
+  // point where two digits are legible without colliding with other labels.
+  if (runway.lengthMeters * zoom < 600) return;
 
-  const threshold = transformer.worldToScreen(runway.thresholdPosition);
+  // Real runways are numbered at both ends: the approach end carries the runway number read in the
+  // direction of landing, and the departure end carries the reciprocal. Paint both so the field
+  // reads correctly from either side.
+  const reciprocal = reciprocalDesignation(designation);
 
+  paintDesignation(ctx, designation, runway.thresholdPosition, runway, transformer, 1);
+  paintDesignation(ctx, reciprocal, runway.departureEndPosition, runway, transformer, -1);
+}
+
+/** The opposite runway number: 27 <-> 09, 14 <-> 32. */
+function reciprocalDesignation(designation: string): string {
+  const value = Number.parseInt(designation, 10);
+  if (Number.isNaN(value)) return designation;
+
+  const reciprocal = (value + 18) % 36;
+  return String(reciprocal).padStart(2, '0');
+}
+
+/** Paint one runway number at an end, rotated to read along the runway direction. */
+function paintDesignation(
+  ctx: CanvasRenderingContext2D,
+  designation: string,
+  position: WorldPosition,
+  runway: AirportData['runways'][number],
+  transformer: CoordinateTransformer,
+  direction: 1 | -1,
+): void {
+  const zoom = transformer.camera.zoomLevel;
+  const point = transformer.worldToScreen(position);
+
+  // Paint the number on the pavement just inside the threshold, not beyond it: real runways carry
+  // the number a short distance before the touchdown point so it is visible to the approaching
+  // pilot. Pushing outward placed it off the runway and often off screen.
+  const offsetPx = Math.max(8, 30 * zoom) * direction;
+
+  // Inward means toward the runway centre: for the east threshold that is negative x, for the west
+  // end positive x. The `direction` parameter already encodes which end this is, so negating it
+  // flips outward to inward.
   ctx.save();
+  ctx.translate(point.x - offsetPx, point.y);
+
+  // Rotate so the number reads along the runway direction. Canvas y grows downward, so a heading
+  // of 90 degrees (east) maps to a canvas rotation of 0 — text already reads left-to-right. The
+  // general formula is heading minus 90 degrees; for an east-west runway that yields 0 or 180,
+  // which is correct: the number reads along the runway in the direction of travel.
+  const rotation = ((runway.magneticHeading - 90) * Math.PI) / 180;
+  ctx.rotate(rotation);
+
+  // Flip 180 degrees when painting the departure end so the number is not upside down there.
+  if (direction === -1) ctx.rotate(Math.PI);
+
   ctx.fillStyle = COLOR_RUNWAY_CENTERLINE;
-  ctx.font = FONT_SMALL;
+  // Scale the number with zoom so it stays proportional to the runway: about 3 m of glyph per
+  // metre of runway width, clamped to a readable range. The minimum is raised so the number does
+  // not become an unreadable speck at radar scale.
+  const glyphPx = Math.min(48, Math.max(16, runway.widthMeters * zoom * 0.7));
+  ctx.font = `bold ${glyphPx}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  // Offset just past the threshold, in the direction of approach.
-  const offsetPx = Math.max(8, 20 * zoom);
-  ctx.fillText(designation, threshold.x + offsetPx, threshold.y);
+  ctx.fillText(designation, 0, 0);
+
   ctx.restore();
 }
 
