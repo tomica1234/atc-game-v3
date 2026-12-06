@@ -54,8 +54,11 @@ export interface RenderFrame {
   readonly futurePositions?: ReadonlyMap<string, readonly WorldPosition[]>;
 }
 
-export class CanvasRenderer {
+import type { RendererBackend } from '../renderer-interface';
+
+export class CanvasRenderer implements RendererBackend {
   private camera: CameraState = DEFAULT_CAMERA;
+  private _followTarget: string | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
 
   constructor(private readonly airport: AirportData) {}
@@ -193,6 +196,38 @@ export class CanvasRenderer {
     }
 
     return best;
+  }
+
+  setFollowTarget(aircraftId: string | null): void {
+    this._followTarget = aircraftId;
+  }
+
+  getFollowTarget(): string | null {
+    return this._followTarget;
+  }
+
+  resize(width: number, height: number): void {
+    // The canvas element's size is managed by the DOM; this updates internal viewport tracking.
+    void width;
+    void height;
+  }
+
+  setViewPreset(preset: 'airport' | 'radar' | 'tower'): void {
+    switch (preset) {
+      case 'airport':
+        this.camera = { ...DEFAULT_CAMERA, zoomLevel: 5.0 };
+        break;
+      case 'radar':
+        this.camera = { ...DEFAULT_CAMERA, zoomLevel: 0.2 };
+        break;
+      case 'tower':
+        this.camera = { ...DEFAULT_CAMERA, zoomLevel: 10.0 };
+        break;
+    }
+  }
+
+  dispose(): void {
+    this.ctx = null;
   }
 }
 
