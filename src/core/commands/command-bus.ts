@@ -72,6 +72,14 @@ export interface PendingChange {
   readonly targetHeadingDegrees?: number;
   /** Freeze or release taxi movement, for stop/resume instructions. */
   readonly taxiStopped?: boolean;
+  /**
+   * The runway this instruction assigns to the aircraft.
+   *
+   * A takeoff or landing clearance names a runway; without writing it back to the aircraft the
+   * phase transitions and approach guidance keep using whatever runway was assigned at spawn,
+   * which on a multi-runway airport is wrong for every operation that does not use the first one.
+   */
+  readonly assignedRunway?: RunwayId;
 }
 
 /** The result of issuing a command, including what will happen next tick. */
@@ -417,6 +425,10 @@ export class CommandBus {
     return {
       aircraftId: command.aircraftId,
       clearance: { type: 'TAKEOFF', runway: command.runway, issuedAt: now },
+      // Write the cleared runway back to the aircraft so the phase transition and the approach
+      // guidance use it. Without this the aircraft keeps its spawn-time runway and a clearance
+      // for a different runway is silently ignored by everything downstream.
+      assignedRunway: command.runway,
       // The engine's transition table moves WAITING_BEFORE_RUNWAY to TAKEOFF_ROLL once
       // the aircraft is aligned and the runway is clear; the clearance is what unlocks it.
       // windPhrase() returns the complete phrase including the word "wind"; prefixing it again
@@ -437,6 +449,7 @@ export class CommandBus {
     return {
       aircraftId: command.aircraftId,
       clearance: { type: 'HOLD_SHORT', runway: command.runway, issuedAt: now },
+      assignedRunway: command.runway,
       phraseology: `${aircraft.callsign}, line up on ${runwayName} and wait.`,
     };
   }
@@ -453,6 +466,8 @@ export class CommandBus {
     return {
       aircraftId: command.aircraftId,
       clearance: { type: 'LANDING', runway: command.runway, issuedAt: now },
+      // Write the cleared runway back so flyApproach and the touchdown check use it.
+      assignedRunway: command.runway,
       // A landing clearance is what puts an aircraft on the approach. Without this the arrival
       // flies straight over the field: EN_ROUTE_ARRIVAL only leaves for DESCENT on an altitude
       // change, and nothing else in the chain ever sets the flags the later transitions wait on.

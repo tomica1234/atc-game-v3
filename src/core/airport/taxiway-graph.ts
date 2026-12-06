@@ -13,7 +13,6 @@
 import type { WorldPosition } from '../math/vector2d';
 import { distance } from '../math/vector2d';
 import type { AirportData, RunwayData } from './airport-data';
-import { getActiveRunway } from './airport-data';
 
 /** What a node represents on the surface. */
 export type TaxiwayNodeType =
@@ -75,8 +74,6 @@ export class TaxiwayGraph {
    * meets the parallel taxiway, so aircraft can move between runways and apron.
    */
   private buildFromAirport(airport: AirportData): void {
-    const runway = getActiveRunway(airport);
-
     // Gate exits: one node per gate, on the parallel taxiway.
     for (const gate of airport.gates) {
       this.addNode({
@@ -117,75 +114,81 @@ export class TaxiwayGraph {
       });
     }
 
-    // Holding points and runway entry points on the active runway.
-    for (const hold of runway.holdingPositions) {
-      this.addNode({
-        id: `RWY${runway.designation}_HOLDING_${hold.side}`,
-        position: hold.position,
-        type: 'HOLDING_POINT',
-        taxiwayName: runway.designation,
-      });
-    }
-
-    // Runway entry/exit at each exit taxiway.
-    for (const exit of runway.exitTaxiways) {
-      this.addNode({
-        id: `RWY${runway.designation}_EXIT_${exit.name}`,
-        position: exit.position,
-        type: 'RUNWAY_EXIT',
-        taxiwayName: exit.name,
-      });
-    }
-
-    // Connect holding points to the runway exits so a departing aircraft can reach
-    // the runway and an arriving one can leave it.
-    const rightHold = `RWY${runway.designation}_HOLDING_RIGHT`;
-    const leftHold = `RWY${runway.designation}_HOLDING_LEFT`;
-
-    for (const exit of runway.exitTaxiways) {
-      const exitNode = `RWY${runway.designation}_EXIT_${exit.name}`;
-
-      // Exit to holding point, both directions.
-      this.addEdge({
-        id: `EDGE_RWI_${exit.name}_HOLD`,
-        fromNode: exitNode,
-        toNode: rightHold,
-        taxiwayName: runway.designation,
-        lengthMeters: distance(
-          this.getNode(exitNode)?.position ?? exit.position,
-          this.getNode(rightHold)?.position ?? exit.position,
-        ),
-      });
-      this.addEdge({
-        id: `EDGE_HOLD_RWI_${exit.name}`,
-        fromNode: rightHold,
-        toNode: exitNode,
-        taxiwayName: runway.designation,
-        lengthMeters: distance(
-          this.getNode(rightHold)?.position ?? exit.position,
-          this.getNode(exitNode)?.position ?? exit.position,
-        ),
-      });
-
-      // Connect the parallel taxiway to each runway exit.
-      //
-      // The nearest end of TWY A is chosen by position rather than by name. Tying it to a fixed
-      // mapping sent every exit to TWY_A_START, so an aircraft leaving exit C at x=+800 had to
-      // taxi two kilometres west and then back east to reach a stand on the eastern half of the
-      // apron.
-      const parallelNode = this.nearestParallelTaxiwayEnd(exit.position);
-      if (this.nodes.has(parallelNode)) {
-        this.addEdge({
-          id: `EDGE_A_RWI_${exit.name}`,
-          fromNode: parallelNode,
-          toNode: exitNode,
-          taxiwayName: 'A',
-          lengthMeters: distance(
-            this.getNode(parallelNode)?.position ?? exit.position,
-            exit.position,
-          ),
+    // Holding points, exits and their connections, for every runway the airport has.
+    // Building only the first runway left a multi-runway airport with no nodes on the second:
+    // taxi routes could not reach it and hold-short instructions named a point that did not exist.
+    for (const runway of airport.runways) {
+      for (const hold of runway.holdingPositions) {
+        this.addNode({
+          id: `RWY${runway.designation}_HOLDING_${hold.side}`,
+          position: hold.position,
+          type: 'HOLDING_POINT',
+          taxiwayName: runway.designation,
         });
       }
+
+      // Runway entry/exit at each exit taxiway.
+      for (const exit of runway.exitTaxiways) {
+        this.addNode({
+          id: `RWY${runway.designation}_EXIT_${exit.name}`,
+          position: exit.position,
+          type: 'RUNWAY_EXIT',
+          taxiwayName: exit.name,
+        });
+      }
+
+      // Connect holding points to the runway exits so a departing aircraft can reach
+      // the runway and an arriving one can leave it.
+      const rightHold = `RWY${runway.designation}_HOLDING_RIGHT`;
+      const leftHold = `RWY${runway.designation}_HOLDING_LEFT`;
+
+      for (const exit of runway.exitTaxiways) {
+        const exitNode = `RWY${runway.designation}_EXIT_${exit.name}`;
+
+        // Exit to holding point, both directions.
+        this.addEdge({
+          id: `EDGE_RWI_${runway.designation}_${exit.name}_HOLD`,
+          fromNode: exitNode,
+          toNode: rightHold,
+          taxiwayName: runway.designation,
+          lengthMeters: distance(
+            this.getNode(exitNode)?.position ?? exit.position,
+            this.getNode(rightHold)?.position ?? exit.position,
+          ),
+        });
+        this.addEdge({
+          id: `EDGE_HOLD_RWI_${runway.designation}_${exit.name}`,
+          fromNode: rightHold,
+          toNode: exitNode,
+          taxiwayName: runway.designation,
+          lengthMeters: distance(
+            this.getNode(rightHold)?.position ?? exit.position,
+            this.getNode(exitNode)?.position ?? exit.position,
+          ),
+        });
+
+        // Connect the parallel taxiway to each runway exit.
+        //
+        // The nearest end of TWY A is chosen by position rather than by name. Tying it to a fixed
+        // mapping sent every exit to TWY_A_START, so an aircraft leaving exit C at x=+800 had to
+        // taxi two kilometres west and then back east to reach a stand on the eastern half of the
+        // apron.
+        const parallelNode = this.nearestParallelTaxiwayEnd(exit.position);
+        if (this.nodes.has(parallelNode)) {
+          this.addEdge({
+            id: `EDGE_A_RWI_${runway.designation}_${exit.name}`,
+            fromNode: parallelNode,
+            toNode: exitNode,
+            taxiwayName: 'A',
+            lengthMeters: distance(
+              this.getNode(parallelNode)?.position ?? exit.position,
+              exit.position,
+            ),
+          });
+        }
+      }
+
+      void leftHold;
     }
 
     // Gate exits connect to the parallel taxiway.
@@ -206,8 +209,6 @@ export class TaxiwayGraph {
         });
       }
     }
-
-    void leftHold;
   }
 
   /** The node on the parallel taxiway nearest to a position. */

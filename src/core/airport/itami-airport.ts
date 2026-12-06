@@ -74,7 +74,11 @@ const SECONDARY_OFFSET = { x: -260, y: -260 } as const;
  * published true headings, and record the simplification here rather than letting the
  * number and the geometry disagree. See docs/RESEARCH.md.
  */
-const MAGNETIC_VARIATION = -0.6;
+// Magnetic variation for the Osaka region, per flightplandatabase.com (8.246°W).
+// trueToMagnetic adds the variation, and west variation makes magnetic headings larger
+// than true, so the value is positive: 315.15° true + 8.25 = 323.40° magnetic, matching
+// the published 32L/32R designation.
+const MAGNETIC_VARIATION = 8.25;
 
 /** Length of the secondary runway as published (14L/32R: 1,828 m). */
 const SECONDARY_LENGTH_M = 1828;

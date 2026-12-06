@@ -403,18 +403,19 @@ export function validateCommand(command: ATCCommand, context: ValidationContext)
   return { valid: true };
 }
 
-/** The node id where an aircraft holds short of a runway. */
+/**
+ * The node id where an aircraft holds short of a runway.
+ *
+ * Looks the runway up by the requested id rather than always returning the first one: on a
+ * multi-runway airport the two differ, and a hold-short for 32R that points at 32L's holding
+ * point routes the aircraft to the wrong side of the field.
+ */
 export function holdingPointFor(
   airport: AirportData,
   runwayId: RunwayId,
   side: 'LEFT' | 'RIGHT' = 'RIGHT',
 ): string {
-  const runway = getActiveRunway(airport);
-
-  // The requested runway must be the active one; a single-runway airport has no choice.
-  if (runway.id !== runwayId) {
-    return holdingPointNodeId(runway, side);
-  }
+  const runway = airport.runways.find((r) => r.id === runwayId) ?? getActiveRunway(airport);
 
   return holdingPointNodeId(runway, side);
 }

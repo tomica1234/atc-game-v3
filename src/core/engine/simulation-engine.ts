@@ -587,6 +587,11 @@ export class SimulationEngine {
             ? normalizeHeading(change.targetHeadingDegrees)
             : aircraft.targetHeading,
         taxiStopped: change.taxiStopped !== undefined ? change.taxiStopped : aircraft.taxiStopped,
+        // A takeoff or landing clearance names a runway; write it back so the phase transition,
+        // the approach guidance and the occupancy tracking all use the cleared runway rather
+        // than whatever was assigned at spawn.
+        assignedRunway:
+          change.assignedRunway !== undefined ? change.assignedRunway : aircraft.assignedRunway,
       };
 
       this.manager.setState(updated.id, updated);
@@ -1070,7 +1075,24 @@ export class SimulationEngine {
       const placement = manager.placementFor(entry);
 
       // Spawn through the engine's own path so the aircraft is registered normally.
-      this.spawn(makeScenarioAircraft(entry, placement, this.airport));
+      const spawned = makeScenarioAircraft(entry, placement, this.airport);
+
+      // Assign a runway from the scenario's active runways when the scenario names more than
+      // one. Departures and arrivals both get the first active runway by default; a later
+      // clearance can change it. This replaces the spawn-factory's unconditional runways[0],
+      // which ignored what the scenario said was in use.
+      const activeRunways = this.scenarioManager?.scenario.activeRunways ?? [];
+      if (activeRunways.length > 0) {
+        const airport = this.airport;
+        const match = airport.runways.find((r) => activeRunways.includes(r.id));
+        if (match) {
+          this.spawn({ ...spawned, assignedRunway: match.id });
+        } else {
+          this.spawn(spawned);
+        }
+      } else {
+        this.spawn(spawned);
+      }
 
       // Mark only after a successful spawn, so a rejected aircraft keeps its schedule
       // entry and can appear later.

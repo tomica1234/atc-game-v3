@@ -101,7 +101,12 @@ export class AutoController {
     }
 
     if (aircraft.phase === 'TAXI_OUT' && !this.taxied.has(aircraft.id)) {
-      const holdPoint = holdingPointNodeId(this.activeRunway(), 'RIGHT');
+      // Route to the runway this aircraft is assigned, not always the first one: on a
+      // multi-runway airport an arrival cleared for 32R needs 32R's holding point.
+      const targetRunway =
+        this.options.airport.runways.find((r) => r.id === aircraft.assignedRunway) ??
+        this.activeRunway();
+      const holdPoint = holdingPointNodeId(targetRunway, 'RIGHT');
       const origin = resolveTaxiOrigin(this.options.graph, aircraft.position);
 
       if (origin !== null) {
@@ -123,7 +128,7 @@ export class AutoController {
       const result = sink.issueCommand({
         type: 'CLEAR_TAKEOFF',
         aircraftId: aircraft.id,
-        runway: this.activeRunway().id,
+        runway: aircraft.assignedRunway ?? this.activeRunway().id,
       });
       if (result.accepted) this.tookOff.add(aircraft.id);
       issued += result.accepted ? 1 : 0;
@@ -148,7 +153,7 @@ export class AutoController {
       const result = sink.issueCommand({
         type: 'CLEAR_TO_LAND',
         aircraftId: aircraft.id,
-        runway: this.activeRunway().id,
+        runway: aircraft.assignedRunway ?? this.activeRunway().id,
       });
       if (result.accepted) this.landed.add(aircraft.id);
       issued += result.accepted ? 1 : 0;

@@ -646,12 +646,20 @@ export class GameController {
 
       case 'CLEAR_TAKEOFF':
         return this.unwrap(
-          this.engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId, runway: 'RWY27' }),
+          this.engine.issueCommand({
+            type: 'CLEAR_TAKEOFF',
+            aircraftId,
+            runway: this.resolveRunwayFor(aircraftId),
+          }),
         );
 
       case 'CLEAR_TO_LAND':
         return this.unwrap(
-          this.engine.issueCommand({ type: 'CLEAR_TO_LAND', aircraftId, runway: 'RWY27' }),
+          this.engine.issueCommand({
+            type: 'CLEAR_TO_LAND',
+            aircraftId,
+            runway: this.resolveRunwayFor(aircraftId),
+          }),
         );
 
       case 'CHANGE_ALTITUDE_3000':
@@ -696,7 +704,7 @@ export class GameController {
           this.engine.issueCommand({
             type: 'HOLD_SHORT',
             aircraftId,
-            runway: getActiveRunway(this.engine.getAirport()).id,
+            runway: this.resolveRunwayFor(aircraftId),
           }),
         );
 
@@ -722,6 +730,28 @@ export class GameController {
    * appear let the player switch. With a single candidate there is nothing to choose, so it issues
    * immediately as before.
    */
+  /**
+   * Resolve which runway a command should name for an aircraft.
+   *
+   * The order of preference is: the runway already assigned to the aircraft (which a previous
+   * clearance set), then the scenario's active runways, then the airport's first runway. This
+   * replaces hard-coded ids that only worked at one airport.
+   */
+  private resolveRunwayFor(aircraftId: string): string {
+    const aircraft = this.engine.getAircraftManager().get(aircraftId);
+    if (aircraft?.assignedRunway) return aircraft.assignedRunway;
+
+    const scenario = this.engine.getScenarioManager()?.scenario;
+    const activeRunways = scenario?.activeRunways;
+    if (activeRunways && activeRunways.length > 0) {
+      const airport = this.engine.getAirport();
+      const match = airport.runways.find((r) => activeRunways.includes(r.id));
+      if (match) return match.id;
+    }
+
+    return getActiveRunway(this.engine.getAirport()).id;
+  }
+
   private issueTaxi(aircraftId: string): {
     accepted: boolean;
     rejection?: { detail?: string };
@@ -731,7 +761,11 @@ export class GameController {
     if (!aircraft) return { accepted: false, rejection: { detail: '航空機が見つかりません' } };
 
     const graph = this.engine.getTaxiwayGraph();
-    const holdPoint = holdingPointNodeId(getActiveRunway(this.engine.getAirport()), 'RIGHT');
+    const runwayId = this.resolveRunwayFor(aircraftId);
+    const runway =
+      this.engine.getAirport().runways.find((r) => r.id === runwayId) ??
+      getActiveRunway(this.engine.getAirport());
+    const holdPoint = holdingPointNodeId(runway, 'RIGHT');
 
     // The origin is the node nearest the aircraft's actual position, not a stand name assembled from
     // its assignment. Building the id from `assignedGate` worked only while every schedule entry named

@@ -260,9 +260,15 @@ export class ScenarioManager {
   /** Arrivals enter at the edge of controlled airspace, inbound. */
   private arrivalPlacement(entry: AircraftScheduleEntry): SpawnPlacement {
     // Arrivals come from the south so they can be sequenced onto a runway pointing
-    // north-west. The exact bearing is derived from the active runway's heading so the
+    // north-west. The exact bearing is derived from the first active runway's heading so the
     // aircraft is always lined up to approach rather than flying away from the field.
-    const runway = this.airport.runways[0];
+    // The scenario names which runways are in use; falling back to the airport's first
+    // keeps single-runway airports working without a scenario change.
+    const activeRunways = this.definition.activeRunways;
+    const runway =
+      (activeRunways.length > 0
+        ? this.airport.runways.find((r) => activeRunways.includes(r.id))
+        : undefined) ?? this.airport.runways[0];
     const approachHeading = runway ? normalizeHeading(runway.physicalHeadingTrue) : 0;
 
     // Start one entry distance out along the reciprocal of the approach heading.
