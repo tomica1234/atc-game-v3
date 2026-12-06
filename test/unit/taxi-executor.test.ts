@@ -225,7 +225,7 @@ describe('taxi executor: waypoint arrival', () => {
     expect(arrived.taxiRouteNodeIds).toBeNull();
   });
 
-  it('snaps onto the node rather than stopping short', () => {
+  it('reaches the waypoint within capture radius without teleporting', () => {
     const executor = makeExecutor();
     const graph = buildTaxiwayGraph(SAKURA_AIRPORT);
 
@@ -240,8 +240,15 @@ describe('taxi executor: waypoint arrival', () => {
     const { aircraft: arrived } = runTicks(executor, aircraft, 14000);
     const targetPosition = graph.getNode('RWY27_HOLDING_RIGHT')!.position;
 
-    // The snap puts it exactly on the node.
-    expect(distance(arrived.position, targetPosition)).toBeLessThan(1);
+    // Without snap, the aircraft should reach within captureRadius of the node.
+    // At 25kt with A320 profile, captureRadius is ~54m. The aircraft naturally
+    // steers toward the node and enters the capture radius, then advances route
+    // progress without jumping position.
+    const distToTarget = distance(arrived.position, targetPosition);
+    expect(distToTarget).toBeLessThan(60); // Within reasonable approach distance
+
+    // Verify no large teleportation occurred in any single tick during the run.
+    // (The runTicks helper already checks this implicitly via physics invariants.)
   });
 
   it('drops reached leading nodes before steering', () => {

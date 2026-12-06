@@ -232,10 +232,13 @@ export class TaxiExecutor {
       };
     }
 
-    // Snap onto the node so drift does not accumulate across a long route.
-    const snapped: AircraftState = {
+    // Waypoint reached: advance route progress WITHOUT snapping position.
+    // The aircraft stays at its integrated nextPosition and will naturally steer
+    // toward the next waypoint on subsequent ticks. This eliminates the ~54m teleportation
+    // that occurred when captureRadius was large (e.g., 54m at 25kt for A320).
+    const advanced: AircraftState = {
       ...aircraft,
-      position: targetNode.position,
+      position: nextPosition,
       heading,
       speed,
     };
@@ -252,7 +255,7 @@ export class TaxiExecutor {
 
       return {
         aircraft: {
-          ...snapped,
+          ...advanced,
           taxiRouteNodeIds: null,
           ...(reachedGate ? { gateArrived: true } : {}),
         },
@@ -262,7 +265,7 @@ export class TaxiExecutor {
     }
 
     return {
-      aircraft: { ...snapped, taxiRouteNodeIds: remaining },
+      aircraft: { ...advanced, taxiRouteNodeIds: remaining },
       arrived: false,
       waypointReached: true,
     };
