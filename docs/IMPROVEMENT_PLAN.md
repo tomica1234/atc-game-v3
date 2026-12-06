@@ -159,7 +159,13 @@ Tenth-cycle completions (2026-12-06, all CI green):
 | ------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 3D-readiness audit | ec59a50 | docs/3D-READINESS-AUDIT.md: the renderer consumes a readonly RenderFrame of plain data and imports only types from core, so a 3D renderer attaches at the same seam. Verdict: ready; main work is presentation (models, terrain, camera). |
 
+Eleventh-cycle completions (2026-12-06, all CI green):
+
+| Item                | Commit  | What landed                                                                                                                                                                                                         |
+| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reroute suggestions | 503b553 | A taxi hold over 45 seconds raises REROUTE_SUGGESTED so the player can send the aircraft around instead of stacking traffic. Timer tracked in the taxi executor; suggestion clears when the aircraft moves. 1 test. |
+
 Still open:
 
-- Taxiway re-route suggestions when a held aircraft's route is blocked for long.
 - Save/retry and stage progression persistence.
+- Long-term simulation benchmarks (thousands of ticks, memory stability).
