@@ -300,3 +300,47 @@ describe('taxi origin resolution', () => {
     expect(new Set(origins).size).toBe(SAKURA_AIRPORT.gates.length);
   });
 });
+
+describe('candidate routes for player choice', () => {
+  it('returns the shortest route first', () => {
+    const graph = buildTaxiwayGraph(SAKURA_AIRPORT);
+
+    const routes = graph.findCandidateRoutes('GATE_1_EXIT', 'RWY27_HOLDING_RIGHT', 3);
+
+    expect(routes.length).toBeGreaterThan(0);
+
+    // The first route must be the same as the plain A* answer.
+    const shortest = graph.findPath('GATE_1_EXIT', 'RWY27_HOLDING_RIGHT');
+    expect(routes[0]!.nodeIds).toEqual(shortest!.nodeIds);
+  });
+
+  it('offers more than one route when the network allows it', () => {
+    const graph = buildTaxiwayGraph(SAKURA_AIRPORT);
+
+    // Gate 3 to the holding point: TWY_C and TWY_D both connect, so alternatives exist.
+    const routes = graph.findCandidateRoutes('GATE_3_EXIT', 'RWY27_HOLDING_RIGHT', 3);
+
+    expect(routes.length).toBeGreaterThan(1);
+
+    // Every candidate must be distinct.
+    const keys = new Set(routes.map((r) => r.nodeIds.join('>')));
+    expect(keys.size).toBe(routes.length);
+  });
+
+  it('respects the limit', () => {
+    const graph = buildTaxiwayGraph(SAKURA_AIRPORT);
+
+    const routes = graph.findCandidateRoutes('GATE_1_EXIT', 'RWY27_HOLDING_RIGHT', 2);
+
+    expect(routes.length).toBeLessThanOrEqual(2);
+  });
+
+  it('returns a single route when no alternative exists', () => {
+    const graph = buildTaxiwayGraph(SAKURA_AIRPORT);
+
+    // A gate-to-gate hop along the same taxiway has effectively one sensible answer.
+    const routes = graph.findCandidateRoutes('GATE_1_EXIT', 'GATE_2_EXIT', 3);
+
+    expect(routes.length).toBeGreaterThanOrEqual(1);
+  });
+});

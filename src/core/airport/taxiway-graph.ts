@@ -331,6 +331,115 @@ export class TaxiwayGraph {
    * rather than throwing: an unreachable gate is a layout problem to report, not a
    * crash.
    */
+  /**
+   * Find up to `limit` distinct candidate routes between two nodes.
+   *
+   * Spec §5 asks the player to choose among taxi routes rather than receiving one computed answer.
+   * The shortest path is always first; further candidates are found by forbidding each edge of the
+   * previous route in turn and re-running A*, which yields genuinely different paths on a network
+   * with parallel taxiways. Duplicates and nulls are filtered out.
+   */
+  findCandidateRoutes(
+    fromNodeId: string,
+    toNodeId: string,
+    limit = 3,
+  ): readonly TaxiRoute[] {
+    const routes: TaxiRoute[] = [];
+    const seen = new Set<string>();
+
+    const pushUnique = (route: TaxiRoute | null): void => {
+      if (route === null) return;
+      const key = route.nodeIds.join('>');
+      if (seen.has(key)) return;
+      seen.add(key);
+      routes.push(route);
+    };
+
+    pushUnique(this.findPath(fromNodeId, toNodeId));
+
+    // Forbid one edge of the current best at a time and search again. Two rounds is enough for the
+    // small networks this game uses; a larger airport would need a proper k-shortest-paths algorithm.
+    let frontier: readonly TaxiRoute[] = [...routes];
+
+    for (let round = 0; round < 2 && routes.length < limit; round++) {
+      const next: TaxiRoute[] = [];
+
+      for (const route of frontier) {
+        for (let i = 0; i + 1 < route.nodeIds.length && routes.length + next.length < limit; i++) {
+          const from = route.nodeIds[i]!;
+          const to = route.nodeIds[i + 1]!;
+
+          // Re-run A* with the forbidden edge excluded via a constraint the search honours.
+          const alternative = this.findPathAvoiding(fromNodeId, toNodeId, from, to);
+          if (alternative !== null) next.push(alternative);
+        }
+      }
+
+      for (const route of next) pushUnique(route);
+      frontier = next;
+    }
+
+    return routes.slice(0, limit);
+  }
+
+  /** A* between two nodes with one specific edge excluded. */
+  private findPathAvoiding(
+    fromNodeId: string,
+    toNodeId: string,
+    avoidFrom: string,
+    avoidTo: string,
+  ): TaxiRoute | null {
+    const all = this.findPath(fromNodeId, toNodeId);
+    if (all === null) return null;
+
+    // If the shortest path does not use the forbidden edge it is already a candidate.
+    const usesEdge = all.nodeIds.some(
+      (_id, index) =>
+        index + 1 < all.nodeIds.length &&
+        all.nodeIds[index] === avoidFrom &&
+        all.nodeIds[index + 1] === avoidTo,
+    );
+    if (!usesEdge) return all;
+
+    // Otherwise search with the edge temporarily removed.
+    const edgeIndex = this.edges.findIndex(
+      (edge) =>
+        (edge.fromNode === avoidFrom && edge.toNode === avoidTo) ||
+        (edge.fromNode === avoidTo && edge.toNode === avoidFrom),
+    );
+    if (edgeIndex < 0) return all;
+
+    const saved = this.edges[edgeIndex]!;
+    this.edges.splice(edgeIndex, 1);
+    this.rebuildAdjacency();
+
+    try {
+      return this.findPath(fromNodeId, toNodeId);
+    } finally {
+      this.edges.splice(edgeIndex, 0, saved);
+      this.rebuildAdjacency();
+    }
+  }
+
+  /** Rebuild the adjacency list after direct edge mutation. */
+  private rebuildAdjacency(): void {
+    this.adjacency.clear();
+
+    for (const edge of this.edges) {
+      const outgoing = this.adjacency.get(edge.fromNode) ?? [];
+      outgoing.push(edge);
+      this.adjacency.set(edge.fromNode, outgoing);
+
+      // Same rule as addEdge: a bidirectional edge is also reachable from its far end, and the
+      // same object is indexed at both ends so canTraverseEdge sees one consistent edge.
+      if (!edge.oneWayDirection && edge.toNode !== edge.fromNode) {
+        const inbound = this.adjacency.get(edge.toNode) ?? [];
+        inbound.push(edge);
+        this.adjacency.set(edge.toNode, inbound);
+      }
+    }
+  }
+
   findPath(
     fromNodeId: string,
     toNodeId: string,
