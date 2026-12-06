@@ -453,6 +453,7 @@ export function availableCommands(
       // aircraft can be told to slow down or stop before the runway without cancelling its route.
       commands.push({ label: '速度 15 kt', command: 'SET_SPEED_15' });
       commands.push({ label: '速度 30 kt', command: 'SET_SPEED_30' });
+      commands.push({ label: '速度設定...', command: 'SET_SPEED_PROMPT' });
 
       // Crossing clearance is separate from taxi clearance per P0-2.3. An aircraft that needs
       // to cross an active runway while taxiing requires explicit authorization.
@@ -486,11 +487,13 @@ export function availableCommands(
     // rejection, so each phase offers only what it actually permits.
     case 'EN_ROUTE_ARRIVAL': {
       commands.push({ label: '降下開始 3000 ft', command: 'CHANGE_ALTITUDE_3000' });
+      commands.push({ label: '高度設定...', command: 'CHANGE_ALTITUDE_PROMPT' });
 
       // Heading and speed control for arrivals: spec §4 asks for these, and the engine has them.
       commands.push({ label: '速度 250 kt', command: 'SET_SPEED_250' });
       commands.push({ label: '速度 280 kt', command: 'SET_SPEED_280' });
-      commands.push({ label: '針路変更', command: 'CHANGE_HEADING' });
+      commands.push({ label: '速度設定...', command: 'SET_SPEED_PROMPT' });
+      commands.push({ label: '針路変更...', command: 'CHANGE_HEADING' });
 
       // Approach clearance is a separate instruction from landing clearance per spec §3.
       commands.push({ label: 'アプローチ許可', command: 'CLEAR_APPROACH' });
@@ -500,14 +503,19 @@ export function availableCommands(
     case 'DESCENT': {
       commands.push({ label: '着陸許可', command: 'CLEAR_TO_LAND' });
       commands.push({ label: 'アプローチ許可', command: 'CLEAR_APPROACH' });
+      commands.push({ label: '高度設定...', command: 'CHANGE_ALTITUDE_PROMPT' });
       commands.push({ label: '速度 180 kt', command: 'SET_SPEED_180' });
-      commands.push({ label: '針路変更', command: 'CHANGE_HEADING' });
+      commands.push({ label: '速度設定...', command: 'SET_SPEED_PROMPT' });
+      commands.push({ label: '針路変更...', command: 'CHANGE_HEADING' });
       break;
     }
 
     case 'APPROACH':
     case 'FINAL_APPROACH':
       commands.push({ label: 'ゴーアラウンド', command: 'GO_AROUND' });
+      commands.push({ label: '高度設定...', command: 'CHANGE_ALTITUDE_PROMPT' });
+      commands.push({ label: '速度設定...', command: 'SET_SPEED_PROMPT' });
+      commands.push({ label: '針路変更...', command: 'CHANGE_HEADING' });
       break;
 
     default:

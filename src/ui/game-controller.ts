@@ -676,6 +676,30 @@ export class GameController {
           }),
         );
 
+      case 'CHANGE_ALTITUDE_PROMPT': {
+        // Prompt for altitude in 500 ft increments.
+        const aircraft = this.engine.getAircraftManager().get(aircraftId);
+        const currentAlt = Math.round(aircraft?.altitude ?? 0);
+        const input = window.prompt('高度を入力 (ft, 500ft単位):', String(currentAlt));
+        if (input === null) return { accepted: false, rejection: { detail: 'キャンセル' } };
+
+        const parsed = parseInt(input.trim(), 10);
+        if (isNaN(parsed) || parsed < 0 || parsed > 45000) {
+          return { accepted: false, rejection: { detail: `無効な高度: ${input}` } };
+        }
+
+        // Quantise to nearest 500 ft.
+        const quantised = Math.round(parsed / 500) * 500;
+
+        return this.unwrap(
+          this.engine.issueCommand({
+            type: 'CHANGE_ALTITUDE',
+            aircraftId,
+            altitude: altitudeMSL(quantised),
+          }),
+        );
+      }
+
       case 'GO_AROUND':
         return this.unwrap(this.engine.issueCommand({ type: 'GO_AROUND', aircraftId }));
 
@@ -703,6 +727,26 @@ export class GameController {
         return this.unwrap(
           this.engine.issueCommand({ type: 'CHANGE_SPEED', aircraftId, speed: knots(180) }),
         );
+
+      case 'SET_SPEED_PROMPT': {
+        // Prompt for arbitrary speed in 5/10 kt increments.
+        const aircraft = this.engine.getAircraftManager().get(aircraftId);
+        const currentSpd = Math.round(aircraft?.speed ?? 0);
+        const input = window.prompt('速度を入力 (kt):', String(currentSpd));
+        if (input === null) return { accepted: false, rejection: { detail: 'キャンセル' } };
+
+        const parsed = parseInt(input.trim(), 10);
+        if (isNaN(parsed) || parsed < 0 || parsed > 500) {
+          return { accepted: false, rejection: { detail: `無効な速度: ${input}` } };
+        }
+
+        // Quantise to nearest 5 kt.
+        const quantised = Math.round(parsed / 5) * 5;
+
+        return this.unwrap(
+          this.engine.issueCommand({ type: 'CHANGE_SPEED', aircraftId, speed: knots(quantised) }),
+        );
+      }
 
       case 'HOLD_SHORT':
         return this.unwrap(
@@ -735,18 +779,26 @@ export class GameController {
         );
 
       case 'CHANGE_HEADING': {
-        // For now, assign a heading that turns the aircraft toward the assigned runway's final
-        // approach track. A future iteration could present a heading picker dialog.
+        // Prompt the controller for a heading (001-360). Default to current heading.
         const aircraft = this.engine.getAircraftManager().get(aircraftId);
-        const runwayId = this.resolveRunwayFor(aircraftId);
-        const airport = this.engine.getAirport();
-        const runway = airport.runways.find((r) => r.id === runwayId);
-        const heading = runway ? runway.physicalHeadingTrue : (aircraft?.targetHeading ?? 0);
+        const currentHdg = Math.round(aircraft?.heading ?? 0);
+        const input = window.prompt('針路を入力 (001-360):', String(currentHdg).padStart(3, '0'));
+        if (input === null) return { accepted: false, rejection: { detail: 'キャンセル' } };
+
+        const parsed = parseInt(input.trim(), 10);
+        if (isNaN(parsed) || parsed < 1 || parsed > 360) {
+          return { accepted: false, rejection: { detail: `無効な針路: ${input}` } };
+        }
+
+        // Quantise to nearest 5 degrees per spec.
+        const quantised = Math.round(parsed / 5) * 5;
+        const finalHeading = quantised === 360 ? 0 : quantised;
+
         return this.unwrap(
           this.engine.issueCommand({
             type: 'CHANGE_HEADING',
             aircraftId,
-            heading: heading as HeadingDegrees,
+            heading: finalHeading as HeadingDegrees,
           }),
         );
       }
