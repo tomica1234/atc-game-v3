@@ -38,6 +38,7 @@ export function buildUi(root: HTMLElement): UiElements {
     el('button', 'btn', '空港表示', { dataset: { action: 'zoom-airport' } }),
     el('button', 'btn', 'レーダー表示', { dataset: { action: 'zoom-radar' } }),
     el('button', 'btn', '音声: 入', { dataset: { action: 'toggle-voice' } }),
+    el('button', 'btn', '追尾: 切', { dataset: { action: 'toggle-follow' } }),
   );
 
   // --- Main area: strips | canvas | radio ----------------------------------

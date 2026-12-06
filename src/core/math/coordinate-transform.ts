@@ -34,8 +34,15 @@ export interface ViewportSize {
 
 /** Zoom presets used by the UI (pixels per meter). */
 export const ZOOM_AIRPORT_DETAIL = 5.0;
-export const ZOOM_RADAR_VIEW = 1.0;
-export const ZOOM_EN_ROUTE = 0.2;
+
+/**
+ * Radar scale: wide enough to see an inbound arrival and a departing climb together.
+ *
+ * The old value of 1.0 was one pixel per metre, which on a typical viewport showed under 900 m —
+ * less than a third of the runway. A radar view that cannot contain the field is not a radar view.
+ */
+export const ZOOM_RADAR_VIEW = 0.15;
+export const ZOOM_EN_ROUTE = 0.05;
 
 /** Hard bounds on zoom, so the player cannot lose the airport or pixelate out. */
 export const ZOOM_MIN = 0.05;

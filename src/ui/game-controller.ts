@@ -51,6 +51,9 @@ export class GameController {
 
   /** Whether radio audio is currently enabled. */
   private voiceEnabled = true;
+
+  /** Whether the camera follows the selected aircraft. */
+  private followSelected = false;
   private lastFrameTime = 0;
   private frameHandle = 0;
 
@@ -99,6 +102,16 @@ export class GameController {
 
   // --- Frame loop ----------------------------------------------------------
 
+  /** Centre the camera on the selected aircraft when follow is on. */
+  private applyFollow(): void {
+    if (!this.followSelected || this.selectedId === null) return;
+
+    const aircraft = this.engine.getAircraftManager().get(this.selectedId);
+    if (aircraft === undefined) return;
+
+    this.renderer.focusOn(aircraft.position.x, aircraft.position.y);
+  }
+
   private frame(now: number): void {
     // Clamp both ends. A backgrounded tab can return a delta of many seconds, which the loop clamps
     // internally but which would still fast-forward the sim visibly; a negative delta means the two
@@ -112,6 +125,7 @@ export class GameController {
       this.engine.advanceRealTime(elapsed);
     }
 
+    this.applyFollow();
     this.draw();
     this.updatePanels();
 
@@ -287,11 +301,17 @@ export class GameController {
           break;
 
         case 'zoom-radar':
-          this.renderer.resetView();
+          this.renderer.zoomToRadar();
           break;
 
         case 'toggle-voice':
           this.toggleVoice(button);
+          break;
+
+        case 'toggle-follow':
+          this.followSelected = !this.followSelected;
+          button.textContent = this.followSelected ? '追尾: 入' : '追尾: 切';
+          if (this.followSelected && this.selectedId !== null) this.applyFollow();
           break;
       }
     });

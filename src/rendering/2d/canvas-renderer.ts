@@ -12,7 +12,7 @@ import {
   CoordinateTransformer,
   DEFAULT_CAMERA,
   ZOOM_AIRPORT_DETAIL,
-  ZOOM_AIRPORT_FIT,
+  ZOOM_RADAR_VIEW,
   panCamera,
   zoomCamera,
   type CameraState,
@@ -52,19 +52,44 @@ export class CanvasRenderer {
     return this.camera;
   }
 
-  /** Centre the camera on the airport at radar scale. */
-  resetView(): void {
-    this.camera = DEFAULT_CAMERA;
+  /**
+   * Tower view: close detail centred on the field, the working scale for ground control.
+   *
+   * The old "airport" preset kept the current centre and only changed zoom, so pressing it while
+   * looking at empty grass showed empty grass closer. This centres on the airport reference point
+   * as well, which is what a player means by "show me the airport".
+   */
+  zoomToTower(): void {
+    this.camera = {
+      ...this.camera,
+      centerX: this.airport.referencePoint.x,
+      centerY: this.airport.referencePoint.y,
+      zoomLevel: ZOOM_AIRPORT_DETAIL,
+    };
   }
 
-  /** Zoom to airport detail, keeping the current centre. */
+  /** Airport fit: the whole field visible, centred. The default working view. */
   zoomToAirport(): void {
-    this.camera = { ...this.camera, zoomLevel: ZOOM_AIRPORT_DETAIL };
+    this.camera = {
+      ...DEFAULT_CAMERA,
+      centerX: this.airport.referencePoint.x,
+      centerY: this.airport.referencePoint.y,
+    };
   }
 
-  /** Fit the whole airport in view. */
+  /** Radar view: wide enough to see arrivals inbound and departures leaving. */
   zoomToRadar(): void {
-    this.camera = { ...this.camera, zoomLevel: ZOOM_AIRPORT_FIT };
+    this.camera = {
+      ...DEFAULT_CAMERA,
+      centerX: this.airport.referencePoint.x,
+      centerY: this.airport.referencePoint.y,
+      zoomLevel: ZOOM_RADAR_VIEW,
+    };
+  }
+
+  /** Centre on a world position at the current zoom. Used by follow-selected. */
+  focusOn(worldX: number, worldY: number): void {
+    this.centerOn(worldX, worldY);
   }
 
   /** Drag the view. `from` and `to` are canvas pixels. */
