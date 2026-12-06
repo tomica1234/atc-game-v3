@@ -424,9 +424,11 @@ export function validateAirport(airport: AirportData): readonly string[] {
     if (runway.centerlinePath.length < 2) {
       problems.push(`${runway.id} centerline needs at least two points`);
     }
-    // Runway designations are two digits, zero-padded.
-    if (!/^\d{2}$/.test(runway.designation)) {
-      problems.push(`${runway.id} designation "${runway.designation}" is not two digits`);
+    // Runway designations are two digits, optionally followed by L/C/R for parallel runways.
+    if (!/^\d{2}[LRC]?$/.test(runway.designation)) {
+      problems.push(
+        `${runway.id} designation "${runway.designation}" is not a valid runway number`,
+      );
     }
   }
 

@@ -56,7 +56,7 @@ describe('airport: Sakura International', () => {
     };
 
     const problems = validateAirport(broken);
-    expect(problems.some((p) => p.includes('not two digits'))).toBe(true);
+    expect(problems.some((p) => p.includes('not a valid runway number'))).toBe(true);
   });
 
   it('reports a gate connected to a taxiway that does not exist', () => {
