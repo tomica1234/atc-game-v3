@@ -20,7 +20,9 @@ export const FIXED_DT = 1 / SIMULATION_HZ;
 export const MAX_FRAME_TIME = 0.25;
 
 /** Allowed time-scale multipliers. Anything else would break replay expectations. */
-export const ALLOWED_TIME_SCALES = [1, 2, 5, 10] as const;
+// Spec §6 asks for 1/2/3/5/10. The old set skipped 3, which left no comfortable
+// "wait it out" speed between real time and the fast-forward used during lulls.
+export const ALLOWED_TIME_SCALES = [1, 2, 3, 5, 10] as const;
 
 /** A member of `ALLOWED_TIME_SCALES`. */
 export type TimeScale = (typeof ALLOWED_TIME_SCALES)[number];

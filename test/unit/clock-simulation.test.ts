@@ -193,12 +193,13 @@ describe('FixedTimestepLoop', () => {
   describe('time scaling', () => {
     it('accepts only the documented multipliers', () => {
       const loop = new FixedTimestepLoop();
-      for (const scale of [1, 2, 5, 10]) {
+      // Spec §6: 1/2/3/5/10.
+      for (const scale of [1, 2, 3, 5, 10]) {
         expect(() => loop.setTimeScale(scale)).not.toThrow();
         expect(loop.getTimeScale()).toBe(scale);
       }
 
-      expect(() => loop.setTimeScale(3)).toThrow(RangeError);
+      expect(() => loop.setTimeScale(4)).toThrow(RangeError);
       expect(() => loop.setTimeScale(0)).toThrow(RangeError);
       expect(() => loop.setTimeScale(-1)).toThrow(RangeError);
     });

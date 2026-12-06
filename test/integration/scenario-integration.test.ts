@@ -81,9 +81,32 @@ describe('scenario integration: spawning during ticks', () => {
     const engine = new SimulationEngine({ seed: 1 });
     engine.loadScenario(tutorial);
 
-    engine.runTicks(60); // One second.
+    // The shipped tutorial has its first departure due at t=0, so "nothing yet" cannot be observed
+    // there. Use a schedule whose earliest spawn is strictly after zero.
+    const late = {
+      ...tutorial,
+      aircraftSchedule: [
+        {
+          aircraftId: 'LATE1',
+          callsign: 'LATE01',
+          airline: 'JL',
+          type: 'A320',
+          operation: 'DEPARTURE' as const,
+          scheduledDeparture: 1200,
+          initialGate: 'GATE_1',
+          priority: 'NORMAL' as const,
+          fuelState: 'FULL' as const,
+        },
+      ],
+    };
 
-    expect(engine.getScenarioManager()?.spawnedCount).toBe(0);
+    const engine2 = new SimulationEngine({ seed: 1 });
+    engine2.loadScenario(late);
+
+    // One second before the first spawn (scheduled 1200 s minus the 300 s lead = 900 s).
+    engine2.runTicks(899 * 60);
+
+    expect(engine2.getScenarioManager()?.spawnedCount).toBe(0);
   });
 
   it('spawns the first departure at its lead time', () => {

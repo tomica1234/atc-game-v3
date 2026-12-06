@@ -27,7 +27,12 @@ import {
 import { UI_STYLES } from './styles';
 
 /** Time scales the player can cycle through. */
-const TIME_SCALES = [1, 2, 5, 10] as const;
+// Mirrors ALLOWED_TIME_SCALES in core/clock. Spec §6: default sits at 2x so the first minute of a
+// shift is not spent watching an empty airport at real time; 3x is included for waiting out lulls.
+const TIME_SCALES = [1, 2, 3, 5, 10] as const;
+
+/** Index into TIME_SCALES the game starts at: 2x. */
+const DEFAULT_TIME_SCALE_INDEX = 1;
 
 export class GameController {
   private readonly engine: SimulationEngine;
@@ -36,7 +41,7 @@ export class GameController {
 
   private selectedId: string | null = null;
   private paused = false;
-  private timeScaleIndex = 0;
+  private timeScaleIndex = DEFAULT_TIME_SCALE_INDEX;
   private lastFrameTime = 0;
   private frameHandle = 0;
 
@@ -59,7 +64,7 @@ export class GameController {
     this.ui = buildUi(root);
 
     this.engine.loadScenario(parseScenario(tutorialRaw));
-    this.engine.setTimeScale(TIME_SCALES[0]);
+    this.engine.setTimeScale(TIME_SCALES[this.timeScaleIndex]!);
 
     this.attachCanvas();
     this.attachControls();

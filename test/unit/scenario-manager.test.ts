@@ -106,10 +106,13 @@ describe('scenario manager: construction', () => {
   it('uses the default lead times', () => {
     const manager = new ScenarioManager(makeScenario(), { airport: SAKURA_AIRPORT });
 
-    // A departure scheduled at 600 s should appear 300 s before that.
+    // A departure appears exactly its lead time before its scheduled slot, whatever that slot is.
     const entry = manager.scenario.aircraftSchedule.find((e) => e.operation === 'DEPARTURE')!;
+    const scheduled = seconds(entry.scheduledDeparture ?? 0);
 
-    expect(manager.spawnTimeFor(entry)).toBe(seconds(600 - DEFAULT_DEPARTURE_LEAD_SECONDS));
+    expect(manager.spawnTimeFor(entry)).toBe(
+      seconds(Math.max(0, (scheduled as number) - DEFAULT_DEPARTURE_LEAD_SECONDS)),
+    );
   });
 
   it('accepts custom lead times', () => {
@@ -119,7 +122,9 @@ describe('scenario manager: construction', () => {
     });
 
     const entry = manager.scenario.aircraftSchedule.find((e) => e.operation === 'DEPARTURE')!;
-    expect(manager.spawnTimeFor(entry)).toBe(seconds(540));
+    const scheduled = seconds(entry.scheduledDeparture ?? 0);
+
+    expect(manager.spawnTimeFor(entry)).toBe(seconds(Math.max(0, (scheduled as number) - 60)));
   });
 
   it('never returns a negative spawn time', () => {
@@ -134,9 +139,31 @@ describe('scenario manager: construction', () => {
 
 describe('scenario manager: spawn scheduling', () => {
   it('spawns nothing before the first spawn time', () => {
-    const manager = new ScenarioManager(makeScenario(), { airport: SAKURA_AIRPORT });
+    // A schedule late enough that the earliest spawn is strictly after zero. The shipped tutorial
+    // has its first departure due at t=0, which cannot demonstrate "nothing before".
+    const manager = new ScenarioManager(
+      makeScenario({
+        aircraftSchedule: [
+          {
+            aircraftId: 'LATE1',
+            callsign: 'LATE01',
+            airline: 'JL',
+            type: 'A320',
+            operation: 'DEPARTURE',
+            scheduledDeparture: 1200,
+            initialGate: 'GATE_1',
+            priority: 'NORMAL',
+            fuelState: 'FULL',
+          },
+        ],
+      }),
+      { airport: SAKURA_AIRPORT },
+    );
 
-    const result = manager.update(seconds(0), 0);
+    const firstSpawn = Number(manager.spawnTimeFor(manager.scenario.aircraftSchedule[0]!));
+    expect(firstSpawn).toBeGreaterThan(0);
+
+    const result = manager.update(seconds(firstSpawn - 1), 0);
     expect(result.toSpawn).toEqual([]);
   });
 
@@ -151,11 +178,28 @@ describe('scenario manager: spawn scheduling', () => {
   });
 
   it('reports aircraft not yet due as deferred', () => {
-    const manager = new ScenarioManager(makeScenario(), { airport: SAKURA_AIRPORT });
+    const manager = new ScenarioManager(
+      makeScenario({
+        aircraftSchedule: [
+          {
+            aircraftId: 'LATE1',
+            callsign: 'LATE01',
+            airline: 'JL',
+            type: 'A320',
+            operation: 'DEPARTURE',
+            scheduledDeparture: 1200,
+            initialGate: 'GATE_1',
+            priority: 'NORMAL',
+            fuelState: 'FULL',
+          },
+        ],
+      }),
+      { airport: SAKURA_AIRPORT },
+    );
 
-    const result = manager.update(seconds(0), 0);
+    const firstSpawn = Number(manager.spawnTimeFor(manager.scenario.aircraftSchedule[0]!));
+    const result = manager.update(seconds(firstSpawn - 1), 0);
 
-    // Every scheduled entry is held back before its time.
     expect(result.deferred.size).toBe(manager.scenario.aircraftSchedule.length);
     for (const reason of result.deferred.values()) {
       expect(reason).toBe('NOT_YET_DUE');

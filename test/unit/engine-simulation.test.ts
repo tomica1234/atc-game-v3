@@ -84,7 +84,7 @@ describe('engine: simulation engine', () => {
     it('rejects a time scale outside the allowed set', () => {
       const engine = new SimulationEngine({ seed: 1 });
       // @ts-expect-error testing an invalid value at runtime
-      expect(() => engine.setTimeScale(3)).toThrow();
+      expect(() => engine.setTimeScale(4)).toThrow();
     });
 
     it('provides a seeded RNG that is deterministic', () => {

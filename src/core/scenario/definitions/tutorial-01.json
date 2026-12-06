@@ -13,8 +13,8 @@
   "airportId": "FAKE",
   "activeRunways": ["RWY27"],
   "startTime": 0,
-  "endTime": 5400,
-  "estimatedDurationMinutes": 45,
+  "endTime": 3600,
+  "estimatedDurationMinutes": 30,
   "difficulty": "tutorial",
   "weather": {
     "visibility": 10000,
@@ -30,7 +30,7 @@
       "airline": "JL",
       "type": "A320",
       "operation": "DEPARTURE",
-      "scheduledDeparture": 600,
+      "scheduledDeparture": 60,
       "initialGate": "GATE_1",
       "priority": "NORMAL",
       "fuelState": "FULL"
@@ -41,7 +41,7 @@
       "airline": "NH",
       "type": "E190",
       "operation": "ARRIVAL",
-      "scheduledArrival": 1800,
+      "scheduledArrival": 900,
       "priority": "NORMAL",
       "fuelState": "NORMAL",
       "arrivalGate": "GATE_2"
@@ -52,21 +52,10 @@
       "airline": "JL",
       "type": "A320",
       "operation": "DEPARTURE",
-      "scheduledDeparture": 2400,
+      "scheduledDeparture": 420,
       "initialGate": "GATE_3",
       "priority": "NORMAL",
       "fuelState": "FULL"
-    },
-    {
-      "aircraftId": "SKR001",
-      "callsign": "SKR001",
-      "airline": "SK",
-      "type": "B777",
-      "operation": "ARRIVAL",
-      "scheduledArrival": 3600,
-      "priority": "NORMAL",
-      "fuelState": "NORMAL",
-      "arrivalGate": "GATE_4"
     }
   ],
   "objectives": [
