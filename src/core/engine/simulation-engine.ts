@@ -62,6 +62,7 @@ import {
 } from '../airport/runway-controller';
 import { SafetyChecker, type SafetyFinding } from '../safety/safety-checker';
 import { AutoController } from './auto-controller';
+import { PhysicsInvariantChecker, type PhysicsViolation } from './physics-invariant-checker';
 import { GroundYieldManager } from '../ground/ground-yield';
 import { degrees, normalizeHeading } from '../units/angle';
 import { altitudeMSL } from '../units/altitude';
@@ -259,6 +260,8 @@ export class SimulationEngine {
   private readonly runwayController: RunwayController;
   private readonly safetyChecker: SafetyChecker;
   private autoController: AutoController | null = null;
+  /** Physics invariant checker for debug logging (detection only, no state correction). */
+  private readonly physicsChecker: PhysicsInvariantChecker;
   private readonly groundYield = new GroundYieldManager();
   /** Aircraft ids we have already raised a reroute suggestion for this hold. */
   private readonly rerouteSuggested = new Set<string>();
@@ -354,6 +357,12 @@ export class SimulationEngine {
       playerDuty: null,
       airport: this.airport,
       graph: this.taxiwayGraph,
+    });
+
+    // Physics invariant checker for debug logging. Uses the same seed as the engine so
+    // violations can be correlated with specific random number sequences.
+    this.physicsChecker = new PhysicsInvariantChecker({
+      seed: this.seed,
     });
 
     // Built here because it needs the graph. The manager's hook closes over this field, so
@@ -645,6 +654,11 @@ export class SimulationEngine {
     return this.autoController;
   }
 
+  /** Get all recorded physics invariant violations for debugging. */
+  getPhysicsViolations(): readonly PhysicsViolation[] {
+    return this.physicsChecker.getViolations();
+  }
+
   /**
    * Assign the player's duty section. Aircraft in that section are left to the player;
    * every other sector is driven by the auto-controller through the normal command path.
@@ -906,6 +920,10 @@ export class SimulationEngine {
     // phase changes as a result. Splitting them across two loops would let a
     // transition observe a position from the previous tick.
     this.manager.step();
+
+    // 3c. Physics invariant check: detect violations without correcting state.
+    // Runs immediately after physics so we capture the exact transition that caused any issue.
+    this.physicsChecker.check(this.manager.getAll(), this.clock.getTime());
 
     // 4b. The auto-controller issues standard clearances for aircraft outside the
     // player's duty. It runs after physics so it sees current phases, and before safety
