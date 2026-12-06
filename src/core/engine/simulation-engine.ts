@@ -14,7 +14,13 @@
  */
 
 import { AircraftManager, type PhaseChangeRecord } from '../domain/aircraft-manager';
-import type { AircraftId, AircraftState, Clearance, FlightPhase } from '../domain/aircraft-types';
+import type {
+  AircraftId,
+  AircraftState,
+  Clearance,
+  ControlSection,
+  FlightPhase,
+} from '../domain/aircraft-types';
 import { isTerminalPhase } from '../domain/aircraft-types';
 import { FixedTimestepLoop, type FrameSchedule } from '../clock/fixed-timestep-loop';
 import { SimulationClock } from '../clock/simulation-clock';
@@ -141,6 +147,49 @@ export type SimulationEvent =
       readonly reason: string;
       readonly atSeconds: Seconds;
     };
+
+/**
+ * Map a flight phase to the control section that owns the aircraft.
+ *
+ * Rule-based, no AI: the section is a label for display and for a future handoff to an
+ * auto-controller. Departures go GROUND -> TOWER -> DEPARTURE; arrivals go APPROACH -> TOWER ->
+ * GROUND. Phases not listed keep their current section.
+ */
+function sectorForPhase(phase: FlightPhase, operation: 'DEPARTURE' | 'ARRIVAL'): ControlSection {
+  if (operation === 'DEPARTURE') {
+    switch (phase) {
+      case 'AT_GATE':
+      case 'PUSHBACK':
+      case 'TAXI_OUT':
+      case 'WAITING_BEFORE_RUNWAY':
+        return 'GROUND';
+      case 'TAKEOFF_ROLL':
+      case 'INITIAL_CLIMB':
+        return 'TOWER';
+      case 'EN_ROUTE_DEPARTURE':
+        return 'DEPARTURE';
+      default:
+        return 'GROUND';
+    }
+  }
+
+  switch (phase) {
+    case 'EN_ROUTE_ARRIVAL':
+      return 'APPROACH';
+    case 'DESCENT':
+    case 'APPROACH':
+    case 'FINAL_APPROACH':
+      return 'APPROACH';
+    case 'TOUCHDOWN':
+    case 'LANDING_ROLL':
+      return 'TOWER';
+    case 'TAXI_IN':
+    case 'AT_GATE_COMPLETED':
+      return 'GROUND';
+    default:
+      return 'APPROACH';
+  }
+}
 
 /** Engine construction options. */
 export interface SimulationEngineOptions {
@@ -1148,6 +1197,12 @@ export class SimulationEngine {
       this.runwayController.recordTouchdown(record.aircraftId, record.atSeconds);
     }
 
+    // Sector handoff: the control section follows the flight's progress through the airport.
+    // This is a rule-based auto-controller; the player always controls whichever section the
+    // scenario assigns to them, and the others are handled by these rules so the strip list can
+    // show who owns each aircraft.
+    this.applySectorHandoff(record);
+
     // An aircraft entering TAXI_IN needs somewhere to go. Assign its gate route here rather than
     // in the physics layer: which exit it came off at and which stand it is bound for are airport
     // facts, not kinematics.
@@ -1164,6 +1219,24 @@ export class SimulationEngine {
       reason: record.reason,
       atSeconds: record.atSeconds,
     });
+  }
+
+  /**
+   * Move an aircraft between control sections as its phase changes.
+   *
+   * The mapping mirrors real sectorisation: ground handles taxi before departure, tower handles
+   * the runway environment, departure and approach handle the air, and ground takes over again
+   * after landing. An aircraft in a section the player does not control is still simulated; the
+   * section only records ownership for display and future AI handoff.
+   */
+  private applySectorHandoff(record: PhaseChangeRecord): void {
+    const aircraft = this.manager.get(record.aircraftId);
+    if (aircraft === undefined) return;
+
+    const next = sectorForPhase(record.to, aircraft.operation);
+    if (next === aircraft.controlSection) return;
+
+    this.manager.setState(record.aircraftId, { ...aircraft, controlSection: next });
   }
 
   /**
