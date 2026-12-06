@@ -134,9 +134,14 @@ Sixth-cycle completions (2026-12-06, all CI green):
 | Auto-controller | 6cf877e | Sectors outside the player's duty are driven automatically through the normal command path — validated, radio-logged and scored like human instructions. Dormant until a duty is assigned, so manual play is unchanged. 7 tests. |
 | Speed spam fix  | 181b850 | The auto speed instruction was re-issued every tick; now once per aircraft. Browser verified with TWR duty: clean log showing auto pushback, taxi and descent.                                                                   |
 
+Seventh-cycle completions (2026-12-06, all CI green):
+
+| Item         | Commit  | What landed                                                                                                                                                                                                                          |
+| ------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ground yield | 235ad95 | Taxiway conflicts resolve automatically: the yielding aircraft is stopped through the normal STOP_TAXI path and released when the pair separates. Priority: arrival yields to departure, later schedule waits, id tiebreak. 8 tests. |
+
 Still open:
 
-- Ground conflict _gameplay_ depth: congestion modelling and taxiway re-route
-  decisions beyond stop/resume.
 - 3D-readiness audit: confirm sim/render separation holds for a future 3D renderer.
 - Itami stages 3–4 (arrival rush, integrated control).
+- Taxiway re-route suggestions when a held aircraft's route is blocked for long.
