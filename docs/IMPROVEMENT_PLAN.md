@@ -120,11 +120,17 @@ Fourth-cycle completions (2026-12-06, all CI green):
 | Strip list filter    | e9d8871 | Flight strips filter by control section with the same tab pattern.                                                            |
 | Itami departure rush | a372029 | Fourth stage: 8 departures + 3 arrivals at RJOO on both parallel runways; taxi congestion is the challenge. Browser verified. |
 
+Fifth-cycle completions (2026-12-06, all CI green):
+
+| Item           | Commit  | What landed                                                                                                                                                                                |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Duty selection | 96d9711 | Title screen shows a duty picker (DEL/GND/TWR/DEP/APP) after stage choice; the duty appears in the top bar. E2E updated (e6b8a31).                                                         |
+| Warnings panel | 791f9c4 | Every active safety finding — ground conflicts, separation violations, landing spacing, runway conflicts — is listed in a colour-coded panel; the mapping is a pure function with 6 tests. |
+
 Still open:
 
-- Ground conflict _gameplay_ depth: congestion modelling, taxiway re-route decisions
-  and deadlock reporting beyond stop/resume.
-- Control section duties: player picks a sector before the stage starts, with
-  auto-controllers handling the rest through the same command interface.
+- Ground conflict _gameplay_ depth: congestion modelling and taxiway re-route
+  decisions beyond stop/resume.
+- Auto-controllers for non-duty sections so the player's chosen sector matters.
 - 3D-readiness audit: confirm sim/render separation holds for a future 3D renderer.
 - Itami stages 3–4 (arrival rush, integrated control).
