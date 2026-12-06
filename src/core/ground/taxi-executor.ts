@@ -23,7 +23,14 @@ import type { TaxiwayGraph } from '../airport/taxiway-graph';
 import type { AircraftPerformanceProfile } from '../domain/performance-profile';
 import type { Seconds } from '../units/time';
 import { seconds } from '../units/time';
-import { knots, knotsToMPS, type SpeedKnots } from '../units/speed';
+import {
+  knots,
+  knotsToMPS,
+  mpsToKnots,
+  metersPerSecond,
+  type SpeedKnots,
+  type SpeedMPS,
+} from '../units/speed';
 import { meters, type DistanceMeters } from '../units/distance';
 import { degrees, degreesToRadians, normalizeHeading, type HeadingDegrees } from '../units/angle';
 import { bearing, distance, position, type WorldPosition } from '../math/vector2d';
@@ -210,8 +217,22 @@ export class TaxiExecutor {
     const targetBearing = bearing(aircraft.position, targetNode.position);
     const heading = updateGroundTurn(aircraft.heading, targetBearing, profile, dt);
 
-    // Move at the speed appropriate for this stretch of taxiway.
-    const speed = this.targetSpeedFor(aircraft, progress, profile);
+    // Move at the speed appropriate for this stretch of taxiway, ramped gradually
+    // using ground acceleration limit rather than set directly.
+    const targetSpeed = this.targetSpeedFor(aircraft, progress, profile);
+    const accelRate = profile.ground.groundAccelerationRate;
+
+    // Ramp current speed toward target using acceleration/deceleration limits.
+    // Braking deceleration is higher than acceleration (realistic: stronger brakes).
+    const currentMPS = knotsToMPS(aircraft.speed);
+    const targetMPS = knotsToMPS(targetSpeed);
+    const diff = targetMPS - currentMPS;
+    const rate = diff < 0 ? accelRate * 2.5 : accelRate; // Braking is ~2.5x stronger
+    const maxChange = metersPerSecond(rate * dt);
+    const newMPS =
+      Math.abs(diff) <= maxChange ? targetMPS : currentMPS + Math.sign(diff) * maxChange;
+    const speed = mpsToKnots(newMPS as SpeedMPS);
+
     const nextPosition = updateHorizontalPosition(aircraft.position, speed, heading, dt);
 
     // Did we reach the target?

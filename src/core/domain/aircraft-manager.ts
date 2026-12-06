@@ -31,7 +31,14 @@ import {
   updateSpeed,
   updateVerticalSpeed,
 } from '../physics/flight-model';
-import { knots, verticalSpeedFPM } from '../units/speed';
+import {
+  knots,
+  verticalSpeedFPM,
+  knotsToMPS,
+  mpsToKnots,
+  metersPerSecond,
+  type SpeedMPS,
+} from '../units/speed';
 import { mslToAgl } from '../units/altitude';
 import { distance } from '../math/vector2d';
 import { isPositionOverRunway, toRunwayCoordinates } from '../airport/runway-geometry';
@@ -483,19 +490,27 @@ export function applyPhysics(
 ): AircraftState {
   switch (state.phase) {
     case 'PUSHBACK': {
-      // The tug moves the aircraft backwards along its heading at crawl speed. Moving it is
-      // what makes the following taxi clearance start from where the aircraft actually is:
-      // leaving position untouched would begin the route from the gate even though the
-      // aircraft has been pushed clear of the stand.
-      const pushbackSpeed = profile.ground.pushbackSpeed;
+      // The tug moves the aircraft backwards along its heading at crawl speed.
+      // Speed is ramped gradually using ground acceleration limit rather than set directly.
+      const pushbackTarget = profile.ground.pushbackSpeed;
+      const accelRate = profile.ground.groundAccelerationRate;
+
+      // Ramp current speed toward pushback target using acceleration limit.
+      const currentMPS = knotsToMPS(state.speed);
+      const targetMPS = knotsToMPS(pushbackTarget);
+      const maxChange = metersPerSecond(accelRate * dt);
+      const diff = targetMPS - currentMPS;
+      const newMPS =
+        Math.abs(diff) <= maxChange ? targetMPS : currentMPS + Math.sign(diff) * maxChange;
+      const rampedSpeed = mpsToKnots(newMPS as SpeedMPS);
 
       // Backwards means the reciprocal heading.
       const backwards = normalizeHeading(((state.heading as number) + 180) % 360);
-      const position = updateHorizontalPosition(state.position, pushbackSpeed, backwards, dt);
+      const position = updateHorizontalPosition(state.position, rampedSpeed, backwards, dt);
 
       return {
         ...state,
-        speed: pushbackSpeed,
+        speed: rampedSpeed,
         verticalSpeed: verticalSpeedFPM(0),
         position,
         pushbackElapsedSeconds: state.pushbackElapsedSeconds + dt,
@@ -505,8 +520,14 @@ export function applyPhysics(
     case 'AT_GATE':
     case 'WAITING_BEFORE_RUNWAY':
     case 'AT_GATE_COMPLETED': {
-      // Stationary. Speed decays to zero so a following aircraft sees it stopped.
-      return { ...state, speed: knots(0), verticalSpeed: verticalSpeedFPM(0) };
+      // Stationary. Speed ramps to zero using ground deceleration limit.
+      const accelRate = profile.ground.groundAccelerationRate;
+      const currentMPS = knotsToMPS(state.speed);
+      const maxChange = metersPerSecond(accelRate * 2.5 * dt); // Braking is stronger
+      const newMPS =
+        Math.abs(currentMPS) <= maxChange ? 0 : currentMPS - Math.sign(currentMPS) * maxChange;
+      const rampedSpeed = mpsToKnots(newMPS as SpeedMPS);
+      return { ...state, speed: rampedSpeed, verticalSpeed: verticalSpeedFPM(0) };
     }
 
     case 'TAKEOFF_ROLL': {

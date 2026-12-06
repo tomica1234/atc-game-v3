@@ -78,6 +78,8 @@ export interface GroundPerformance {
   readonly pushbackSpeed: SpeedKnots;
   /** Maximum turn rate while taxiing, degrees/second. */
   readonly maxTurnRateOnGround: TurnRateDegPerSec;
+  /** Acceleration/deceleration rate on the ground, m/s^2. Used for ramping speed changes. */
+  readonly groundAccelerationRate: number;
 }
 
 export interface FuelBurnRates {
@@ -164,6 +166,7 @@ export const A320_PROFILE: AircraftPerformanceProfile = {
     maxTaxiSpeed: knots(25),
     pushbackSpeed: knots(4),
     maxTurnRateOnGround: 15,
+    groundAccelerationRate: 2.0,
   },
 
   fuelBurn: {
@@ -223,6 +226,7 @@ export const B777_PROFILE: AircraftPerformanceProfile = {
     maxTaxiSpeed: knots(20),
     pushbackSpeed: knots(3),
     maxTurnRateOnGround: 12,
+    groundAccelerationRate: 2.5,
   },
 
   fuelBurn: {
@@ -282,6 +286,7 @@ export const E190_PROFILE: AircraftPerformanceProfile = {
     maxTaxiSpeed: knots(25),
     pushbackSpeed: knots(4),
     maxTurnRateOnGround: 18,
+    groundAccelerationRate: 1.8,
   },
 
   fuelBurn: {

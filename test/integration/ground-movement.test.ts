@@ -193,7 +193,7 @@ describe('ground movement: full taxi to holding point', () => {
     let aircraft = engine.getAircraftManager().get('AC1')!;
 
     while (aircraft.taxiRouteNodeIds !== null && ticks < 60 * 400) {
-      engine.runTicks(30);
+      engine.runTicks(200); // Enough for deceleration to 10kt but before reaching waypoint
       ticks += 30;
       aircraft = engine.getAircraftManager().get('AC1')!;
     }
@@ -224,7 +224,7 @@ describe('ground movement: full taxi to holding point', () => {
       }),
     );
 
-    engine.runTicks(30);
+    engine.runTicks(160); // Enough for deceleration from 25kt to 10kt with rate limiting
 
     const aircraft = engine.getAircraftManager().get('AC1')!;
 

@@ -134,11 +134,18 @@ describe('domain: aircraft manager', () => {
   describe('physics application', () => {
     it('keeps a gated aircraft stationary', () => {
       const state = makeAircraft({ phase: 'AT_GATE', speed: knots(20) });
-      const result = applyPhysics(state, A320_PROFILE, FIXED_DT);
 
-      expect(result.speed).toBe(knots(0));
-      expect(result.position.x).toBe(0);
-      expect(result.position.y).toBe(0);
+      // Apply physics repeatedly until the aircraft comes to a stop.
+      // With rate-limited deceleration, this takes several ticks.
+      let current = state;
+      for (let i = 0; i < 200; i++) {
+        current = applyPhysics(current, A320_PROFILE, FIXED_DT);
+        if ((current.speed as number) === 0) break;
+      }
+
+      expect(current.speed).toBe(knots(0));
+      expect(current.position.x).toBe(0);
+      expect(current.position.y).toBe(0);
     });
 
     it('accelerates an aircraft during the takeoff roll', () => {
