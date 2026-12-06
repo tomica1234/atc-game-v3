@@ -105,7 +105,9 @@ export class RadioSystem {
 
     this.requests = new RequestGenerator({
       phrases: this.requestPhrases,
-      positions: this.positions,
+      // A getter so an airport switch (setAirportName) is seen immediately; the
+      // generator used to capture the object by value and kept the old callsigns.
+      positions: () => this.positions,
       ids: this.ids,
     });
   }

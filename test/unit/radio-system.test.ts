@@ -423,7 +423,7 @@ describe('radio: request generator', () => {
   const makeGenerator = (): RequestGenerator =>
     new RequestGenerator({
       phrases: createRequestPhrases(),
-      positions: createPositionCallsigns('Sakura International Airport'),
+      positions: () => createPositionCallsigns('Sakura International Airport'),
       ids: new MessageIdGenerator(),
     });
 

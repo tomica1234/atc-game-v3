@@ -43,7 +43,8 @@ export type RequestKind =
 /** Generator options. */
 export interface RequestGeneratorOptions {
   readonly phrases: RequestPhrases;
-  readonly positions: PositionCallsigns;
+  /** Read position callsigns lazily so an airport switch takes effect immediately. */
+  readonly positions: () => PositionCallsigns;
   readonly ids: MessageIdGenerator;
 }
 
@@ -62,7 +63,7 @@ export const FINAL_REPORT_DISTANCE_M = 9260; // ~5 NM
  */
 export class RequestGenerator {
   private readonly phrases: RequestPhrases;
-  private readonly positions: PositionCallsigns;
+  private readonly getPositions: () => PositionCallsigns;
   private readonly ids: MessageIdGenerator;
 
   /** Requests already emitted, keyed to avoid duplicates. */
@@ -70,7 +71,7 @@ export class RequestGenerator {
 
   constructor(options: RequestGeneratorOptions) {
     this.phrases = options.phrases;
-    this.positions = options.positions;
+    this.getPositions = options.positions;
     this.ids = options.ids;
   }
 
@@ -78,15 +79,15 @@ export class RequestGenerator {
   private positionName(target: RequestTargetPosition): string {
     switch (target) {
       case 'DELIVERY':
-        return this.positions.delivery;
+        return this.getPositions().delivery;
       case 'GROUND':
-        return this.positions.ground;
+        return this.getPositions().ground;
       case 'TOWER':
-        return this.positions.tower;
+        return this.getPositions().tower;
       case 'DEPARTURE':
-        return this.positions.departure;
+        return this.getPositions().departure;
       case 'APPROACH':
-        return this.positions.approach;
+        return this.getPositions().approach;
     }
   }
 
@@ -285,7 +286,7 @@ export class RequestGenerator {
     return buildMessage(this.ids.take(), {
       type: 'PILOT_REPORT',
       from: aircraft.callsign,
-      to: this.positions.ground,
+      to: this.getPositions().ground,
       text: this.phrases.vacatedRunway(aircraft.callsign, runway),
       atSeconds: nowSeconds,
       priority: 'NORMAL',
@@ -304,7 +305,7 @@ export class RequestGenerator {
     return buildMessage(this.ids.take(), {
       type: 'PILOT_REPORT',
       from: aircraft.callsign,
-      to: this.positions.tower,
+      to: this.getPositions().tower,
       text: this.phrases.reachingFinal(aircraft.callsign, runway),
       atSeconds: nowSeconds,
       priority: 'NORMAL',
