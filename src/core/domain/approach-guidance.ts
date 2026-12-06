@@ -29,7 +29,7 @@ const MAX_INTERCEPT_CORRECTION_DEG = 30;
 const INTERCEPT_CALC_MIN_DISTANCE_M = 1500;
 
 /** Cross-track tolerance for "established on final" in metres. */
-export const ESTABLISHED_ON_FINAL_CROSS_TRACK_M = 75;
+export const ESTABLISHED_ON_FINAL_CROSS_TRACK_M = 40;
 
 /** Heading alignment tolerance for "established on final" in degrees. */
 export const ESTABLISHED_ON_FINAL_HEADING_TOL_DEG = 10;
@@ -82,7 +82,14 @@ export function computeApproachGuidance(
     distToThreshold < 10_000;
 
   if (isEstablished) {
-    return computeFinalTracking(state, runway, finalTrack, alongAxis, airportElevationFT);
+    return computeFinalTracking(
+      state,
+      runway,
+      finalTrack,
+      alongAxis,
+      crossTrack,
+      airportElevationFT,
+    );
   }
 
   // --- Intercept phase: turn toward the extended centreline ---
@@ -187,6 +194,7 @@ function computeFinalTracking(
   runway: RunwayData,
   finalTrack: number,
   alongAxis: number,
+  crossTrack: number,
   airportElevationFT: number,
 ): ApproachGuidanceResult {
   const distToThreshold = Math.max(0, -alongAxis);
@@ -199,15 +207,23 @@ function computeFinalTracking(
   const thresholdElevation = aglToMsl(altitudeAGL(0), airportElevationFT as AirportElevationFT);
   const glideAlt = glidePathAltitude(distToThreshold, thresholdElevation, runway.glidePathAngle);
 
-  // Very gentle lateral correction (only if slightly off).
-  const crossTrackApprox = 0; // Already established, cross-track is small by definition.
-  void crossTrackApprox;
+  // Gentle lateral correction to keep the aircraft centred on the runway.
+  // Even when established, small cross-track errors accumulate. A proportional term
+  // keeps the aircraft within the paved surface width (half-width ~23m).
+  const lateralCorrection = Math.max(
+    -5,
+    Math.min(5, (-crossTrack / Math.max(500, Math.abs(alongAxis))) * (180 / Math.PI)),
+  );
+  const correctedHeading = normalizeHeading(finalTrack + lateralCorrection);
+
+  // Only count as stabilised on final if ALSO on the glide path.
+  const onGlidePath = Math.abs(state.altitude - glideAlt) < GLIDE_PATH_CAPTURE_TOLERANCE_FT;
 
   return {
-    targetHeading: finalTrack,
+    targetHeading: correctedHeading,
     targetSpeed,
     targetAltitude: glideAlt,
-    stabilisedOnFinal: true,
+    stabilisedOnFinal: onGlidePath,
     phase: 'FINAL',
   };
 }
