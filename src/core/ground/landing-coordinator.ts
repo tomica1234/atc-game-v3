@@ -135,7 +135,11 @@ export class LandingCoordinator {
   private nearestExitAfterRollout(
     aircraft: AircraftState,
   ): { nodeId: string; distanceM: number } | null {
-    const runway = this.airport.runways[0];
+    // Use the runway actually assigned to this aircraft, not always the first one. On a
+    // multi-runway airport the two differ, and an arrival cleared to RWY32R that lands on
+    // 32R would otherwise be routed to 32L's exit taxiways.
+    const runway =
+      this.airport.runways.find((r) => r.id === aircraft.assignedRunway) ?? this.airport.runways[0];
     if (!runway) return null;
 
     let best: { nodeId: string; distanceM: number } | null = null;
@@ -169,7 +173,8 @@ export class LandingCoordinator {
    * The comparison uses the runway's physical heading rather than assuming an axis.
    */
   private hasPassedExit(aircraft: AircraftState, exitCoordinate: number): boolean {
-    const runway = this.airport.runways[0];
+    const runway =
+      this.airport.runways.find((r) => r.id === aircraft.assignedRunway) ?? this.airport.runways[0];
     if (!runway) return false;
 
     // Project both positions onto the runway axis. Positive means along the landing direction.

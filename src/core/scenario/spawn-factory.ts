@@ -74,7 +74,10 @@ export function makeScenarioAircraft(
     controlSection: initialControlSection(entry.operation),
 
     clearance: null,
-    assignedRunway: airport.runways[0]?.id ?? null,
+    // Assign a runway appropriate for this aircraft's operation. Departures get the first
+    // active runway; arrivals get the last active runway (or first if only one). This gives
+    // parallel operations a sensible default without hardcoding specific runway ids.
+    assignedRunway: resolveInitialRunway(airport, entry.operation),
     taxiRouteNodeIds: null,
 
     pushbackElapsedSeconds: 0,
@@ -115,6 +118,26 @@ export function makeScenarioAircraft(
 }
 
 /** True when an entry describes a departing aircraft. */
+/**
+ * Resolve the initial runway assignment for a newly spawned aircraft.
+ *
+ * Departures use the first active runway; arrivals use the last active runway so that
+ * parallel operations have naturally separated strips. Falls back to the airport's first
+ * runway when no active runways are configured.
+ */
+function resolveInitialRunway(
+  airport: { readonly runways: readonly { readonly id: string }[] },
+  operation: 'DEPARTURE' | 'ARRIVAL',
+): string | null {
+  if (airport.runways.length === 0) return null;
+  if (airport.runways.length === 1) return airport.runways[0]!.id;
+
+  // Multiple runways: departures use the first, arrivals use the last.
+  return operation === 'DEPARTURE'
+    ? airport.runways[0]!.id
+    : airport.runways[airport.runways.length - 1]!.id;
+}
+
 export function isDepartureEntry(entry: AircraftScheduleEntry): boolean {
   return entry.operation === 'DEPARTURE';
 }
