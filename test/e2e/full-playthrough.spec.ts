@@ -41,11 +41,15 @@ test.describe('full tutorial playthrough (UI-only)', () => {
     // Step 4: Select JAL123 by its specific data attribute, matching the proven pattern
     // from game-flow.spec.ts. Using .first() was unreliable because strips may not exist
     // yet or may be filtered by sector.
-    await expect(page.locator('.strip[data-aircraft-id="JAL123"]')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('.strip[data-aircraft-id="JAL123"]')).toBeVisible({
+      timeout: 60_000,
+    });
     await page.locator('.strip[data-aircraft-id="JAL123"]').click();
 
     // Step 5: Wait for PUSHBACK_APPROVED button and click it.
-    await expect(page.locator('[data-command="PUSHBACK_APPROVED"]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-command="PUSHBACK_APPROVED"]')).toBeVisible({
+      timeout: 30_000,
+    });
     await page.locator('[data-command="PUSHBACK_APPROVED"]').click();
 
     // Step 6: Wait for TAXI_CLEARANCE button (aircraft reaches TAXI_OUT after pushback)
@@ -64,9 +68,10 @@ test.describe('full tutorial playthrough (UI-only)', () => {
     await page.locator('[data-command="CLEAR_TAKEOFF"]').click();
 
     // Step 8: Wait for readback confirmation in the status line or radio log
-    await expect(
-      page.locator('.status-line, .radio-log').first(),
-    ).toContainText(/takeoff|cleared/i, { timeout: 30_000 });
+    await expect(page.locator('.status-line, .radio-log').first()).toContainText(
+      /takeoff|cleared/i,
+      { timeout: 30_000 },
+    );
 
     // Step 9: Verify the aircraft phase changed (strip should update or disappear)
     // The strip may show a different state or the aircraft moves off the list.

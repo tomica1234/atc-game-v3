@@ -115,7 +115,6 @@ describe('CROSS_RUNWAY command', () => {
 
     // The runway controller should not report UNAUTHORIZED_RUNWAY_ENTRY for this aircraft
     const snapshot = engine.snapshot();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const controller = (engine as any).runwayController as
       | { detectConflicts(ac: readonly unknown[]): readonly { type: string; aircraft1?: string }[] }
       | undefined;
