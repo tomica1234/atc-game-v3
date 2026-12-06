@@ -10,6 +10,7 @@ import morningRushRaw from './definitions/morning-rush-01.json';
 import itamiIntroRaw from './definitions/itami-intro-01.json';
 import itamiDepartureRushRaw from './definitions/itami-departure-rush-01.json';
 import itamiArrivalRushRaw from './definitions/itami-arrival-rush-01.json';
+import itamiIntegratedRaw from './definitions/itami-integrated-01.json';
 import { parseScenario, type ScenarioDefinition } from './scenario-schema';
 
 /** One entry per selectable stage. */
@@ -59,6 +60,14 @@ export const STAGE_CATALOGUE: readonly StageEntry[] = [
       '大阪国際空港（伊丹）。30分間に7機の到着と4機の離陸。着陸間隔と滑走路の共有が勝負。',
     difficulty: 'HARD',
     scenario: parseScenario(itamiArrivalRushRaw),
+  },
+  {
+    id: 'itami-integrated-01',
+    nameJa: '伊丹空港：通し運用シフト',
+    description:
+      '大阪国際空港（伊丹）。到着・離陸・地上の渋滞が同時に起きる通し運用。全セクターが混雑する最終試験。',
+    difficulty: 'EXPERT',
+    scenario: parseScenario(itamiIntegratedRaw),
   },
 ];
 

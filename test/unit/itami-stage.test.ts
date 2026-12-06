@@ -42,6 +42,22 @@ describe('Itami introduction stage', () => {
     expect(departures.length).toBeGreaterThanOrEqual(3);
   });
 
+  it('the integrated stage is present with the right shape', () => {
+    const stage = findStage('itami-integrated-01');
+    expect(stage).toBeDefined();
+    expect(stage!.scenario.airportId).toBe('RJOO');
+
+    const arrivals = stage!.scenario.aircraftSchedule.filter(
+      (entry) => entry.operation === 'ARRIVAL',
+    );
+    const departures = stage!.scenario.aircraftSchedule.filter(
+      (entry) => entry.operation === 'DEPARTURE',
+    );
+
+    expect(arrivals.length).toBeGreaterThanOrEqual(4);
+    expect(departures.length).toBeGreaterThanOrEqual(4);
+  });
+
   it('every catalogue stage parses and names a registered airport', () => {
     for (const stage of STAGE_CATALOGUE) {
       expect(stage.scenario.id).toBe(stage.id);
