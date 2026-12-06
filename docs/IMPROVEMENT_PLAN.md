@@ -1,0 +1,69 @@
+# Improvement Plan — Post Phase 13
+
+Date: 2026-12-06. Basis: full repository review, headless probes, and a manual browser playthrough
+with screenshots (`/tmp/pwreview/shot-*.png`). Every item below was observed, not assumed.
+
+## What the review found
+
+### Confirmed working
+
+- Full departure cycle: pushback → taxi → hold short → takeoff → climb → exit airspace.
+- Full arrival cycle: descent → approach → final → touchdown → roll → taxi in → gate.
+- Radio phraseology, readbacks, pending-request flags, strip updates, selection sync.
+- 1065 unit/integration tests green; type-check, lint, format clean.
+- Deployed build live at https://tomica1234.github.io/atc-game-v3/.
+
+### Bugs found and fixed this session (commit ec11718)
+
+1. **Score collapse.** The runway controller re-reported an unauthorised entry every tick; the score
+   tracker had no dedupe for `RUNWAY_CONFLICT`. One taxi crossing = 5831 × −200 events → safety 0.
+   Fixed with per-aircraft-per-runway dedupe.
+2. **Unauthorised-crossing false positive.** Every path from the parallel taxiway to the holding
+   point crosses the paved surface, but only TAKEOFF/LANDING/HOLD_SHORT clearances were accepted.
+   A routine gate→holding-point taxi always scored an incursion. Fixed: a taxi clearance bound for
+   this runway's holding point authorises the crossing.
+
+Result: clean tutorial run scores **A/94** (was F/44). 4 regression tests added.
+
+### Bugs found, not yet fixed (priority order)
+
+| # | Finding | Evidence | Priority |
+|---|---------|----------|----------|
+| 1 | **Pacing**: first aircraft appears at T+05:00; nothing to do for the first 5 minutes of a tutorial. Arrival lead is 20 min sim time before it enters, then ~7 min more to descend. | Browser probe: strips empty until T+05:12 | **P0** — first impression |
+| 2 | **No voice**: `speech-output.ts` exists (193 lines) but the game constructs `SimulationEngine({ seed })` with no speech output; everything is text-only. | grep: no `speech` in game-controller | **P0** — spec §7 |
+| 3 | **Command set too small**: engine supports HOLD_SHORT, CHANGE_HEADING, CHANGE_SPEED, CANCEL etc.; UI exposes 6 buttons. No speed/heading control, no route choice. | `availableCommands()` vs ATC_COMMAND_SPEC | **P1** — spec §4 |
+| 4 | **Graphics are placeholder-grade**: runway is a grey bar with dashes; no numbers, no stop bars, no apron/terminal/tower/hangars, aircraft are triangles/dots regardless of type. | shot-01…shot-13 | **P1** — spec §2 |
+| 5 | **Camera presets confused**: 空港表示 = zoom 5.0 keeping centre (often shows empty grass); レーダー表示 = resetView (airport fit). No true wide-area radar view; ZOOM_EN_ROUTE (0.2) unused. Departures fly off-screen with no way to follow. | shot-13 vs shot-10 | **P1** — spec §2/§3 |
+| 6 | **No stage selection / title screen**: game boots straight into tutorial-01. One scenario exists. | main.ts → startGame directly | **P1** — spec §8 |
+| 7 | **Top bar missing fields**: no stage name, progress, weather, active runway, safety indicator. Score shown as "F 46"-style text only. | shot-03 | **P2** — spec §3 |
+| 8 | **Strip list lacks**: scheduled time, delay, assigned controller/section columns. | shot-03 | **P2** — spec §3 |
+| 9 | **No route candidates on map**: taxi route is computed and issued instantly; player never chooses. No congestion/conflict modelling on taxiways. | issueTaxi() | **P2** — spec §5 |
+| 10 | **Time scales** are [1,2,5,10]; spec asks for [1,2,3,5,10] with default 2–3×. | ALLOWED_TIME_SCALES | **P2** — spec §6 |
+| 11 | **No E2E tests**: Playwright used ad-hoc in /tmp only; nothing runs in CI or `pnpm test`. | test/e2e excluded in vitest config | **P2** — spec §12 |
+| 12 | **Itami airport absent**; airport data layer exists but only SAKURA (fictional). | src/core/airport | **P3** — spec §9 |
+| 13 | **No sector separation** (DEL/GND/TWR/DEP/APP); controlSection field exists, always 'GROUND' for player. | aircraft-types.ts | **P3** — spec §10 |
+
+### Design-doc vs reality gaps
+
+- `docs/RADIO_SPEC.md` describes voice output as implemented; it is wired but silent (no SpeechOutput
+  passed at construction).
+- `docs/SCORING_SPEC.md` grade examples assumed the old broken scoring; re-validate after pacing fix.
+- `docs/GAME_DESIGN.md` §pacing promises "first instruction within 60 seconds"; actual is ~5 minutes.
+
+## Execution order (autonomous cycle)
+
+1. **P0 pacing** — tutorial scenario: aircraft present at T+00:30; default time scale 2×; verify
+   first command possible within 60 s of page load. *(~1 h)*
+2. **P0 voice** — wire Web Speech API speech output into the game controller with mute/volume,
+   Japanese subtitles already present in radio log; queue-capped so x10 doesn't backlog. *(~2 h)*
+3. **P1 commands** — expose speed/heading/hold-short/cancel via UI with Japanese rejection reasons;
+   derive runway/gate/altitude from airport data, no hardcoding. *(~2 h)*
+4. **P1 graphics** — runway numbers, stop bars, apron, terminal, tower, hangars, terrain; aircraft
+   silhouettes by type + airline colours; LOD by zoom; selection highlight; route overlay. *(~4 h)*
+5. **P1 camera** — three presets (tower/airport/radar) fit-to-viewport; follow-selected toggle. *(~1 h)*
+6. **P1 stages** — title screen + stage select; add 3 scenarios (ground intro, TWR intro, morning
+   rush). *(~3 h)*
+7. **P2** — top bar/strip fields, route candidates, time scales [1,2,3,5,10], Playwright E2E in CI.
+8. **P3** — Itami airport data, sector separation with AI controllers.
+
+Each step: implement → unit/integration test → browser verify with screenshot → commit.
