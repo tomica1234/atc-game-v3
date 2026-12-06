@@ -58,6 +58,7 @@ import {
 } from '../airport/runway-controller';
 import { SafetyChecker, type SafetyFinding } from '../safety/safety-checker';
 import { AutoController } from './auto-controller';
+import { GroundYieldManager } from '../ground/ground-yield';
 import { degrees, normalizeHeading } from '../units/angle';
 import { altitudeMSL } from '../units/altitude';
 import { knots } from '../units/speed';
@@ -247,6 +248,7 @@ export class SimulationEngine {
   private readonly runwayController: RunwayController;
   private readonly safetyChecker: SafetyChecker;
   private autoController: AutoController | null = null;
+  private readonly groundYield = new GroundYieldManager();
 
   /** Surface movement network, built once from the airport layout. */
   private taxiwayGraph: TaxiwayGraph;
@@ -715,6 +717,7 @@ export class SimulationEngine {
     this.pendingEvents.length = 0;
     this.runwayController.reset();
     this.safetyChecker.reset();
+    this.groundYield.reset();
     this.scoreTracker.reset();
     this.radioSystem.reset();
   }
@@ -889,6 +892,16 @@ export class SimulationEngine {
     // 5. Safety checks run after physics so they see real positions. The checker
     // itself lands in Phase 3; the hook is here so the order is already correct.
     this.runSafetyChecks();
+
+    // 5b. Ground yield holds one aircraft of each taxiway conflict until it clears,
+    // the way a real ground controller separates traffic. Runs after the safety check
+    // so it acts on fresh findings.
+    this.groundYield.tick(
+      this.safetyChecker.findings.filter((f) => f.type === 'GROUND_CONFLICT'),
+      this.manager.getAll(),
+      { issueCommand: (command) => this.issueCommand(command) },
+      this.clock.getTime(),
+    );
 
     // 6. Scenario progression: spawn scheduled aircraft and detect completion. Runs
     // after physics so the active count reflects aircraft that have already left.
@@ -1370,6 +1383,7 @@ export class SimulationEngine {
     // still looks occupied and separation findings carried over from the previous run.
     this.runwayController.reset();
     this.safetyChecker.reset();
+    this.groundYield.reset();
     this.scoreTracker.reset();
     this.radioSystem.reset();
   }
