@@ -16,6 +16,72 @@ import { el } from './layout';
  * Exported so a test can assert every phase has a label: a missing entry falls back to the raw
  * identifier on screen, which is a bug that only shows up when a scenario reaches that phase.
  */
+/** Japanese labels for control sections. */
+const SECTION_LABELS: Record<string, string> = {
+  DELIVERY: 'DEL',
+  GROUND: 'GND',
+  TOWER: 'TWR',
+  DEPARTURE: 'DEP',
+  APPROACH: 'APP',
+  UNASSIGNED: '未割当',
+};
+
+/** Format a seconds-since-midnight value as HH:MM. */
+function formatClock(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/** Delay text: "+MM" or "-MM" minutes relative to the scheduled time. */
+function formatDelay(state: AircraftState, scheduledSeconds: number): string {
+  const delayMinutes = estimateDelayMinutes(state, scheduledSeconds);
+  if (delayMinutes === null) return '';
+
+  const sign = delayMinutes >= 0 ? '+' : '-';
+  const abs = Math.abs(delayMinutes);
+  return `${sign}${String(Math.floor(abs)).padStart(2, '0')}`;
+}
+
+/**
+ * Estimate delay in minutes from the scheduled time.
+ *
+ * The aircraft state carries the schedule but not the current clock, so this uses the phase as a
+ * coarse proxy: an aircraft past the point where it should have moved is late by the phase's
+ * typical offset. Returns null when there is not enough information to say.
+ */
+function estimateDelayMinutes(state: AircraftState, _scheduledSeconds: number): number | null {
+  if (state.operation === 'DEPARTURE') {
+    if (state.phase === 'AT_GATE' || state.phase === 'PUSHBACK') return 0;
+    return PHASE_DELAY_ESTIMATE[state.phase] ?? 0;
+  }
+
+  return PHASE_DELAY_ESTIMATE_ARRIVAL[state.phase] ?? null;
+}
+
+/** Coarse delay estimates by phase for departures, in minutes. */
+const PHASE_DELAY_ESTIMATE: Record<string, number> = {
+  TAXI_OUT: 1,
+  WAITING_BEFORE_RUNWAY: 2,
+  TAKEOFF_ROLL: 2,
+  INITIAL_CLIMB: 3,
+  EN_ROUTE_DEPARTURE: 3,
+  EXITED_AIRSPACE: 3,
+};
+
+/** Coarse delay estimates by phase for arrivals, in minutes. */
+const PHASE_DELAY_ESTIMATE_ARRIVAL: Record<string, number> = {
+  EN_ROUTE_ARRIVAL: 0,
+  DESCENT: 1,
+  APPROACH: 2,
+  FINAL_APPROACH: 2,
+  TOUCHDOWN: 3,
+  LANDING_ROLL: 3,
+  TAXI_IN: 4,
+  AT_GATE_COMPLETED: 4,
+};
+
 export const PHASE_LABELS: Record<string, string> = {
   AT_GATE: '搭乗口',
   PUSHBACK: 'プッシュバック',
@@ -138,10 +204,17 @@ export function updateStrips(
     const line2 = el('div', 'strip-line2');
     line2.textContent = `${Math.round(state.altitude)}ft  ${Math.round(state.speed)}kt`;
 
+    // Scheduled time and delay indicator.
+    const scheduledSeconds =
+      state.operation === 'DEPARTURE' ? state.scheduledDeparture : state.scheduledArrival;
     const line3 = el('div', 'strip-line3');
-    line3.textContent = PHASE_LABELS[state.phase] ?? state.phase;
+    line3.textContent = `${formatClock(scheduledSeconds)}  ${formatDelay(state, scheduledSeconds)}`;
 
-    body.append(line1, line2, line3);
+    // Controller section: which unit owns the aircraft right now.
+    const line4 = el('div', 'strip-line4');
+    line4.textContent = SECTION_LABELS[state.controlSection] ?? state.controlSection;
+
+    body.append(line1, line2, line3, line4);
     strip.append(body);
 
     container.append(strip);

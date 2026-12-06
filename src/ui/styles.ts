@@ -315,6 +315,11 @@ body {
   color: var(--text-dim);
 }
 
+.strip-line4 {
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
 .strip-line3 {
   font-size: 11px;
   color: var(--text-faint);
