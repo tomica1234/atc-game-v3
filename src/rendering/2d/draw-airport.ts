@@ -11,6 +11,9 @@ import type { CoordinateTransformer } from '../../core/math/coordinate-transform
 import type { WorldPosition } from '../../core/math/vector2d';
 import {
   COLOR_AIRSPACE_BOUNDARY,
+  COLOR_APRON,
+  COLOR_BUILDING,
+  COLOR_BUILDING_EDGE,
   COLOR_GATE,
   COLOR_GATE_LABEL,
   COLOR_RUNWAY,
@@ -19,8 +22,10 @@ import {
   COLOR_TAXIWAY,
   COLOR_TAXIWAY_CENTERLINE,
   COLOR_TERRAIN,
+  COLOR_TOWER,
   FONT_SMALL,
 } from '../palette';
+import type { StaticFurniture } from '../../core/airport/airport-data';
 
 /** Radius of controlled airspace around the field, metres. Matches the simulation's boundary. */
 const CONTROLLED_AIRSPACE_RADIUS_M = 55560;
@@ -33,6 +38,12 @@ export function drawAirport(
 ): void {
   drawTerrain(ctx, transformer);
   drawAirspaceBoundary(ctx, airport, transformer);
+
+  if (airport.staticFurniture !== undefined) {
+    for (const furniture of airport.staticFurniture) {
+      drawStaticFurniture(ctx, furniture, transformer);
+    }
+  }
 
   for (const taxiway of airport.taxiways) {
     drawTaxiway(ctx, taxiway.path, taxiway.widthMeters, transformer);
@@ -213,6 +224,76 @@ function drawHoldingPositions(
     ctx.stroke();
 
     ctx.fillText(hold.name, point.x, point.y - barLengthPx - 6);
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Draw one piece of static furniture: apron pavement, terminal, hangar or tower.
+ *
+ * Level of detail follows zoom: at radar scale only the apron and terminals are worth drawing;
+ * hangars and the tower appear once there is room for their labels. Everything is a filled
+ * rectangle because the layout is orthogonal — rotated buildings would need geometry this layer
+ * does not have, and none of the current airports use them.
+ */
+function drawStaticFurniture(
+  ctx: CanvasRenderingContext2D,
+  furniture: StaticFurniture,
+  transformer: CoordinateTransformer,
+): void {
+  const zoom = transformer.camera.zoomLevel;
+
+  // Cull anything smaller than a few pixels; at radar zoom the whole field is small anyway.
+  const widthPx = furniture.widthMeters * zoom;
+  const heightPx = furniture.heightMeters * zoom;
+  if (widthPx < 2 || heightPx < 2) return;
+
+  // The tower and hangars are detail-level features: skip them until the view is close enough
+  // for their labels to be readable rather than smudges. The tower draws from a lower threshold
+  // because it is a landmark players look for when orienting themselves.
+  if (furniture.kind === 'TOWER' && zoom < 0.25) return;
+  if (furniture.kind === 'HANGAR' && zoom < 0.5) return;
+
+  const center = transformer.worldToScreen(furniture.position);
+  const x = center.x - widthPx / 2;
+  const y = center.y - heightPx / 2;
+
+  ctx.save();
+
+  switch (furniture.kind) {
+    case 'APRON':
+      ctx.fillStyle = COLOR_APRON;
+      ctx.fillRect(x, y, widthPx, heightPx);
+      break;
+
+    case 'TERMINAL':
+    case 'HANGAR':
+      ctx.fillStyle = furniture.kind === 'HANGAR' ? COLOR_BUILDING : COLOR_BUILDING;
+      ctx.fillRect(x, y, widthPx, heightPx);
+      ctx.strokeStyle = COLOR_BUILDING_EDGE;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, widthPx, heightPx);
+      break;
+
+    case 'TOWER': {
+      // A small square with a darker core reads as a tower from above.
+      ctx.fillStyle = COLOR_TOWER;
+      ctx.fillRect(x, y, widthPx, heightPx);
+      ctx.fillStyle = COLOR_BUILDING_EDGE;
+      const core = Math.max(2, widthPx * 0.4);
+      ctx.fillRect(center.x - core / 2, center.y - core / 2, core, core);
+      break;
+    }
+  }
+
+  // Labels only when the rectangle is large enough to hold them legibly.
+  if (furniture.label !== undefined && widthPx > 30 && heightPx > 14) {
+    ctx.fillStyle = COLOR_GATE_LABEL;
+    ctx.font = FONT_SMALL;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(furniture.label, center.x, center.y);
   }
 
   ctx.restore();

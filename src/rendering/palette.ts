@@ -26,6 +26,16 @@ export const COLOR_TAXIWAY_CENTERLINE = '#4a5a6b';
 export const COLOR_GATE = '#2d3a48';
 export const COLOR_GATE_LABEL = '#7f8fa0';
 
+/** Apron pavement: lighter than taxiway so stands read as paved areas. */
+export const COLOR_APRON = '#2a3340';
+
+/** Terminal and hangar buildings. */
+export const COLOR_BUILDING = '#39424e';
+export const COLOR_BUILDING_EDGE = '#556070';
+
+/** Control tower: distinct so it is findable at a glance. */
+export const COLOR_TOWER = '#4a5568';
+
 /** Controlled airspace boundary. Dashed so it reads as a limit rather than a feature. */
 export const COLOR_AIRSPACE_BOUNDARY = '#2f4a5e';
 

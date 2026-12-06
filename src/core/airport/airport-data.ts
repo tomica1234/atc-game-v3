@@ -93,6 +93,21 @@ export interface FrequencyData {
   readonly frequency: number;
 }
 
+/** Kinds of static furniture the renderer knows how to draw. */
+export type StaticFurnitureKind = 'APRON' | 'TERMINAL' | 'HANGAR' | 'TOWER';
+
+/** A rectangle of static furniture in world coordinates. */
+export interface StaticFurniture {
+  readonly kind: StaticFurnitureKind;
+  /** Centre of the rectangle. */
+  readonly position: WorldPosition;
+  /** Extent along x and y, metres. */
+  readonly widthMeters: number;
+  readonly heightMeters: number;
+  /** Optional label drawn inside when large enough, e.g. a terminal name. */
+  readonly label?: string;
+}
+
 /** The complete airport definition. */
 export interface AirportData {
   readonly icaoCode: string;
@@ -114,6 +129,13 @@ export interface AirportData {
   readonly runways: readonly RunwayData[];
   readonly taxiways: readonly TaxiwayData[];
   readonly gates: readonly GateData[];
+
+  /**
+   * Static furniture drawn under the aircraft: apron pavement, terminal buildings, hangars and the
+   * control tower. Optional so an airport definition may omit them; the renderer then draws only
+   * what exists. Coordinates are world metres relative to the reference point.
+   */
+  readonly staticFurniture?: readonly StaticFurniture[];
 
   readonly frequencies: {
     readonly ground: FrequencyData;
@@ -297,6 +319,46 @@ export const SAKURA_AIRPORT: AirportData = {
       terminal: 'T2',
       connectingTaxiway: 'TWY_A',
       pushbackDirection: 'LEFT',
+    },
+  ],
+
+  // Static furniture: apron between the terminal and taxiway A, two terminals north of the gates,
+  // a hangar west of the field, and the control tower beside the terminal. Coordinates are metres
+  // from the reference point; y positive is north, matching the rest of the layout.
+  staticFurniture: [
+    {
+      kind: 'APRON',
+      position: { x: -100, y: 300 },
+      widthMeters: 2400,
+      heightMeters: 160,
+    },
+    {
+      kind: 'TERMINAL',
+      position: { x: -700, y: 520 },
+      widthMeters: 700,
+      heightMeters: 140,
+      label: 'T1',
+    },
+    {
+      kind: 'TERMINAL',
+      position: { x: 600, y: 520 },
+      widthMeters: 600,
+      heightMeters: 140,
+      label: 'T2',
+    },
+    {
+      kind: 'HANGAR',
+      position: { x: -1150, y: 330 },
+      widthMeters: 200,
+      heightMeters: 110,
+      label: 'HG',
+    },
+    {
+      kind: 'TOWER',
+      position: { x: -100, y: 620 },
+      widthMeters: 70,
+      heightMeters: 70,
+      label: 'TWR',
     },
   ],
 
