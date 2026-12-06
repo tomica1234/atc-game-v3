@@ -1,0 +1,160 @@
+{
+  "id": "itami-crosswind-01",
+  "name": "Itami Crosswind Challenge",
+  "nameJa": "伊丹空港：クロスウィンド訓練",
+  "description": "Strong crosswind on both runways. Five arrivals and five departures requiring precise runway assignment and spacing.",
+  "briefingText": [
+    "Crosswind conditions at Osaka International (Itami), RJOO.",
+    "Wind is 290/25kt — a significant crosswind component on runways 32.",
+    "Five arrivals and five departures on both runways.",
+    "Pay attention to wake turbulence spacing in crosswind conditions.",
+    "Choose the preferred runway for each aircraft based on wind."
+  ],
+  "airportId": "RJOO",
+  "activeRunways": ["RWY32L", "RWY32R"],
+  "startTime": 0,
+  "endTime": 7200,
+  "estimatedDurationMinutes": 60,
+  "difficulty": "hard",
+  "weather": {
+    "visibility": 8000,
+    "windDirection": 290,
+    "windSpeed": 25,
+    "temperature": 16,
+    "conditions": "CLOUDY"
+  },
+  "objectives": [
+    {
+      "id": "OBJ_DEPART",
+      "description": "Complete at least five departures",
+      "type": "PRIMARY"
+    },
+    {
+      "id": "OBJ_ARRIVE",
+      "description": "Complete at least five arrivals",
+      "type": "PRIMARY"
+    },
+    {
+      "id": "OBJ_SPACING",
+      "description": "Maintain proper wake turbulence spacing",
+      "type": "BONUS"
+    }
+  ],
+  "successCriteria": {
+    "minimumAircraftCompleted": 8,
+    "maximumSeparationViolations": 5
+  },
+  "tags": ["itami", "crosswind", "two-runway", "advanced"],
+  "aircraftSchedule": [
+    {
+      "aircraftId": "JAL101",
+      "callsign": "JAL101",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 60,
+      "initialGate": "GATE_N1",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "ANA202",
+      "callsign": "ANA202",
+      "airline": "NH",
+      "type": "E190",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 240,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_S1"
+    },
+    {
+      "aircraftId": "JAL303",
+      "callsign": "JAL303",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 480,
+      "initialGate": "GATE_N2",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "SKY404",
+      "callsign": "SKY404",
+      "airline": "NH",
+      "type": "A320",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 720,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_S2"
+    },
+    {
+      "aircraftId": "JAL505",
+      "callsign": "JAL505",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 960,
+      "initialGate": "GATE_N3",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "ANA606",
+      "callsign": "ANA606",
+      "airline": "NH",
+      "type": "E190",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 1200,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_S1"
+    },
+    {
+      "aircraftId": "JAL707",
+      "callsign": "JAL707",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 1440,
+      "initialGate": "GATE_N1",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "SKY808",
+      "callsign": "SKY808",
+      "airline": "NH",
+      "type": "A320",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 1680,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_S2"
+    },
+    {
+      "aircraftId": "JAL909",
+      "callsign": "JAL909",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 1920,
+      "initialGate": "GATE_N2",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "ANA010",
+      "callsign": "ANA010",
+      "airline": "NH",
+      "type": "E190",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 2160,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_S1"
+    }
+  ]
+}

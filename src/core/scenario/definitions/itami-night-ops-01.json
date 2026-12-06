@@ -1,0 +1,138 @@
+{
+  "id": "itami-night-ops-01",
+  "name": "Itami Night Operations",
+  "nameJa": "伊丹空港：夜間運用",
+  "description": "Night shift at Itami with reduced visibility and mixed traffic. Four arrivals and four departures on both runways.",
+  "briefingText": [
+    "Night operations at Osaka International (Itami), RJOO.",
+    "Visibility is reduced to 5000m due to haze.",
+    "Both runways 32L and 32R are active.",
+    "Manage four arrivals and four departures through the night shift.",
+    "Reduced visibility means greater spacing requirements."
+  ],
+  "airportId": "RJOO",
+  "activeRunways": ["RWY32L", "RWY32R"],
+  "startTime": 0,
+  "endTime": 5400,
+  "estimatedDurationMinutes": 45,
+  "difficulty": "medium",
+  "weather": {
+    "visibility": 5000,
+    "windDirection": 310,
+    "windSpeed": 12,
+    "temperature": 14,
+    "conditions": "CLEAR"
+  },
+  "objectives": [
+    {
+      "id": "OBJ_DEPART",
+      "description": "Complete at least four departures",
+      "type": "PRIMARY"
+    },
+    {
+      "id": "OBJ_ARRIVE",
+      "description": "Complete at least four arrivals",
+      "type": "PRIMARY"
+    },
+    {
+      "id": "OBJ_CLEAN",
+      "description": "Finish with no separation violations",
+      "type": "BONUS"
+    }
+  ],
+  "successCriteria": {
+    "minimumAircraftCompleted": 6,
+    "maximumSeparationViolations": 4
+  },
+  "tags": ["itami", "night", "two-runway", "reduced-visibility"],
+  "aircraftSchedule": [
+    {
+      "aircraftId": "JAL101",
+      "callsign": "JAL101",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 120,
+      "initialGate": "GATE_N1",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "ANA202",
+      "callsign": "ANA202",
+      "airline": "NH",
+      "type": "E190",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 300,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_S1"
+    },
+    {
+      "aircraftId": "JAL303",
+      "callsign": "JAL303",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 600,
+      "initialGate": "GATE_N2",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "SKY404",
+      "callsign": "SKY404",
+      "airline": "NH",
+      "type": "A320",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 900,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_S2"
+    },
+    {
+      "aircraftId": "JAL505",
+      "callsign": "JAL505",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 1200,
+      "initialGate": "GATE_N3",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "ANA606",
+      "callsign": "ANA606",
+      "airline": "NH",
+      "type": "E190",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 1500,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_S1"
+    },
+    {
+      "aircraftId": "JAL707",
+      "callsign": "JAL707",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 1800,
+      "initialGate": "GATE_N1",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "SKY808",
+      "callsign": "SKY808",
+      "airline": "NH",
+      "type": "A320",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 2100,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_S2"
+    }
+  ]
+}

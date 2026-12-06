@@ -11,6 +11,8 @@ import itamiIntroRaw from './definitions/itami-intro-01.json';
 import itamiDepartureRushRaw from './definitions/itami-departure-rush-01.json';
 import itamiArrivalRushRaw from './definitions/itami-arrival-rush-01.json';
 import itamiIntegratedRaw from './definitions/itami-integrated-01.json';
+import itamiNightOpsRaw from './definitions/itami-night-ops-01.json';
+import itamiCrosswindRaw from './definitions/itami-crosswind-01.json';
 import { parseScenario, type ScenarioDefinition } from './scenario-schema';
 
 /** One entry per selectable stage. */
@@ -68,6 +70,22 @@ export const STAGE_CATALOGUE: readonly StageEntry[] = [
       '大阪国際空港（伊丹）。到着・離陸・地上の渋滞が同時に起きる通し運用。全セクターが混雑する最終試験。',
     difficulty: 'EXPERT',
     scenario: parseScenario(itamiIntegratedRaw),
+  },
+  {
+    id: 'itami-night-ops-01',
+    nameJa: '伊丹空港：夜間運用',
+    description:
+      '大阪国際空港（伊丹）。視程5kmのもやの中、到着4機・出発4機を夜間シフトでさばく。間隔確保が重要。',
+    difficulty: 'MEDIUM',
+    scenario: parseScenario(itamiNightOpsRaw),
+  },
+  {
+    id: 'itami-crosswind-01',
+    nameJa: '伊丹空港：クロスウィンド訓練',
+    description:
+      '大阪国際空港（伊丹）。横風25ktの条件下で到着5機・出発5機。ウェイクタービュレンス間隔と滑走路選択が勝負。',
+    difficulty: 'HARD',
+    scenario: parseScenario(itamiCrosswindRaw),
   },
 ];
 
