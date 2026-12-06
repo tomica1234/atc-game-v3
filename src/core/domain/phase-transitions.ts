@@ -40,6 +40,7 @@ export interface AircraftLike {
   readonly phase: FlightPhase;
   readonly clearance: Clearance | null;
   readonly assignedRunway: RunwayId | null;
+  readonly altitude: AltitudeFeetMSL;
   readonly targetAltitude: AltitudeFeetMSL | null;
   readonly pushbackElapsedSeconds: number;
   readonly distanceTravelledOnRunway: number;
@@ -172,6 +173,16 @@ export const PHASE_TRANSITIONS: readonly PhaseTransition[] = [
     to: 'GO_AROUND',
     reason: 'go-around clearance issued on approach',
     condition: (ac) => ac.clearance?.type === 'GO_AROUND',
+  },
+  {
+    from: 'GO_AROUND',
+    to: 'DESCENT',
+    reason: 'go-around climb-out complete, re-cleared for approach',
+    // After a go-around the aircraft climbs (physics uses climb rate for GO_AROUND phase).
+    // Once it has reached a safe altitude above the airport elevation and is established,
+    // it can be re-cleared for another approach. We use 3000 ft MSL as the minimum safe
+    // altitude for re-approach, which matches the initial descent clearance altitude.
+    condition: (ac) => ac.altitude >= 3000,
   },
   {
     from: 'DESCENT',

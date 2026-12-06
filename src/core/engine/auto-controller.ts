@@ -55,6 +55,8 @@ export class AutoController {
   private readonly tookOff = new Set<string>();
   /** Aircraft ids we have already started the descent of. */
   private readonly descended = new Set<string>();
+  /** Aircraft ids we have already issued approach clearance to. */
+  private readonly approached = new Set<string>();
   /** Aircraft ids we have already cleared to land. */
   private readonly landed = new Set<string>();
   /** Aircraft ids we have already assigned a reduced speed to. */
@@ -86,6 +88,16 @@ export class AutoController {
     if (!this.active || this.isPlayerAircraft(aircraft)) return 0;
 
     let issued = 0;
+
+    // Go-around: reset approach/landing tracking so the aircraft can be re-cleared.
+    // Without this, the 'approached' and 'landed' Sets would prevent re-issuing after
+    // a go-around because the aircraft id is still in those Sets from before.
+    if (aircraft.phase === 'GO_AROUND') {
+      this.approached.delete(aircraft.id);
+      this.landed.delete(aircraft.id);
+      this.slowed.delete(aircraft.id);
+      return 0; // No commands issued during go-around climb.
+    }
 
     // Departures: push back, then taxi, then takeoff. Each step waits for the phase
     // the previous one produces, so ordering is enforced by the phase machine rather
@@ -149,6 +161,20 @@ export class AutoController {
       issued += result.accepted ? 1 : 0;
     }
 
+    // Approach clearance: required for DESCENT -> APPROACH transition per spec §3.
+    // Issued once the aircraft is in DESCENT and has been descending long enough to be
+    // established on the approach path. Without this the aircraft stays in DESCENT forever.
+    if (aircraft.phase === 'DESCENT' && !this.approached.has(aircraft.id)) {
+      const result = sink.issueCommand({
+        type: 'CLEAR_APPROACH',
+        aircraftId: aircraft.id,
+      });
+      if (result.accepted) this.approached.add(aircraft.id);
+      issued += result.accepted ? 1 : 0;
+    }
+
+    // Landing clearance: separate from approach clearance per spec §3.
+    // Issued when the aircraft is on final approach and stabilised.
     if (aircraft.phase === 'FINAL_APPROACH' && !this.landed.has(aircraft.id)) {
       const result = sink.issueCommand({
         type: 'CLEAR_TO_LAND',
@@ -195,6 +221,7 @@ export class AutoController {
     this.taxied.delete(aircraftId);
     this.tookOff.delete(aircraftId);
     this.descended.delete(aircraftId);
+    this.approached.delete(aircraftId);
     this.landed.delete(aircraftId);
     this.slowed.delete(aircraftId);
   }

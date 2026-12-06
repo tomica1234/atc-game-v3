@@ -28,6 +28,7 @@ function makeAircraft(overrides: Partial<AircraftLike> = {}): AircraftLike {
     phase: 'AT_GATE',
     clearance: null,
     assignedRunway: null,
+    altitude: altitudeMSL(0),
     targetAltitude: null,
     pushbackElapsedSeconds: 0,
     distanceTravelledOnRunway: 0,
