@@ -12,7 +12,11 @@ import type { SpeechSynthesisLike, UtteranceFactory } from '../core/radio/speech
 import { BrowserRadioSpeech } from '../rendering/audio/browser-speech';
 import { getActiveRunway } from '../core/airport/airport-data';
 import { getAirport } from '../core/airport/airport-registry';
-import { holdingPointNodeId, resolveTaxiOrigin } from '../core/airport/taxiway-graph';
+import {
+  holdingPointNodeId,
+  resolveTaxiOrigin,
+  type TaxiRoute,
+} from '../core/airport/taxiway-graph';
 import { altitudeMSL } from '../core/units/altitude';
 import type { WorldPosition } from '../core/math/vector2d';
 import { knots } from '../core/units/speed';
@@ -286,7 +290,21 @@ export class GameController {
       if (future.length > 0) futurePositions.set(state.id, future);
     }
 
-    this.renderer.render({ aircraft, highlights, taxiRoutes, futurePositions });
+    // Candidate routes for the pending taxi choice, drawn so the player can compare
+    // paths on the map instead of reading node counts.
+    const candidateRoutes = new Map<string, readonly WorldPosition[]>();
+    if (this.taxiChoiceAircraftId !== null && this.pendingCandidates !== null) {
+      this.pendingCandidates.forEach((route, index) => {
+        const positions: WorldPosition[] = [];
+        for (const nodeId of route.nodeIds) {
+          const node = graph.getNode(nodeId);
+          if (node !== null) positions.push(node.position);
+        }
+        if (positions.length >= 2) candidateRoutes.set(`CANDIDATE:${index}`, positions);
+      });
+    }
+
+    this.renderer.render({ aircraft, highlights, taxiRoutes, candidateRoutes, futurePositions });
   }
 
   /**
@@ -670,6 +688,10 @@ export class GameController {
 
     const route = candidates[this.taxiChoiceIndex] ?? candidates[0]!;
 
+    // The choice is resolved: drop the pending state so the candidate overlay clears.
+    this.taxiChoiceAircraftId = null;
+    this.pendingCandidates = null;
+
     return this.unwrap(
       this.engine.issueCommand({
         type: 'TAXI_CLEARANCE',
@@ -684,13 +706,15 @@ export class GameController {
   private taxiChoiceAircraftId: string | null = null;
   private taxiChoiceIndex = 0;
 
+  /** The candidates currently on offer, kept for map overlay while the choice is pending. */
+  private pendingCandidates: readonly TaxiRoute[] | null = null;
+
   /** Render route-choice buttons under the command panel for the pending taxi. */
-  private renderTaxiChoices(
-    aircraftId: string,
-    candidates: readonly { nodeIds: readonly string[] }[],
-  ): void {
+  private renderTaxiChoices(aircraftId: string, candidates: readonly TaxiRoute[]): void {
     const host = this.ui.commandPanel;
     host.querySelectorAll('[data-taxi-route]').forEach((node) => node.remove());
+
+    this.pendingCandidates = candidates.length >= 2 ? candidates : null;
 
     if (candidates.length < 2) return;
 
@@ -707,7 +731,12 @@ export class GameController {
       button.className = 'btn btn-command';
       button.type = 'button';
       button.dataset.taxiRoute = String(index);
-      button.textContent = `経路 ${index + 1}（${route.nodeIds.length} ノード）`;
+
+      // Show what the player is actually choosing between: length and rough taxi time
+      // at a standard 20 kt, so the decision is informed rather than a node count.
+      const metres = Math.round(route.totalDistanceMeters);
+      const minutes = Math.max(1, Math.round(route.estimatedTimeSeconds(20) / 60));
+      button.textContent = `経路 ${index + 1}（${metres} m / 約${minutes}分）`;
 
       if (index === this.taxiChoiceIndex) button.classList.add('btn-selected');
 

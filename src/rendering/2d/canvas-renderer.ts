@@ -37,6 +37,15 @@ export interface RenderFrame {
   readonly taxiRoutes?: ReadonlyMap<string, readonly WorldPosition[]>;
 
   /**
+   * Candidate taxi routes being offered for selection, as polylines with a label index.
+   *
+   * While the player is choosing between routes, each candidate is drawn so the choice can be
+   * made by looking at the map rather than reading node counts. Keyed by a synthetic id of the
+   * form "CANDIDATE:<index>" so it never collides with an aircraft id.
+   */
+  readonly candidateRoutes?: ReadonlyMap<string, readonly WorldPosition[]>;
+
+  /**
    * Future positions to draw as ghost markers, keyed by aircraft id.
    *
    * A short-term prediction of where each aircraft will be, so the player can anticipate conflicts
@@ -149,6 +158,7 @@ export class CanvasRenderer {
 
     drawAirport(ctx, this.airport, transformer);
     drawTaxiRoutes(ctx, frame.taxiRoutes, transformer);
+    drawTaxiRoutes(ctx, frame.candidateRoutes, transformer);
     drawFuturePositions(ctx, frame.futurePositions, transformer);
     drawAircraft(ctx, frame.aircraft, transformer, frame.highlights ?? []);
   }
