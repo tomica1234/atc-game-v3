@@ -70,8 +70,7 @@ export interface PendingChange {
   readonly targetAltitudeFT?: number;
   /** Target heading in degrees true, when the instruction assigns one. */
   readonly targetHeadingDegrees?: number;
-  /** Repositioned world position, when the instruction moves the aircraft. */
-  readonly position?: { readonly x: number; readonly y: number };
+
   /** Freeze or release taxi movement, for stop/resume instructions. */
   readonly taxiStopped?: boolean;
   /**

@@ -592,9 +592,6 @@ export class SimulationEngine {
         // than whatever was assigned at spawn.
         assignedRunway:
           change.assignedRunway !== undefined ? change.assignedRunway : aircraft.assignedRunway,
-        // Repositioning from a landing clearance that moved the aircraft onto the correct
-        // runway centreline. Only applied when the command bus explicitly set a new position.
-        ...(change.position !== undefined ? { position: change.position } : {}),
       };
 
       this.manager.setState(updated.id, updated);
