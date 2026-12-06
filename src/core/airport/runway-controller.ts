@@ -307,10 +307,22 @@ export class RunwayController {
         if (!isTaxiing) continue;
         if (!isPositionOverRunway(ac.position, runway)) continue;
 
+        // A taxi clearance whose route ends at this runway's holding point authorises the crossing
+        // too: the aircraft is cleared to that point and every path from the parallel taxiway to it
+        // crosses the paved surface. Without this, a routine gate-to-holding-point taxi scored an
+        // incursion on every tick of the crossing, which floored the safety component at zero even
+        // for a flawless shift. The route's last node is the authority — a taxi clearance bound for
+        // somewhere else still crosses unauthorised.
+        const taxiToThisRunway =
+          ac.clearance?.type === 'TAXI' &&
+          (ac.clearance.destination === `RWY${runway.designation}_HOLDING_RIGHT` ||
+            ac.clearance.destination === `RWY${runway.designation}_HOLDING_LEFT`);
+
         const hasClearance =
           ac.clearance?.type === 'TAKEOFF' ||
           ac.clearance?.type === 'LANDING' ||
-          ac.clearance?.type === 'HOLD_SHORT';
+          ac.clearance?.type === 'HOLD_SHORT' ||
+          taxiToThisRunway;
 
         if (!hasClearance) {
           conflicts.push({

@@ -180,6 +180,16 @@ export class ScoreTracker {
       case 'RUNWAY_CONFLICT': {
         if (event.conflictType !== 'UNAUTHORIZED_RUNWAY_ENTRY') return false;
 
+        // The runway controller re-reports an incursion every tick the aircraft sits on the
+        // surface, so this needs the same pair-key dedupe as separation violations. Without it a
+        // single taxi crossing produced thousands of -200 events and the safety component floored
+        // at zero no matter how well the shift went. One event per aircraft per runway; a new
+        // incursion by the same aircraft on a different runway counts separately.
+        const key = `${event.aircraft1}:${event.runway}`;
+
+        if (this.violationFirstSeen.has(key)) return true;
+        this.violationFirstSeen.set(key, event.atSeconds);
+
         this.events.push({
           atSeconds: event.atSeconds,
           type: 'RUNWAY_INCURSION',

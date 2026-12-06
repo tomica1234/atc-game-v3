@@ -471,3 +471,43 @@ describe('runway: occupancy release on exit', () => {
     expect(controller.getOccupancy('RWY27').occupyingAircraftId).toBeNull();
   });
 });
+
+describe('taxi crossing authorisation', () => {
+  it('does not report an incursion for a taxi clearance bound for the holding point', () => {
+    // Every path from the parallel taxiway to the holding point crosses the paved surface, so a
+    // gate-to-holding-point taxi must not score as an unauthorised entry.
+    const controller = new RunwayController({ airport: SAKURA_AIRPORT });
+
+    const aircraft = makeAircraft({
+      phase: 'TAXI_OUT',
+      position: position(0, 0), // On the runway surface at exit B.
+      clearance: {
+        type: 'TAXI',
+        destination: 'RWY27_HOLDING_RIGHT',
+        routeNodeIds: ['TWY_A_START', 'RWY27_EXIT_B', 'RWY27_HOLDING_RIGHT'],
+        issuedAt: seconds(0),
+      },
+    });
+
+    const conflicts = controller.detectConflicts([aircraft]);
+    expect(conflicts.filter((c) => c.type === 'UNAUTHORIZED_RUNWAY_ENTRY')).toHaveLength(0);
+  });
+
+  it('reports an incursion for a taxi clearance bound elsewhere', () => {
+    const controller = new RunwayController({ airport: SAKURA_AIRPORT });
+
+    const aircraft = makeAircraft({
+      phase: 'TAXI_OUT',
+      position: position(0, 0),
+      clearance: {
+        type: 'TAXI',
+        destination: 'GATE_3_EXIT',
+        routeNodeIds: ['RWY27_EXIT_B', 'TWY_A_START'],
+        issuedAt: seconds(0),
+      },
+    });
+
+    const conflicts = controller.detectConflicts([aircraft]);
+    expect(conflicts.filter((c) => c.type === 'UNAUTHORIZED_RUNWAY_ENTRY')).toHaveLength(1);
+  });
+});

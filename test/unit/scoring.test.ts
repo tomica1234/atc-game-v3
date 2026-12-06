@@ -683,3 +683,63 @@ describe('scoring: tracker', () => {
     expect(dirty.score().overall).toBeLessThan(clean.score().overall);
   });
 });
+
+describe('runway incursion dedupe', () => {
+  it('counts one incursion per aircraft per runway, not per tick', () => {
+    // The runway controller re-reports an unauthorized entry every tick the aircraft sits on the
+    // surface. A single taxi crossing used to produce thousands of -200 events, flooring the safety
+    // component at zero regardless of how the shift went.
+    const tracker = new ScoreTracker();
+    tracker.registerSchedule({
+      aircraftId: 'ac-1',
+      callsign: 'TST001',
+      scheduledDeparture: seconds(0),
+      scheduledArrival: seconds(0),
+    });
+
+    for (let tick = 0; tick < 600; tick++) {
+      tracker.ingest({
+        type: 'RUNWAY_CONFLICT',
+        conflictType: 'UNAUTHORIZED_RUNWAY_ENTRY',
+        runway: 'RWY27',
+        aircraft1: 'ac-1',
+        severity: 'SEVERE',
+        atSeconds: seconds(tick),
+      });
+    }
+
+    const incursions = tracker.recordedEvents.filter((e) => e.type === 'RUNWAY_INCURSION');
+    expect(incursions).toHaveLength(1);
+  });
+
+  it('counts a second incursion on a different runway separately', () => {
+    const tracker = new ScoreTracker();
+    tracker.registerSchedule({
+      aircraftId: 'ac-1',
+      callsign: 'TST001',
+      scheduledDeparture: seconds(0),
+      scheduledArrival: seconds(0),
+    });
+
+    tracker.ingest({
+      type: 'RUNWAY_CONFLICT',
+      conflictType: 'UNAUTHORIZED_RUNWAY_ENTRY',
+      runway: 'RWY27',
+      aircraft1: 'ac-1',
+      severity: 'SEVERE',
+      atSeconds: seconds(0),
+    });
+
+    tracker.ingest({
+      type: 'RUNWAY_CONFLICT',
+      conflictType: 'UNAUTHORIZED_RUNWAY_ENTRY',
+      runway: 'RWY14',
+      aircraft1: 'ac-1',
+      severity: 'SEVERE',
+      atSeconds: seconds(30),
+    });
+
+    const incursions = tracker.recordedEvents.filter((e) => e.type === 'RUNWAY_INCURSION');
+    expect(incursions).toHaveLength(2);
+  });
+});
