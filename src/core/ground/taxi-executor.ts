@@ -104,8 +104,13 @@ export interface TaxiExecutorOptions {
  * aircraft and results depend only on inputs.
  */
 export class TaxiExecutor {
-  private readonly graph: TaxiwayGraph;
+  private graph: TaxiwayGraph;
   private readonly profileFor: (type: AircraftState['type']) => AircraftPerformanceProfile;
+
+  /** Swap the taxiway graph when the engine switches airports. */
+  reconfigureGraph(graph: TaxiwayGraph): void {
+    this.graph = graph;
+  }
 
   constructor(options: TaxiExecutorOptions) {
     this.graph = options.graph;

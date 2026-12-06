@@ -7,7 +7,7 @@
  * which at this scale (a handful of aircraft, a scrolling log) costs less than the frame budget.
  */
 
-import { SAKURA_AIRPORT } from '../core/airport/airport-data';
+import { getAirport } from '../core/airport/airport-registry';
 
 /** Identifiers for the elements the UI code needs to reach. */
 export interface UiElements {
@@ -21,7 +21,7 @@ export interface UiElements {
 }
 
 /** Create the whole shell inside `root` and return the elements to drive. */
-export function buildUi(root: HTMLElement): UiElements {
+export function buildUi(root: HTMLElement, airport = getAirport('FAKE')): UiElements {
   root.innerHTML = '';
 
   const shell = el('div', 'shell');
@@ -29,7 +29,7 @@ export function buildUi(root: HTMLElement): UiElements {
   // --- Top bar -------------------------------------------------------------
   const topBar = el('div', 'top-bar');
   topBar.append(
-    el('span', 'brand', `${SAKURA_AIRPORT.nameJa}  ${SAKURA_AIRPORT.icaoCode}`),
+    el('span', 'brand', `${airport.nameJa ?? airport.name}  ${airport.icaoCode}`),
     // Stage name and progress are filled by updateTopBar once the scenario is known.
     el('span', 'stage-name', ''),
     el('span', 'clock', 'T+00:00'),

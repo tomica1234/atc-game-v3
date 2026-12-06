@@ -50,8 +50,14 @@ export type AssignmentResult =
  * Stateless, so results depend only on inputs and the airport layout.
  */
 export class LandingCoordinator {
-  private readonly graph: TaxiwayGraph;
-  private readonly airport: AirportData;
+  private graph: TaxiwayGraph;
+  private airport: AirportData;
+
+  /** Swap graph and airport when the engine switches airports. */
+  reconfigure(options: { graph: TaxiwayGraph; airport: AirportData }): void {
+    this.graph = options.graph;
+    this.airport = options.airport;
+  }
 
   constructor(options: { graph: TaxiwayGraph; airport: AirportData }) {
     this.graph = options.graph;

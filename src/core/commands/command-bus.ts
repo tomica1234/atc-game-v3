@@ -93,14 +93,20 @@ export interface IssuedCommand {
  */
 export class CommandBus {
   private readonly manager: AircraftManager;
-  private readonly airport: AirportData;
-  private readonly taxiwayGraph: TaxiwayGraph;
+  private airport: AirportData;
+  private taxiwayGraph: TaxiwayGraph;
   private readonly runwayController: RunwayController;
   private readonly nowSeconds: () => Seconds;
   private readonly radio: RadioSystem | null;
 
   /** Audit trail, in issue order. */
   private readonly history: CommandExecutionRecord[] = [];
+
+  /** Swap airport and graph when the engine switches airports. */
+  reconfigure(options: { airport: AirportData; taxiwayGraph: TaxiwayGraph }): void {
+    this.airport = options.airport;
+    this.taxiwayGraph = options.taxiwayGraph;
+  }
 
   constructor(options: CommandBusOptions) {
     this.manager = options.manager;

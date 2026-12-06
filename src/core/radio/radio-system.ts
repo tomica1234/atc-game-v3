@@ -82,7 +82,7 @@ export class RadioSystem {
   private readonly phrases: InstructionPhrases;
   private readonly requestPhrases: RequestPhrases;
   private readonly readbackPhrases: ReadbackPhrases;
-  private readonly positions: PositionCallsigns;
+  private positions: PositionCallsigns;
 
   private readonly windHeadingDegrees: number;
   private readonly windSpeedKnots: number;
@@ -138,6 +138,11 @@ export class RadioSystem {
   /** Position callsigns for this airport. */
   get positionCallsigns(): PositionCallsigns {
     return this.positions;
+  }
+
+  /** Point the radio at a different airport (position callsigns derive from its name). */
+  setAirportName(airportName: string): void {
+    this.positions = createPositionCallsigns(airportName);
   }
 
   /** The readback simulator, for tests and inspection. */

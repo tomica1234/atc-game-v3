@@ -10,7 +10,8 @@
 import { SimulationEngine } from '../core/engine/simulation-engine';
 import type { SpeechSynthesisLike, UtteranceFactory } from '../core/radio/speech-output';
 import { BrowserRadioSpeech } from '../rendering/audio/browser-speech';
-import { getActiveRunway, SAKURA_AIRPORT } from '../core/airport/airport-data';
+import { getActiveRunway } from '../core/airport/airport-data';
+import { getAirport } from '../core/airport/airport-registry';
 import { holdingPointNodeId, resolveTaxiOrigin } from '../core/airport/taxiway-graph';
 import { altitudeMSL } from '../core/units/altitude';
 import type { WorldPosition } from '../core/math/vector2d';
@@ -77,14 +78,20 @@ export class GameController {
   constructor(root: HTMLElement, scenario?: ScenarioDefinition) {
     injectStyles();
 
+    const resolvedScenario = scenario ?? parseScenario(tutorialRaw);
+    // The airport follows the scenario through the registry; the engine re-resolves
+    // it on load, and the renderer is constructed with the same definition so both
+    // sides agree on geometry.
+    const airport = getAirport(resolvedScenario.airportId);
+
     this.engine = new SimulationEngine({
       seed: 42,
       ...(this.radioSpeech !== null ? { speech: this.radioSpeech } : {}),
     });
-    this.renderer = new CanvasRenderer(SAKURA_AIRPORT);
-    this.ui = buildUi(root);
+    this.renderer = new CanvasRenderer(airport);
+    this.ui = buildUi(root, airport);
 
-    this.engine.loadScenario(scenario ?? parseScenario(tutorialRaw));
+    this.engine.loadScenario(resolvedScenario);
     this.engine.setTimeScale(TIME_SCALES[this.timeScaleIndex]!);
 
     this.attachCanvas();
@@ -593,7 +600,7 @@ export class GameController {
           this.engine.issueCommand({
             type: 'HOLD_SHORT',
             aircraftId,
-            runway: getActiveRunway(SAKURA_AIRPORT).id,
+            runway: getActiveRunway(this.engine.getAirport()).id,
           }),
         );
 
@@ -622,7 +629,7 @@ export class GameController {
     if (!aircraft) return { accepted: false, rejection: { detail: '航空機が見つかりません' } };
 
     const graph = this.engine.getTaxiwayGraph();
-    const holdPoint = holdingPointNodeId(getActiveRunway(SAKURA_AIRPORT), 'RIGHT');
+    const holdPoint = holdingPointNodeId(getActiveRunway(this.engine.getAirport()), 'RIGHT');
 
     // The origin is the node nearest the aircraft's actual position, not a stand name assembled from
     // its assignment. Building the id from `assignedGate` worked only while every schedule entry named

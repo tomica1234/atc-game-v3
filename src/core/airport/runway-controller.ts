@@ -70,7 +70,7 @@ export interface RunwayControllerOptions {
  * the controller always reflects what the aircraft are actually doing.
  */
 export class RunwayController {
-  private readonly airport: AirportData;
+  private airport: AirportData;
   private readonly onEvent: ((event: RunwayEvent) => void) | undefined;
 
   /** Occupancy per runway, rebuilt each tick. */
@@ -364,6 +364,12 @@ export class RunwayController {
   }
 
   /** Clear all recorded state. Used when restarting a scenario. */
+  /** Point the controller at a different airport, clearing per-runway state. */
+  reconfigure(options: { airport: AirportData }): void {
+    this.airport = options.airport;
+    this.reset();
+  }
+
   reset(): void {
     this.occupancy.clear();
     this.occupiedSince.clear();

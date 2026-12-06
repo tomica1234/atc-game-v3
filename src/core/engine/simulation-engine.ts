@@ -27,6 +27,7 @@ import { SimulationClock } from '../clock/simulation-clock';
 import { FIXED_DT, MAX_FRAME_TIME, type TimeScale } from '../clock/constants';
 import { SeededRandom } from '../rng/seeded-random';
 import { SAKURA_AIRPORT, type AirportData } from '../airport/airport-data';
+import { getAirport } from '../airport/airport-registry';
 import { buildTaxiwayGraph, type TaxiwayGraph } from '../airport/taxiway-graph';
 import type { RunwayData } from '../airport/airport-data';
 import { ScoreTracker } from '../scoring/score-tracker';
@@ -236,14 +237,17 @@ export class SimulationEngine {
 
   private readonly seed: number;
 
-  /** The airport this scenario runs at. */
-  private readonly airport: AirportData;
+  /** True when the caller pinned an airport via options; scenarios then cannot swap it. */
+  private readonly airportPinned: boolean;
+
+  /** The airport this scenario runs at. Re-resolved from the scenario's airportId. */
+  private airport: AirportData;
   private readonly safetyEnabled: boolean;
   private readonly runwayController: RunwayController;
   private readonly safetyChecker: SafetyChecker;
 
   /** Surface movement network, built once from the airport layout. */
-  private readonly taxiwayGraph: TaxiwayGraph;
+  private taxiwayGraph: TaxiwayGraph;
   /** Accumulates scoring state from the event stream. */
   private readonly scoreTracker: ScoreTracker;
 
@@ -294,6 +298,7 @@ export class SimulationEngine {
     }
 
     this.airport = options.airport ?? SAKURA_AIRPORT;
+    this.airportPinned = options.airport !== undefined;
     this.safetyEnabled = options.safetyEnabled ?? true;
 
     // Phase changes are buffered here and flushed at step 7 of the pipeline, so
@@ -639,7 +644,32 @@ export class SimulationEngine {
    * previous run's aircraft in place would double up. The clock restarts from zero
    * because scenario times are relative to the scenario start.
    */
+  /**
+   * Recreate every airport-dependent subsystem for a different airport.
+   *
+   * The engine is constructed once and scenarios load into it, so switching fields
+   * means rebuilding the taxiway graph, runway controller, landing coordinator,
+   * command bus and radio rather than mutating them in place.
+   */
+  private rebuildForAirport(airport: AirportData): void {
+    this.airport = airport;
+
+    this.runwayController.reconfigure({ airport });
+    this.taxiwayGraph = buildTaxiwayGraph(airport);
+    this.taxiExecutor.reconfigureGraph(this.taxiwayGraph);
+    this.landingCoordinator.reconfigure({ graph: this.taxiwayGraph, airport });
+    this.commandBus?.reconfigure({ airport, taxiwayGraph: this.taxiwayGraph });
+    this.radioSystem.setAirportName(airport.name);
+  }
+
   loadScenario(definition: ScenarioDefinition): void {
+    // The scenario names its airport by id; resolve it through the registry so a
+    // scenario for Itami actually runs at Itami. An explicit options.airport still
+    // wins, which keeps tests and smoke checks able to pin a specific field.
+    if (!this.airportPinned) {
+      this.rebuildForAirport(getAirport(definition.airportId));
+    }
+
     this.scenarioManager = new ScenarioManager(definition, { airport: this.airport });
     this.scenarioEnded = false;
 
