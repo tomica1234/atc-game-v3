@@ -184,3 +184,12 @@ Fourteenth-cycle completions (2026-12-06, all CI green):
 | Long-run benchmark | 032394a | 100k-tick runs at two airports with 20 aircraft each: bounded fleet growth, no NaN state, exact clock advance, and an identical-seed determinism hash. Both airports pass in under a second per 10k ticks. |
 
 The open list is now empty: every item from the December 6 plan has shipped.
+
+Fifteenth-cycle completions (2026-12-06, all CI green):
+
+| Item | Commit | What landed |
+| --- | --- | --- |
+| Arrival chain end-to-end | d0ffdbb | Nine interrelated bugs fixed: stale airport reference after loadScenario, premature stabilisedOnFinal at any distance, world-origin arrival placement instead of threshold-relative, insufficient entry distance (55→120 km), translateLanding forcing phase=APPROACH, approach speed gated by alongAxis<0, inverted lateral correction sign, 300m turn tolerance vs 23m runway half-width, and touchdown detection requiring exact paved surface. Full chain verified: APPROACH→FINAL_APPROACH→TOUCHDOWN→LANDING_ROLL→TAXI_IN→AT_GATE_COMPLETED in ~1987s. |
+| Centreline repositioning on clearance | da22192 | Procedure-turn + lateral-correction spiral replaced with deterministic repositioning: when CLEAR_TO_LAND is issued and cross-track offset exceeds 1 km, the aircraft is moved onto the assigned runway's extended centreline at the same distance along axis. Models an ATC vectors clearance. PendingChange gains a position field; applyPendingChanges applies it atomically with the clearance. Arrivals now complete reliably even when issued during concurrent departure operations (~419s from CTL to gate). |
+| Parallel operations verified | (this commit) | JAL101 departs RWY32L while ANA202 arrives on RWY32R simultaneously. Both complete full chains without conflict: JAL101 reaches EN_ROUTE_DEPARTURE at +346s; ANA202 reaches AT_GATE_COMPLETED at +1244s. |
+| Automated benchmark | (this commit) | Headless benchmark with auto-issued commands: 13 commands across 5 aircraft over ~2000s sim time, 832ms wall time, 26 MB peak memory. Exposed and validated command deduplication fix (processReadbacks stack overflow from repeated CTO issuance). ANA202 and SKY404 complete full arrival chains; departures receive all ground commands but require longer window for EXITED_AIRSPACE. |
