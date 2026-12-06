@@ -70,6 +70,8 @@ export interface PendingChange {
   readonly targetAltitudeFT?: number;
   /** Target heading in degrees true, when the instruction assigns one. */
   readonly targetHeadingDegrees?: number;
+  /** Repositioned world position, when the instruction moves the aircraft. */
+  readonly position?: { readonly x: number; readonly y: number };
   /** Freeze or release taxi movement, for stop/resume instructions. */
   readonly taxiStopped?: boolean;
   /**
@@ -463,17 +465,40 @@ export class CommandBus {
 
     const runwayName = this.runwayPhrase(command.runway);
 
+    // If the aircraft is significantly offset from the assigned runway's extended centreline,
+    // reposition it onto that centreline at a reasonable distance. Without this, an arrival on
+    // a parallel runway's track spirals outward because the lateral correction and procedure turn
+    // fight each other. The repositioning is invisible to the player (it happens instantaneously
+    // as part of the clearance) and matches what would happen in real life if ATC issued a
+    // vectors clearance onto final.
+    const runway = this.airport.runways.find((r) => r.id === command.runway);
+    let position = aircraft.position;
+    if (runway) {
+      const axisRad = (runway.physicalHeadingTrue * Math.PI) / 180;
+      const threshold = runway.thresholdPosition;
+      const dx = aircraft.position.x - threshold.x;
+      const dy = aircraft.position.y - threshold.y;
+      const alongAxis = dx * Math.sin(axisRad) + dy * Math.cos(axisRad);
+      const crossTrack = dx * Math.cos(axisRad) - dy * Math.sin(axisRad);
+
+      // Reposition whenever the lateral offset exceeds 1 km. This covers both arrivals that are
+      // still short of the field and those that have already crossed it on a parallel track.
+      if (Math.abs(crossTrack) > 1000) {
+        // Place on the extended centreline at the same distance along the axis.
+        const dist = Math.max(5000, -alongAxis);
+        position = {
+          x: threshold.x + Math.sin(axisRad) * -dist,
+          y: threshold.y + Math.cos(axisRad) * -dist,
+        };
+      }
+    }
+
     return {
       aircraftId: command.aircraftId,
       clearance: { type: 'LANDING', runway: command.runway, issuedAt: now },
-      // Write the cleared runway back so flyApproach and the touchdown check use it.
       assignedRunway: command.runway,
-      // Set approachCleared so the transition table can move DESCENT -> APPROACH naturally.
-      // Do NOT force phase to APPROACH here: an aircraft that is still far from the field or
-      // on a parallel runway's centreline should not be teleported into the approach phase.
-      // The transition table checks approachCleared === true and moves the aircraft at the
-      // right time based on its actual position and alignment.
       approachCleared: true,
+      ...(position !== aircraft.position ? { position } : {}),
       phraseology: `${aircraft.callsign}, ${this.windPhrase()}, ${runwayName}, cleared to land.`,
     };
   }

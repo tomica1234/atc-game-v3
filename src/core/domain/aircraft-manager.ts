@@ -81,6 +81,13 @@ const STABILISED_ON_FINAL_MAX_DISTANCE_M = 5_000;
  */
 const STABILISED_ON_FINAL_MAX_CROSS_TRACK_M = 500;
 
+/**
+ * Distance short of the threshold at which a procedure turn ends and normal approach guidance
+ * resumes. Must be large enough for the aircraft to complete a stable turn and align with the
+ * final approach track before lateral correction takes over.
+ */
+const PROCEDURE_TURN_EXIT_M = 3_000;
+
 /** Speed an aircraft slows to on final approach, in knots. */
 const APPROACH_SPEED_KT = 140;
 
@@ -316,15 +323,25 @@ export class AircraftManager {
       (state.position.x - threshold.x) * Math.cos(axisRadians) -
       (state.position.y - threshold.y) * Math.sin(axisRadians);
 
+    // Procedure turn: when in APPROACH and past the threshold, fly the reciprocal heading until
+    // the aircraft is well short of the threshold (alongAxis < -PROCEDURE_TURN_EXIT_M). This
+    // gives a clean racetrack pattern instead of oscillating around the threshold plane. The
+    // exit margin ensures the aircraft has turned far enough to establish on final before the
+    // normal lateral correction logic takes over.
+    // Procedure turn activates whenever the aircraft is in APPROACH and not yet well short of
+    // the threshold. The distance-based exit (alongAxis < -PROCEDURE_TURN_EXIT_M) is sufficient:
+    // once the aircraft has turned around and flown back past the threshold in the opposite
+    // direction, it is far enough short for normal approach guidance to take over. Adding a
+    // heading-alignment check prevented the turn from ever starting when the aircraft was already
+    // pointing along the final track but moving away from the field.
+    const needsProcedureTurn = state.phase === 'APPROACH' && alongAxis > -PROCEDURE_TURN_EXIT_M;
+
     // Turn when the aircraft is offset from the extended centreline by more than the tolerance.
-    // The old condition also required alongAxis < 0 (short of the threshold), which meant an
-    // arrival that crossed the threshold while still offset stopped correcting and flew parallel
-    // alongside the runway forever. Removing the alongAxis gate lets the aircraft turn onto the
-    // centreline regardless of whether it has passed the threshold yet; an already-aligned
-    // aircraft keeps its heading because crossTrack stays within tolerance.
     const shouldTurn = Math.abs(crossTrack) > TURN_ONTO_FINAL_TOLERANCE_M;
 
-    if (shouldTurn) {
+    if (needsProcedureTurn) {
+      state = { ...state, targetHeading: normalizeHeading(finalTrack + 180) };
+    } else if (shouldTurn) {
       // Lateral correction: turn toward the centreline. The sign must be such that a negative
       // crossTrack (aircraft left of the extended centreline) produces a positive heading offset
       // (turn right). The old formula had the opposite sign, so an aircraft placed on a parallel
@@ -333,9 +350,12 @@ export class AircraftManager {
       // Negative crossTrack means the aircraft is to the left of the extended centreline;
       // turning right (increasing heading) closes the offset. The negation converts the
       // lateral error into the correct turn direction.
+      // Gain tuned so that at typical intercept distances (5-20 km offset) the correction is
+      // 10-25 degrees. The denominator floor of 2000 m prevents extreme corrections at very
+      // close range where |alongAxis| is small but crossTrack is still significant.
       const lateralCorrectionDeg = Math.max(
         -30,
-        Math.min(30, (-crossTrack / Math.max(500, Math.abs(alongAxis))) * (180 / Math.PI) * 3),
+        Math.min(30, (-crossTrack / Math.max(2000, Math.abs(alongAxis))) * (180 / Math.PI)),
       );
       state = { ...state, targetHeading: normalizeHeading(finalTrack + lateralCorrectionDeg) };
     } else if (state.targetHeading !== null && !shouldTurn) {
