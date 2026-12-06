@@ -106,12 +106,17 @@ export class GameController {
   /** The control section the player chose to work; informational for now. */
   readonly duty: ControlSection | null;
 
+  private readonly root: HTMLElement;
+  private readonly scenarioForRetry: ScenarioDefinition;
+
   constructor(root: HTMLElement, scenario?: ScenarioDefinition, duty?: ControlSection) {
     injectStyles();
 
+    this.root = root;
     this.duty = duty ?? null;
 
     const resolvedScenario = scenario ?? parseScenario(tutorialRaw);
+    this.scenarioForRetry = resolvedScenario;
     // The airport follows the scenario through the registry; the engine re-resolves
     // it on load, and the renderer is constructed with the same definition so both
     // sides agree on geometry.
@@ -298,6 +303,19 @@ export class GameController {
       events.append(row);
     }
     panel.append(events);
+
+    // Retry: tear this controller down and start the same stage again. The duty the
+    // player chose is kept so a retry replays the same sector assignment.
+    const retry = document.createElement('button');
+    retry.className = 'btn';
+    retry.type = 'button';
+    retry.textContent = 'もう一度';
+    retry.addEventListener('click', () => {
+      overlay.remove();
+      this.dispose();
+      startGame(this.root, this.scenarioForRetry, this.duty ?? undefined);
+    });
+    panel.append(retry);
 
     const close = document.createElement('button');
     close.className = 'btn';
