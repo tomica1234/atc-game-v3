@@ -13,7 +13,7 @@ function arrival(id: string, scheduledArrival: number): AircraftScheduleEntry {
     scheduledArrival,
     priority: 'NORMAL',
     fuelState: 'NORMAL',
-  } as AircraftScheduleEntry;
+  };
 }
 
 describe('arrival placement stagger', () => {
