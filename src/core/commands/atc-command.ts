@@ -97,6 +97,13 @@ export interface GoAroundCommand {
   readonly aircraftId: AircraftId;
 }
 
+/** Clear an aircraft to cross a specific runway while taxiing. */
+export interface CrossRunwayCommand {
+  readonly type: 'CROSS_RUNWAY';
+  readonly aircraftId: AircraftId;
+  readonly runway: RunwayId;
+}
+
 // ---------------------------------------------------------------------------
 // Flight control
 // ---------------------------------------------------------------------------
@@ -134,6 +141,7 @@ export type ATCCommand =
   | ResumeTaxiCommand
   | HoldShortCommand
   | CancelHoldShortCommand
+  | CrossRunwayCommand
   | ClearTakeoffCommand
   | LineUpAndWaitCommand
   | ClearToLandCommand

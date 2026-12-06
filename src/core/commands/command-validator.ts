@@ -36,6 +36,7 @@ export const COMMAND_PHASE_MATRIX: ReadonlyMap<ATCCommand['type'], readonly Flig
     ['RESUME_TAXI', ['PUSHBACK', 'TAXI_OUT', 'TAXI_IN']],
 
     ['HOLD_SHORT', ['TAXI_OUT', 'WAITING_BEFORE_RUNWAY']],
+    ['CROSS_RUNWAY', ['TAXI_OUT']],
 
     // Line-up-and-wait is a hold-short variant issued at the holding point.
     ['CANCEL_HOLD_SHORT', ['TAXI_OUT', 'WAITING_BEFORE_RUNWAY']],
@@ -200,6 +201,8 @@ function describeCommand(type: ATCCommand['type']): string {
       return 'resume taxi';
     case 'HOLD_SHORT':
       return 'hold short';
+    case 'CROSS_RUNWAY':
+      return 'cross runway';
     case 'CANCEL_HOLD_SHORT':
       return 'cancel the hold-short';
     case 'CLEAR_TAKEOFF':

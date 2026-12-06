@@ -240,6 +240,9 @@ export class CommandBus {
       case 'CANCEL_HOLD_SHORT':
         return this.translateCancelHoldShort(command, now);
 
+      case 'CROSS_RUNWAY':
+        return this.translateCrossRunway(command, now);
+
       case 'CLEAR_TAKEOFF':
         return this.translateTakeoff(command, now);
 
@@ -412,6 +415,22 @@ export class CommandBus {
       aircraftId: command.aircraftId,
       clearance: null,
       phraseology: `${aircraft.callsign}, delete hold-short instruction.`,
+    };
+  }
+
+  private translateCrossRunway(
+    command: Extract<ATCCommand, { type: 'CROSS_RUNWAY' }>,
+    now: Seconds,
+  ): PendingChange | null {
+    const aircraft = this.manager.get(command.aircraftId);
+    if (!aircraft) return null;
+
+    const runwayName = this.runwayPhrase(command.runway);
+
+    return {
+      aircraftId: command.aircraftId,
+      clearance: { type: 'CROSS_RUNWAY', runway: command.runway, issuedAt: now },
+      phraseology: `${aircraft.callsign}, cross ${runwayName}.`,
     };
   }
 

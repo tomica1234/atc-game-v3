@@ -92,7 +92,8 @@ export type Clearance =
       readonly altitude: AltitudeFeetMSL;
       readonly issuedAt: Seconds;
     }
-  | { readonly type: 'CHANGE_SPEED'; readonly speed: SpeedKnots; readonly issuedAt: Seconds };
+  | { readonly type: 'CHANGE_SPEED'; readonly speed: SpeedKnots; readonly issuedAt: Seconds }
+  | { readonly type: 'CROSS_RUNWAY'; readonly runway: RunwayId; readonly issuedAt: Seconds };
 
 /**
  * Full continuous + discrete state of one aircraft.
