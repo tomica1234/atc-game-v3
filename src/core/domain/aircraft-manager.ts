@@ -17,12 +17,12 @@ import {
   type PhaseTransition,
   type TransitionContext,
 } from './phase-transitions';
-import { glidePathAltitude, isStopped, shortestDiff } from '../physics/flight-model';
+import { isStopped } from '../physics/flight-model';
 import { FIXED_DT } from '../clock/constants';
 import type { Seconds } from '../units/time';
 import { seconds } from '../units/time';
 import { degreesToRadians } from '../units/angle';
-import { altitudeAGL, altitudeMSL, aglToMsl } from '../units/altitude';
+import { altitudeMSL } from '../units/altitude';
 import {
   clampAltitude,
   ALTITUDE_CAPTURE_BAND_FT,
@@ -37,6 +37,7 @@ import { distance } from '../math/vector2d';
 import { isPositionOverRunway, toRunwayCoordinates } from '../airport/runway-geometry';
 import type { AirportData, RunwayData } from '../airport/airport-data';
 import { normalizeHeading } from '../units/angle';
+import { computeApproachGuidance } from './approach-guidance';
 
 /** A phase change that actually happened, recorded for the event stream. */
 export interface PhaseChangeRecord {
@@ -53,43 +54,12 @@ export interface PhaseChangeRecord {
 /** Altitude above the runway surface at which touchdown is detected, feet AGL. */
 const TOUCHDOWN_THRESHOLD_AGL_FT = 50;
 
-/** Lateral tolerance for considering an aircraft on the extended centreline, in metres. */
-// Tolerance for lateral alignment on final. Must be close to the runway half-width so the
-// aircraft actually stops correcting only when it is over the paved surface. The previous value
-// of 300 m let an aircraft sit 170 m off centreline and still count as aligned, well outside
-// the 23 m half-width of a typical runway, so touchdown detection never fired.
-const TURN_ONTO_FINAL_TOLERANCE_M = 50;
-
-/** Altitude error within which an approach counts as stabilised, in feet. */
-const STABILISED_ALTITUDE_TOLERANCE_FT = 200;
-
-/**
- * Maximum distance from the threshold at which an aircraft counts as stabilised on final.
- *
- * Without this gate an arrival that is already aligned and level far out triggers the
- * APPROACH -> FINAL_APPROACH transition immediately, then sits in FINAL_APPROACH for minutes
- * while it closes on the field. Touchdown detection only fires over the runway surface, so the
- * aircraft never lands until it arrives — but by then the phase has been wrong for a long time
- * and the controller sees "final approach" on a aircraft 50 km out.
- */
-const STABILISED_ON_FINAL_MAX_DISTANCE_M = 5_000;
-
-/**
- * Maximum lateral offset from the extended centreline at which an aircraft counts as
- * established on final. Prevents a premature transition when the aircraft is close in
- * distance but still on a parallel runway's track.
- */
-const STABILISED_ON_FINAL_MAX_CROSS_TRACK_M = 500;
-
 /**
  * Distance short of the threshold at which a procedure turn ends and normal approach guidance
  * resumes. Must be large enough for the aircraft to complete a stable turn and align with the
  * final approach track before lateral correction takes over.
  */
 const PROCEDURE_TURN_EXIT_M = 3_000;
-
-/** Speed an aircraft slows to on final approach, in knots. */
-const APPROACH_SPEED_KT = 140;
 
 /** Altitude at which a departing climb-out is considered complete, feet MSL. */
 const CLIMB_OUT_ALTITUDE_FT = 10000;
@@ -308,109 +278,41 @@ export class AircraftManager {
     const runway = state.assignedRunway === null ? null : this.runwayFor(state.assignedRunway);
     if (!runway) return state;
 
-    // The final approach track runs along the runway, extended backwards from the threshold.
-    const finalTrack = normalizeHeading(runway.physicalHeadingTrue);
+    const profile = getPerformanceProfile(state.type);
+    const guidance = computeApproachGuidance(state, runway, profile, this.airport.elevationFT);
 
-    // Distance along the runway axis, measured from the threshold. Negative means short of it.
+    // Procedure turn override: when in APPROACH and not yet well short of the threshold,
+    // fly the reciprocal heading to set up for the intercept. This is preserved from the
+    // original logic because the guidance module handles intercept but not procedure turns.
+    const finalTrack = normalizeHeading(runway.physicalHeadingTrue);
     const threshold = runway.thresholdPosition;
     const axisRadians = degreesToRadians(finalTrack);
     const alongAxis =
       (state.position.x - threshold.x) * Math.sin(axisRadians) +
       (state.position.y - threshold.y) * Math.cos(axisRadians);
 
-    // Lateral offset from the extended centreline.
-    const crossTrack =
-      (state.position.x - threshold.x) * Math.cos(axisRadians) -
-      (state.position.y - threshold.y) * Math.sin(axisRadians);
-
-    // Procedure turn: when in APPROACH and past the threshold, fly the reciprocal heading until
-    // the aircraft is well short of the threshold (alongAxis < -PROCEDURE_TURN_EXIT_M). This
-    // gives a clean racetrack pattern instead of oscillating around the threshold plane. The
-    // exit margin ensures the aircraft has turned far enough to establish on final before the
-    // normal lateral correction logic takes over.
-    // Procedure turn activates whenever the aircraft is in APPROACH and not yet well short of
-    // the threshold. The distance-based exit (alongAxis < -PROCEDURE_TURN_EXIT_M) is sufficient:
-    // once the aircraft has turned around and flown back past the threshold in the opposite
-    // direction, it is far enough short for normal approach guidance to take over. Adding a
-    // heading-alignment check prevented the turn from ever starting when the aircraft was already
-    // pointing along the final track but moving away from the field.
     const needsProcedureTurn = state.phase === 'APPROACH' && alongAxis > -PROCEDURE_TURN_EXIT_M;
 
-    // Turn when the aircraft is offset from the extended centreline by more than the tolerance.
-    const shouldTurn = Math.abs(crossTrack) > TURN_ONTO_FINAL_TOLERANCE_M;
-
     if (needsProcedureTurn) {
-      state = { ...state, targetHeading: normalizeHeading(finalTrack + 180) };
-    } else if (shouldTurn) {
-      // Lateral correction: turn toward the centreline. The sign must be such that a negative
-      // crossTrack (aircraft left of the extended centreline) produces a positive heading offset
-      // (turn right). The old formula had the opposite sign, so an aircraft placed on a parallel
-      // runway's centreline turned further away and its offset grew without bound.
-      // Clamp to +/-30 degrees so the turn is never too aggressive at close range.
-      // Negative crossTrack means the aircraft is to the left of the extended centreline;
-      // turning right (increasing heading) closes the offset. The negation converts the
-      // lateral error into the correct turn direction.
-      // Gain tuned so that at typical intercept distances (5-20 km offset) the correction is
-      // 10-25 degrees. The denominator floor of 2000 m prevents extreme corrections at very
-      // close range where |alongAxis| is small but crossTrack is still significant.
-      const lateralCorrectionDeg = Math.max(
-        -30,
-        Math.min(30, (-crossTrack / Math.max(2000, Math.abs(alongAxis))) * (180 / Math.PI)),
-      );
-      state = { ...state, targetHeading: normalizeHeading(finalTrack + lateralCorrectionDeg) };
-    } else if (state.targetHeading !== null && !shouldTurn) {
-      state = { ...state, targetHeading: null };
+      return { ...state, targetHeading: normalizeHeading(finalTrack + 180) };
     }
 
-    // Slow to approach speed as the aircraft closes on the field. A 3 degree glide path at 280 kt
-    // needs about 1,500 fpm of descent, which is beyond what these profiles allow on approach; at
-    // 140 kt the same path needs roughly 750 fpm, which every profile can hold. Slowing is also
-    // what a pilot actually does, so this is both correct and realistic.
-    const approachSpeed = knots(APPROACH_SPEED_KT);
-
-    // Slow to approach speed whenever the aircraft is in an approach phase. The old condition
-    // also required alongAxis < 0, which meant an aircraft that entered APPROACH past the
-    // threshold (e.g. on a parallel runway's centreline) never decelerated and flew away at
-    // cruise speed forever.
-    if (state.speed > approachSpeed) {
-      state = { ...state, targetSpeed: approachSpeed };
+    // Apply guidance from the approach module.
+    let updated = state;
+    if (guidance.targetHeading !== null) {
+      updated = { ...updated, targetHeading: guidance.targetHeading as typeof state.heading };
+    }
+    if (guidance.targetSpeed !== null) {
+      updated = { ...updated, targetSpeed: knots(guidance.targetSpeed) };
+    }
+    if (guidance.targetAltitude !== null) {
+      updated = { ...updated, targetAltitude: altitudeMSL(guidance.targetAltitude) };
+    }
+    if (guidance.stabilisedOnFinal) {
+      updated = { ...updated, stabilisedOnFinal: true };
     }
 
-    // Glide path altitude at the current distance from the threshold.
-    const distanceToThreshold = Math.max(0, -alongAxis);
-    // The glide path is referenced to the threshold elevation, which for a runway at field level
-    // is the airport elevation expressed as an MSL altitude.
-    const thresholdElevation = aglToMsl(altitudeAGL(0), this.airport.elevationFT);
-
-    const glideAltitude = glidePathAltitude(
-      distanceToThreshold,
-      thresholdElevation,
-      runway.glidePathAngle,
-    );
-
-    // Aligned and within a few hundred feet of the glide path counts as stabilised. That is what
-    // lets the transition table move the aircraft to FINAL_APPROACH. The distance gate prevents
-    // a premature transition: an aircraft 50 km out that happens to be aligned and level would
-    // otherwise enter FINAL_APPROACH immediately and never reach the runway because touchdown
-    // detection requires being over the paved surface.
-    const headingAligned = Math.abs(shortestDiff(state.heading, finalTrack)) < 10;
-    const onGlidePath = Math.abs(state.altitude - glideAltitude) < STABILISED_ALTITUDE_TOLERANCE_FT;
-    // Require both proximity and lateral alignment. An aircraft on a parallel runway's
-    // centreline can be within 5 km of this runway's threshold yet still 2 km off to the side;
-    // the old distance-only gate let it trigger FINAL_APPROACH immediately. Requiring the
-    // cross-track error to be small ensures the aircraft is actually established on final.
-    const euclideanDistToThreshold = Math.sqrt(
-      (state.position.x - threshold.x) ** 2 + (state.position.y - threshold.y) ** 2,
-    );
-    const closeEnough =
-      euclideanDistToThreshold < STABILISED_ON_FINAL_MAX_DISTANCE_M &&
-      Math.abs(crossTrack) < STABILISED_ON_FINAL_MAX_CROSS_TRACK_M;
-
-    return {
-      ...state,
-      targetAltitude: glideAltitude,
-      ...(headingAligned && onGlidePath && closeEnough ? { stabilisedOnFinal: true } : {}),
-    };
+    return updated;
   }
 
   private detectTouchdown(state: AircraftState): AircraftState {
