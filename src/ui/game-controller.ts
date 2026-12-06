@@ -14,7 +14,8 @@ import { getActiveRunway, SAKURA_AIRPORT } from '../core/airport/airport-data';
 import { holdingPointNodeId, resolveTaxiOrigin } from '../core/airport/taxiway-graph';
 import { altitudeMSL } from '../core/units/altitude';
 import { knots } from '../core/units/speed';
-import type { AircraftState } from '../core/domain/aircraft-types';
+import { isTerminalPhase, type AircraftState } from '../core/domain/aircraft-types';
+import type { ScenarioScore } from '../core/scoring/scenario-score';
 import { parseScenario, type ScenarioDefinition } from '../core/scenario/scenario-schema';
 import tutorialRaw from '../core/scenario/definitions/tutorial-01.json';
 import { CanvasRenderer } from '../rendering/2d/canvas-renderer';
@@ -26,6 +27,7 @@ import {
   updateRadioLog,
   updateStrips,
   updateTopBar,
+  type TopBarContext,
 } from './panels';
 import { UI_STYLES } from './styles';
 
@@ -104,6 +106,39 @@ export class GameController {
   }
 
   // --- Frame loop ----------------------------------------------------------
+
+  /** Assemble the extra top-bar fields from engine and scenario state. */
+  private buildTopBarContext(score: ScenarioScore): TopBarContext {
+    const manager = this.engine.getScenarioManager();
+    const definition = manager?.scenario;
+
+    const stageName = definition?.nameJa ?? definition?.name ?? '';
+
+    // Progress counts aircraft in a terminal phase (finished or crashed). The scenario's
+    // requirement is the success-criteria minimum.
+    const completedCount = this.engine
+      .getAircraftManager()
+      .getAll()
+      .filter((a) => isTerminalPhase(a.phase)).length;
+    const requiredCount = definition?.successCriteria.minimumAircraftCompleted ?? 0;
+
+    const weather = definition?.weather;
+    const weatherText =
+      weather === undefined
+        ? ''
+        : formatWeather(weather.visibility, weather.windDirection, weather.windSpeed);
+
+    const runwayDesignation = this.engine.getRunwayController().activeRunway.designation;
+
+    return {
+      stageName,
+      completedCount,
+      requiredCount,
+      weatherText,
+      runwayDesignation,
+      safetyScore: score.components.safety?.rawScore ?? 0,
+    };
+  }
 
   /** Centre the camera on the selected aircraft when follow is on. */
   private applyFollow(): void {
@@ -241,7 +276,14 @@ export class GameController {
     const atSeconds = Number(this.engine.getCurrentTime());
     const scoreText = `${score.grade} ${score.overall.toFixed(0)}`;
 
-    updateTopBar(this.ui.topBar, atSeconds, scoreText, this.engine.getTimeScale(), this.paused);
+    updateTopBar(
+      this.ui.topBar,
+      atSeconds,
+      scoreText,
+      this.engine.getTimeScale(),
+      this.paused,
+      this.buildTopBarContext(score),
+    );
 
     // Signatures are strings rather than object identity because the engine produces fresh state
     // objects every tick; comparing those would report a change constantly.
@@ -678,6 +720,13 @@ function createRadioSpeech(): BrowserRadioSpeech | null {
   const voices: readonly SpeechSynthesisVoice[] = synth.getVoices();
 
   return new BrowserRadioSpeech(speechSynthesisLike, createUtterance, voices);
+}
+
+/** Short weather summary for the top bar: visibility class plus wind. */
+function formatWeather(visibility: number, windDirection: number, windSpeed: number): string {
+  const visibilityText = visibility >= 10_000 ? 'CAVOK' : `${(visibility / 1000).toFixed(0)}km`;
+  const wind = `${String(Math.round(windDirection / 10) * 10).padStart(3, '0')}/${String(Math.round(windSpeed)).padStart(2, '0')}kt`;
+  return `${visibilityText} ${wind}`;
 }
 
 /** Japanese labels for score components. */

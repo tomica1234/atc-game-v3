@@ -30,7 +30,13 @@ export function buildUi(root: HTMLElement): UiElements {
   const topBar = el('div', 'top-bar');
   topBar.append(
     el('span', 'brand', `${SAKURA_AIRPORT.nameJa}  ${SAKURA_AIRPORT.icaoCode}`),
+    // Stage name and progress are filled by updateTopBar once the scenario is known.
+    el('span', 'stage-name', ''),
     el('span', 'clock', 'T+00:00'),
+    el('span', 'progress', ''),
+    el('span', 'weather', ''),
+    el('span', 'runway-info', ''),
+    el('span', 'safety', ''),
     el('span', 'score', '---'),
     el('span', 'spacer'),
     el('button', 'btn', '速度 x1', { dataset: { action: 'timescale' } }),

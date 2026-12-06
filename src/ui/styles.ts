@@ -126,6 +126,31 @@ body {
 
 /* --- Top bar -------------------------------------------------------------- */
 
+.top-bar .stage-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.top-bar .progress,
+.top-bar .weather,
+.top-bar .runway-info,
+.top-bar .safety {
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.top-bar .safety[data-level='good'] {
+  color: #4ade80;
+}
+
+.top-bar .safety[data-level='warn'] {
+  color: #fbbf24;
+}
+
+.top-bar .safety[data-level='bad'] {
+  color: #f87171;
+}
+
 .top-bar {
   display: flex;
   align-items: center;

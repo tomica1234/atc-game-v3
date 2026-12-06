@@ -39,12 +39,27 @@ export const PHASE_LABELS: Record<string, string> = {
 };
 
 /** Update the top bar's clock and score readouts. */
+export interface TopBarContext {
+  /** Scenario name shown next to the clock. */
+  readonly stageName: string;
+  /** Aircraft completed so far and the scenario's requirement. */
+  readonly completedCount: number;
+  readonly requiredCount: number;
+  /** Weather summary, e.g. "CAVOK 240/06". */
+  readonly weatherText: string;
+  /** Active runway designation, e.g. "27". */
+  readonly runwayDesignation: string;
+  /** Safety score 0-100. */
+  readonly safetyScore: number;
+}
+
 export function updateTopBar(
   topBar: HTMLElement,
   atSeconds: number,
   scoreText: string,
   timeScale: number,
   paused: boolean,
+  context?: TopBarContext,
 ): void {
   const minutes = Math.floor(atSeconds / 60);
   const seconds = Math.floor(atSeconds % 60);
@@ -56,6 +71,28 @@ export function updateTopBar(
 
   const score = topBar.querySelector('.score');
   if (score) score.textContent = scoreText;
+
+  if (context !== undefined) {
+    const stageName = topBar.querySelector('.stage-name');
+    if (stageName) stageName.textContent = context.stageName;
+
+    const progress = topBar.querySelector('.progress');
+    if (progress) progress.textContent = `完了 ${context.completedCount}/${context.requiredCount}`;
+
+    const weather = topBar.querySelector('.weather');
+    if (weather) weather.textContent = context.weatherText;
+
+    const runwayInfo = topBar.querySelector('.runway-info');
+    if (runwayInfo) runwayInfo.textContent = `R/W ${context.runwayDesignation}`;
+
+    const safety = topBar.querySelector<HTMLElement>('.safety');
+    if (safety) {
+      safety.textContent = `安全 ${Math.round(context.safetyScore)}`;
+      // Colour the safety indicator: green when clean, amber when degraded, red when critical.
+      safety.dataset.level =
+        context.safetyScore >= 90 ? 'good' : context.safetyScore >= 60 ? 'warn' : 'bad';
+    }
+  }
 
   const timescaleButton = topBar.querySelector<HTMLButtonElement>('[data-action="timescale"]');
   if (timescaleButton) timescaleButton.textContent = `速度 x${timeScale}`;
