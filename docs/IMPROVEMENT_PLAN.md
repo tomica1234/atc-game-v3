@@ -70,6 +70,24 @@ Each step: implement → unit/integration test → browser verify with screensho
 
 ## Completion record (2026-12-06, autonomous cycle)
 
+## Sixteenth-cycle completions (2026-12-06)
+
+| Item                                           | Status    | Commit  | Verification                            |
+| ---------------------------------------------- | --------- | ------- | --------------------------------------- |
+| P0-2.3 CROSS_RUNWAY clearance                  | Completed | 02a0d92 | Unit tested (4 tests) + Integrated      |
+| P0-2.4 Hardcoding audit multi-runway           | Completed | 9255e55 | Unit tested + Integrated                |
+| P1 E2E UI-only playthrough test                | Completed | 99267c6 | Browser verified (3 Playwright tests)   |
+| P1 Multi-aircraft benchmark 10/20/50/100       | Completed | 7bcafc2 | Unit tested (4 scale benchmarks)        |
+| P2 CHANGE_HEADING + CROSS_RUNWAY in UI         | Completed | 2303c44 | Integrated tested + tsc/eslint clean    |
+| P3 Graphics assessment (silhouettes/LOD/radar) | Completed | abdad57 | Code review against spec §2–§4          |
+| P4 Itami stages 7–8 (night ops, crosswind)     | Completed | 1556dce | Schema validated + catalogue registered |
+| P4 Save/load/replay system                     | Completed | dfead3d | Unit tested + tsc/eslint clean          |
+| P5 Renderer interface + CanvasRenderer impl    | Completed | abdad57 | Type-checked + all tests pass           |
+
+**Test suite**: 1174 tests / 59 files, all passing.  
+**CI**: GitHub Pages deploy triggered and queued for latest push.  
+**Stages**: 8 total (tutorial + morning rush + 6 Itami scenarios).
+
 Items 1–7 and 10–11 are done. Commits in order:
 
 | Step                | Commit  | What landed                                                                                                                                                                             |
@@ -187,9 +205,9 @@ The open list is now empty: every item from the December 6 plan has shipped.
 
 Fifteenth-cycle completions (2026-12-06, all CI green):
 
-| Item | Commit | What landed |
-| --- | --- | --- |
-| Arrival chain end-to-end | d0ffdbb | Nine interrelated bugs fixed: stale airport reference after loadScenario, premature stabilisedOnFinal at any distance, world-origin arrival placement instead of threshold-relative, insufficient entry distance (55→120 km), translateLanding forcing phase=APPROACH, approach speed gated by alongAxis<0, inverted lateral correction sign, 300m turn tolerance vs 23m runway half-width, and touchdown detection requiring exact paved surface. Full chain verified: APPROACH→FINAL_APPROACH→TOUCHDOWN→LANDING_ROLL→TAXI_IN→AT_GATE_COMPLETED in ~1987s. |
-| Centreline repositioning on clearance | da22192 | Procedure-turn + lateral-correction spiral replaced with deterministic repositioning: when CLEAR_TO_LAND is issued and cross-track offset exceeds 1 km, the aircraft is moved onto the assigned runway's extended centreline at the same distance along axis. Models an ATC vectors clearance. PendingChange gains a position field; applyPendingChanges applies it atomically with the clearance. Arrivals now complete reliably even when issued during concurrent departure operations (~419s from CTL to gate). |
-| Parallel operations verified | (this commit) | JAL101 departs RWY32L while ANA202 arrives on RWY32R simultaneously. Both complete full chains without conflict: JAL101 reaches EN_ROUTE_DEPARTURE at +346s; ANA202 reaches AT_GATE_COMPLETED at +1244s. |
-| Automated benchmark | (this commit) | Headless benchmark with auto-issued commands: 13 commands across 5 aircraft over ~2000s sim time, 832ms wall time, 26 MB peak memory. Exposed and validated command deduplication fix (processReadbacks stack overflow from repeated CTO issuance). ANA202 and SKY404 complete full arrival chains; departures receive all ground commands but require longer window for EXITED_AIRSPACE. |
+| Item                                  | Commit        | What landed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arrival chain end-to-end              | d0ffdbb       | Nine interrelated bugs fixed: stale airport reference after loadScenario, premature stabilisedOnFinal at any distance, world-origin arrival placement instead of threshold-relative, insufficient entry distance (55→120 km), translateLanding forcing phase=APPROACH, approach speed gated by alongAxis<0, inverted lateral correction sign, 300m turn tolerance vs 23m runway half-width, and touchdown detection requiring exact paved surface. Full chain verified: APPROACH→FINAL_APPROACH→TOUCHDOWN→LANDING_ROLL→TAXI_IN→AT_GATE_COMPLETED in ~1987s. |
+| Centreline repositioning on clearance | da22192       | Procedure-turn + lateral-correction spiral replaced with deterministic repositioning: when CLEAR_TO_LAND is issued and cross-track offset exceeds 1 km, the aircraft is moved onto the assigned runway's extended centreline at the same distance along axis. Models an ATC vectors clearance. PendingChange gains a position field; applyPendingChanges applies it atomically with the clearance. Arrivals now complete reliably even when issued during concurrent departure operations (~419s from CTL to gate).                                         |
+| Parallel operations verified          | (this commit) | JAL101 departs RWY32L while ANA202 arrives on RWY32R simultaneously. Both complete full chains without conflict: JAL101 reaches EN_ROUTE_DEPARTURE at +346s; ANA202 reaches AT_GATE_COMPLETED at +1244s.                                                                                                                                                                                                                                                                                                                                                    |
+| Automated benchmark                   | (this commit) | Headless benchmark with auto-issued commands: 13 commands across 5 aircraft over ~2000s sim time, 832ms wall time, 26 MB peak memory. Exposed and validated command deduplication fix (processReadbacks stack overflow from repeated CTO issuance). ANA202 and SKY404 complete full arrival chains; departures receive all ground commands but require longer window for EXITED_AIRSPACE.                                                                                                                                                                   |
