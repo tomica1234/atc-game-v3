@@ -102,9 +102,21 @@ Second-cycle completions (2026-12-06, all CI green):
 | Itami airport     | 7124478 | RJOO/ITM data: two parallel runways (2999×61 m and 1828×46 m on the 140/320 axis), North/South terminals, parallel taxiways with cross-links, five gates. Sources recorded in the file header; simplifications listed. Validator accepts L/C/R designations. 6 tests. |
 | Sector separation | 3f7b9a3 | Rule-based control-section handoff on every phase change (GROUND→TOWER→DEPARTURE for departures, APPROACH→TOWER→GROUND for arrivals). Visible in the strip list. 3 tests.                                                                                             |
 
+Third-cycle completions (2026-12-06, all CI green):
+
+| Item                        | Commit  | What landed                                                                                                                                                                                                                                   |
+| --------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Itami geometry from lat/lon | 3b6ece0 | geo-projection.ts + runway-builder.ts derive length, headings and runway number from published threshold coordinates; the hand-typed contradictions (320° over a 135° axis, 1828 m over 2588 m) cannot recur. 13 geometric consistency tests. |
+| Airport registry            | 1d881e1 | Scenarios resolve their airport by id; the engine rebuilds every airport-dependent subsystem on load. UI no longer imports SAKURA_AIRPORT.                                                                                                    |
+| Itami intro stage           | 5610168 | itami-intro-01 (3 departures, 2 arrivals, parallel 32L/32R) selectable and playable; radio callsigns follow the airport. Browser verified.                                                                                                    |
+| Stop/resume taxi            | 0656a22 | STOP_TAXI / RESUME_TAXI freeze and release an aircraft without cancelling its route; UI buttons switch with state.                                                                                                                            |
+| Route choice on map         | 0f5e4ab | Candidates show metres and estimated minutes; all candidate polylines draw on the map while a choice is pending.                                                                                                                              |
+
 Still open:
 
-- Ground conflict _gameplay_: the detection exists; congestion modelling and explicit
-  hold/re-route decisions on taxiways are not built yet.
+- Ground conflict _gameplay_ depth: congestion modelling, taxiway re-route decisions
+  and deadlock reporting beyond stop/resume.
+- Control section tabs and per-section radio queues (DEL/GND/TWR/DEP/APP as player
+  duties with auto-controllers for the rest).
 - 3D-readiness audit: confirm sim/render separation holds for a future 3D renderer.
-- Itami is data-only: no scenario runs there yet, and the engine still defaults to Sakura.
+- Itami stages 2–4 (departure rush, arrival rush, integrated control).
