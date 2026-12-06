@@ -299,9 +299,14 @@ export const MVP_PROFILES: readonly AircraftPerformanceProfile[] = [
   E190_PROFILE,
 ];
 
-const PROFILE_BY_TYPE: ReadonlyMap<AircraftType, AircraftPerformanceProfile> = new Map(
-  MVP_PROFILES.map((profile) => [profile.type, profile]),
-);
+const PROFILE_BY_TYPE: ReadonlyMap<AircraftType, AircraftPerformanceProfile> = new Map<
+  AircraftType,
+  AircraftPerformanceProfile
+>([
+  ...MVP_PROFILES.map((profile) => [profile.type, profile] as const),
+  // Aliases for common ICAO type designators used in scenarios and the renderer.
+  ['B77W', B777_PROFILE],
+]);
 
 /** Look up a profile by aircraft type. Throws for an unknown type. */
 export function getPerformanceProfile(type: AircraftType): AircraftPerformanceProfile {
