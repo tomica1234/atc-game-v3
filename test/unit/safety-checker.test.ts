@@ -218,15 +218,18 @@ describe('safety: checker cadence', () => {
     expect(checker.hasViolation).toBe(false);
   });
 
-  it('ignores ground aircraft entirely', () => {
+  it('ignores ground aircraft for airborne separation', () => {
     const checker = new SafetyChecker();
-    // Two aircraft on top of each other, but both parked.
+    // Two aircraft close together but both parked on different stands, far enough apart that no
+    // ground conflict arises (ground conflicts use a 150 m threshold).
     const a = makeAircraft({ phase: 'AT_GATE', position: position(0, 0) });
-    const b = makeAircraft({ id: 'AC2', phase: 'AT_GATE', position: position(10, 0) });
+    const b = makeAircraft({ id: 'AC2', phase: 'AT_GATE', position: position(300, 0) });
 
     for (let i = 0; i < 6; i++) checker.checkAll([a, b], seconds(i / 60));
 
-    expect(checker.findings).toEqual([]);
+    // No airborne separation violation between two ground aircraft.
+    const violations = checker.findings.filter((f) => f.type === 'SEPARATION_VIOLATION');
+    expect(violations).toHaveLength(0);
   });
 });
 

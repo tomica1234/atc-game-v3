@@ -344,6 +344,19 @@ export class GameController {
       updateCommandPanel(this.ui.commandPanel, selected);
     }
 
+    // Surface an active ground conflict on the status line so the player knows to resolve it.
+    const groundConflict = this.engine
+      .getSafetyChecker()
+      .findings.find((f) => f.type === 'GROUND_CONFLICT');
+    if (groundConflict !== undefined && groundConflict.type === 'GROUND_CONFLICT') {
+      const a1 = aircraft.find((a) => a.id === groundConflict.aircraft1)?.callsign ?? '?';
+      const a2 = aircraft.find((a) => a.id === groundConflict.aircraft2)?.callsign ?? '?';
+      setStatusText(
+        this.ui.statusLine,
+        `警告: ${a1} と ${a2} が接近中 (${Math.round(groundConflict.distanceMeters)}m)`,
+      );
+    }
+
     // The log only grows, so its length plus the newest id is enough to detect a change.
     const log = this.engine.getRadioSystem().messageLog;
     const logSignature = `${log.length}:${log[log.length - 1]?.message.id ?? ''}`;

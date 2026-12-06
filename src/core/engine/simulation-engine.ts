@@ -108,6 +108,14 @@ export type SimulationEvent =
       readonly severity: 'SEVERE' | 'MODERATE' | 'MINOR';
       readonly atSeconds: Seconds;
     }
+  | {
+      readonly type: 'GROUND_CONFLICT';
+      readonly aircraft1: AircraftId;
+      readonly aircraft2: AircraftId;
+      readonly distanceMeters: number;
+      readonly severity: 'SEVERE' | 'MODERATE' | 'MINOR';
+      readonly atSeconds: Seconds;
+    }
   | { readonly type: 'RUNWAY_OCCUPIED'; readonly runway: string; readonly aircraftId: AircraftId }
   | { readonly type: 'RUNWAY_VACATED'; readonly runway: string; readonly aircraftId: AircraftId }
   | { readonly type: 'RADIO_MESSAGE'; readonly message: RadioMessage }
@@ -1026,6 +1034,17 @@ export class SimulationEngine {
           aircraft2: finding.aircraft2,
           lateralDistanceNM: finding.lateralDistanceNM,
           verticalDistanceFT: finding.verticalDistanceFT,
+          atSeconds: now,
+        });
+        break;
+
+      case 'GROUND_CONFLICT':
+        this.pendingEvents.push({
+          type: 'GROUND_CONFLICT',
+          aircraft1: finding.aircraft1,
+          aircraft2: finding.aircraft2,
+          distanceMeters: finding.distanceMeters,
+          severity: finding.severity,
           atSeconds: now,
         });
         break;

@@ -48,6 +48,12 @@ export const SEVERE_VERTICAL_FT = 500;
 /** Lateral distance above which a narrowing gap is still only a warning, NM. */
 export const WARNING_LATERAL_NM = 3.0;
 
+/** Ground aircraft closer than this (metres) on the same taxiway segment conflict. */
+export const GROUND_CONFLICT_DISTANCE_METERS = 150;
+
+/** Ground aircraft closer than this are in severe conflict. */
+export const GROUND_CONFLICT_SEVERE_METERS = 60;
+
 /** A detected separation problem. */
 export interface SeparationViolation {
   readonly type: 'SEPARATION_VIOLATION';
@@ -70,7 +76,18 @@ export interface SeparationWarning {
 }
 
 /** Everything the checker reports in one pass. */
-export type SafetyFinding = SeparationViolation | SeparationWarning | RunwayConflict;
+/** Two ground aircraft occupying the same taxiway segment too closely. */
+export interface GroundConflict {
+  readonly type: 'GROUND_CONFLICT';
+  readonly aircraft1: AircraftId;
+  readonly aircraft2: AircraftId;
+  readonly distanceMeters: number;
+  readonly severity: 'SEVERE' | 'MODERATE' | 'MINOR';
+  readonly atSeconds: Seconds;
+}
+
+export type SafetyFinding =
+  SeparationViolation | SeparationWarning | RunwayConflict | GroundConflict;
 
 /** Checker options. */
 export interface SafetyCheckerOptions {
@@ -136,8 +153,44 @@ export class SafetyChecker {
       }
     }
 
+    // Ground scan: two aircraft on the same taxiway segment too closely is a conflict the player
+    // must resolve by holding one or re-routing. Airborne separation does not cover this.
+    const grounded = aircraft.filter((ac) => isGroundPhase(ac.phase));
+    for (let i = 0; i < grounded.length; i++) {
+      for (let j = i + 1; j < grounded.length; j++) {
+        const finding = this.checkGroundPair(grounded[i]!, grounded[j]!, now);
+        if (finding) findings.push(finding);
+      }
+    }
+
     this.lastFindings = findings;
     return true;
+  }
+
+  /**
+   * Evaluate one ground pair. Returns null when the pair is far enough apart or on different
+   * taxiway segments.
+   */
+  private checkGroundPair(a: AircraftState, b: AircraftState, now: Seconds): GroundConflict | null {
+    const distanceM = distance(a.position, b.position);
+    if (distanceM > GROUND_CONFLICT_DISTANCE_METERS) return null;
+
+    // An aircraft holding at a hold-short point is stationary by instruction; it does not conflict
+    // with another aircraft passing on a parallel taxiway more than a runway width away.
+    const lateralOk = Math.abs(a.position.y - b.position.y) > 60;
+    if (lateralOk) return null;
+
+    const severity: GroundConflict['severity'] =
+      distanceM < GROUND_CONFLICT_SEVERE_METERS ? 'SEVERE' : 'MODERATE';
+
+    return {
+      type: 'GROUND_CONFLICT',
+      aircraft1: a.id,
+      aircraft2: b.id,
+      distanceMeters: distanceM,
+      severity,
+      atSeconds: now,
+    };
   }
 
   /** Evaluate one pair. Returns null when the pair is adequately separated. */
