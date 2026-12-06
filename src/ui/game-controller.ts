@@ -18,6 +18,7 @@ import {
   type TaxiRoute,
 } from '../core/airport/taxiway-graph';
 import { altitudeMSL } from '../core/units/altitude';
+import type { HeadingDegrees } from '../core/units/angle';
 import type { WorldPosition } from '../core/math/vector2d';
 import { knots } from '../core/units/speed';
 import {
@@ -720,6 +721,32 @@ export class GameController {
 
       case 'RESUME_TAXI':
         return this.unwrap(this.engine.issueCommand({ type: 'RESUME_TAXI', aircraftId }));
+
+      case 'CROSS_RUNWAY':
+        return this.unwrap(
+          this.engine.issueCommand({
+            type: 'CROSS_RUNWAY',
+            aircraftId,
+            runway: this.resolveRunwayFor(aircraftId),
+          }),
+        );
+
+      case 'CHANGE_HEADING': {
+        // For now, assign a heading that turns the aircraft toward the assigned runway's final
+        // approach track. A future iteration could present a heading picker dialog.
+        const aircraft = this.engine.getAircraftManager().get(aircraftId);
+        const runwayId = this.resolveRunwayFor(aircraftId);
+        const airport = this.engine.getAirport();
+        const runway = airport.runways.find((r) => r.id === runwayId);
+        const heading = runway ? runway.physicalHeadingTrue : (aircraft?.targetHeading ?? 0);
+        return this.unwrap(
+          this.engine.issueCommand({
+            type: 'CHANGE_HEADING',
+            aircraftId,
+            heading: heading as HeadingDegrees,
+          }),
+        );
+      }
 
       default:
         return { accepted: false, rejection: { detail: `未対応の指令: ${command}` } };

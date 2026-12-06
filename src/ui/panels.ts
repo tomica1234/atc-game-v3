@@ -453,6 +453,10 @@ export function availableCommands(
       // aircraft can be told to slow down or stop before the runway without cancelling its route.
       commands.push({ label: '速度 15 kt', command: 'SET_SPEED_15' });
       commands.push({ label: '速度 30 kt', command: 'SET_SPEED_30' });
+
+      // Crossing clearance is separate from taxi clearance per P0-2.3. An aircraft that needs
+      // to cross an active runway while taxiing requires explicit authorization.
+      commands.push({ label: '滑走路.crossing', command: 'CROSS_RUNWAY' });
       break;
     }
 
@@ -486,12 +490,14 @@ export function availableCommands(
       // Heading and speed control for arrivals: spec §4 asks for these, and the engine has them.
       commands.push({ label: '速度 250 kt', command: 'SET_SPEED_250' });
       commands.push({ label: '速度 280 kt', command: 'SET_SPEED_280' });
+      commands.push({ label: '針路変更', command: 'CHANGE_HEADING' });
       break;
     }
 
     case 'DESCENT': {
       commands.push({ label: '着陸許可', command: 'CLEAR_TO_LAND' });
       commands.push({ label: '速度 180 kt', command: 'SET_SPEED_180' });
+      commands.push({ label: '針路変更', command: 'CHANGE_HEADING' });
       break;
     }
 
