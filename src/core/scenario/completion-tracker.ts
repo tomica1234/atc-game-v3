@@ -118,20 +118,29 @@ export function checkCompletion(
   // the flights that finished successfully would stop counting the moment they left.
   const completedCount = countCompletedAircraft(inputs.aircraft) + (inputs.departedAircraft ?? 0);
 
-  // 1. Success is checked first. A scenario whose criteria are all met has been won, and reporting
-  // it as TIME_EXPIRED because the clock also ran out would grade a good shift on a technicality.
+  // 1. Success requires ALL conditions met, not just objectives + minimum count.
+  // §14 audit: Previously returned SUCCESS before checking separation violations, delay,
+  // or grade. Now all criteria are verified before declaring success.
   //
-  // The bar is the scenario's own successCriteria.minimumAircraftCompleted, not "every scheduled
-  // aircraft". Requiring the whole schedule would make a tutorial that asks for two of four
-  // unwinnable unless the player happened to fly all of them.
+  // Condition priority (all must pass for SUCCESS):
+  //   a. All PRIMARY objectives met (derived from fleet state or marked manually)
+  //   b. completedCount >= minimumAircraftCompleted
+  //   c. separationViolations <= maximumSeparationViolations
+  //   d. averageDelayMinutes <= maximumDelayMinutes (when defined)
+  //   e. currentGrade >= requiredGrade (when defined)
   if (
     allPrimaryObjectivesMet(definition, inputs) &&
-    completedCount >= criteria.minimumAircraftCompleted
+    completedCount >= criteria.minimumAircraftCompleted &&
+    inputs.separationViolations <= criteria.maximumSeparationViolations &&
+    (criteria.maximumDelayMinutes === undefined ||
+      inputs.averageDelayMinutes <= criteria.maximumDelayMinutes) &&
+    (criteria.requiredGrade === undefined ||
+      gradeMeetsOrExceeds(inputs.currentGrade, criteria.requiredGrade))
   ) {
     return {
       complete: true,
       kind: 'SUCCESS',
-      reason: 'All objectives completed',
+      reason: 'All objectives and criteria completed',
     };
   }
 
@@ -171,19 +180,8 @@ export function checkCompletion(
     };
   }
 
-  // 6. Every primary objective met and the required number of aircraft finished.
-  if (
-    allPrimaryObjectivesMet(definition, inputs) &&
-    completedCount >= criteria.minimumAircraftCompleted
-  ) {
-    return {
-      complete: true,
-      kind: 'SUCCESS',
-      reason: 'All objectives completed',
-    };
-  }
-
-  // Still running.
+  // Still running. (The duplicate SUCCESS check was removed per §14 audit;
+  // the comprehensive check at step 1 above covers all conditions.)
   return { complete: false, kind: null, reason: null };
 }
 
