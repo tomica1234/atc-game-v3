@@ -81,7 +81,13 @@ describe('§16 Regression Tests', () => {
 
           switch (ac.phase) {
             case 'AT_GATE':
-              if (engine.issueCommand({ type: 'PUSHBACK_APPROVED', aircraftId: ac.id, direction: 'RIGHT' }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'PUSHBACK_APPROVED',
+                  aircraftId: ac.id,
+                  direction: 'RIGHT',
+                }).accepted
+              )
                 commanded.add(key);
               break;
             case 'TAXI_OUT': {
@@ -93,18 +99,38 @@ describe('§16 Regression Tests', () => {
               for (const nid of graph.getNodeIds()) {
                 const node = graph.getNode(nid);
                 if (!node) continue;
-                const d = Math.hypot(node.position.x - ac.position.x, node.position.y - ac.position.y);
-                if (d < minD) { minD = d; nearest = nid; }
+                const d = Math.hypot(
+                  node.position.x - ac.position.x,
+                  node.position.y - ac.position.y,
+                );
+                if (d < minD) {
+                  minD = d;
+                  nearest = nid;
+                }
               }
               if (nearest) {
                 const route = graph.findPath(nearest, dest);
-                if (route && engine.issueCommand({ type: 'TAXI_CLEARANCE', aircraftId: ac.id, routeNodeIds: route.nodeIds, destination: dest }).accepted)
+                if (
+                  route &&
+                  engine.issueCommand({
+                    type: 'TAXI_CLEARANCE',
+                    aircraftId: ac.id,
+                    routeNodeIds: route.nodeIds,
+                    destination: dest,
+                  }).accepted
+                )
                   commanded.add(key);
               }
               break;
             }
             case 'WAITING_BEFORE_RUNWAY':
-              if (engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId: ac.id, runway: ac.assignedRunway ?? 'RWY32L' }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'CLEAR_TAKEOFF',
+                  aircraftId: ac.id,
+                  runway: ac.assignedRunway ?? 'RWY32L',
+                }).accepted
+              )
                 commanded.add(key);
               break;
           }
@@ -121,8 +147,10 @@ describe('§16 Regression Tests', () => {
 
       // §16 Test A requirement: zero physics violations for all ticks
       const violations = engine.getPhysicsViolations();
-      const teleportations = violations.filter(v => v.violationType === 'TELEPORTATION');
-      const headingChanges = violations.filter(v => v.violationType === 'EXCESSIVE_HEADING_CHANGE');
+      const teleportations = violations.filter((v) => v.violationType === 'TELEPORTATION');
+      const headingChanges = violations.filter(
+        (v) => v.violationType === 'EXCESSIVE_HEADING_CHANGE',
+      );
 
       expect(teleportations).toHaveLength(0);
       expect(headingChanges).toHaveLength(0);
@@ -150,7 +178,13 @@ describe('§16 Regression Tests', () => {
 
           switch (ac.phase) {
             case 'AT_GATE':
-              if (engine.issueCommand({ type: 'PUSHBACK_APPROVED', aircraftId: ac.id, direction: 'RIGHT' }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'PUSHBACK_APPROVED',
+                  aircraftId: ac.id,
+                  direction: 'RIGHT',
+                }).accepted
+              )
                 commanded.add(key);
               break;
             case 'TAXI_OUT': {
@@ -162,12 +196,26 @@ describe('§16 Regression Tests', () => {
               for (const nid of graph.getNodeIds()) {
                 const node = graph.getNode(nid);
                 if (!node) continue;
-                const d = Math.hypot(node.position.x - ac.position.x, node.position.y - ac.position.y);
-                if (d < minD) { minD = d; nearest = nid; }
+                const d = Math.hypot(
+                  node.position.x - ac.position.x,
+                  node.position.y - ac.position.y,
+                );
+                if (d < minD) {
+                  minD = d;
+                  nearest = nid;
+                }
               }
               if (nearest) {
                 const route = graph.findPath(nearest, dest);
-                if (route && engine.issueCommand({ type: 'TAXI_CLEARANCE', aircraftId: ac.id, routeNodeIds: route.nodeIds, destination: dest }).accepted)
+                if (
+                  route &&
+                  engine.issueCommand({
+                    type: 'TAXI_CLEARANCE',
+                    aircraftId: ac.id,
+                    routeNodeIds: route.nodeIds,
+                    destination: dest,
+                  }).accepted
+                )
                   commanded.add(key);
               }
               break;
@@ -178,7 +226,11 @@ describe('§16 Regression Tests', () => {
             reachedWaiting = true;
             // Issue LINE_UP_AND_WAIT instead of CLEAR_TAKEOFF
             if (!commanded.has(`${ac.id}:LINEUP`)) {
-              engine.issueCommand({ type: 'LINE_UP_AND_WAIT', aircraftId: ac.id, runway: ac.assignedRunway ?? 'RWY32L' });
+              engine.issueCommand({
+                type: 'LINE_UP_AND_WAIT',
+                aircraftId: ac.id,
+                runway: ac.assignedRunway ?? 'RWY32L',
+              });
               commanded.add(`${ac.id}:LINEUP`);
             }
           }
@@ -192,7 +244,7 @@ describe('§16 Regression Tests', () => {
       // After LINE_UP_AND_WAIT, aircraft should enter runway and align but NOT take off.
       // Check that it reaches LINED_UP or beyond but stays there (no TAKEOFF_ROLL without CLEAR_TAKEOFF).
       const finalSnapshot = engine.snapshot();
-      const dep = finalSnapshot.aircraft.find(a => a.operation === 'DEPARTURE');
+      const dep = finalSnapshot.aircraft.find((a) => a.operation === 'DEPARTURE');
 
       if (dep) {
         // Should be in ENTERING_RUNWAY, LINING_UP, or LINED_UP — not TAKEOFF_ROLL or beyond
@@ -228,7 +280,7 @@ describe('§16 Regression Tests', () => {
       }
 
       const violations = engine.getPhysicsViolations();
-      const teleports = violations.filter(v => v.violationType === 'TELEPORTATION');
+      const teleports = violations.filter((v) => v.violationType === 'TELEPORTATION');
 
       // With the runway entry state machine, there should be NO teleportation
       // because movement is continuous via stepRunwayEntry.
