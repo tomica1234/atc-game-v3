@@ -29,6 +29,21 @@ interface AircraftResult {
   readonly completionPhase: string | null;
   readonly completionReason: string; // 'normal_departure' | 'normal_arrival' | 'in_flight' | 'not_spawned' | 'time_limit' | 'crashed' | 'abnormal_removal' | 'other'
   readonly goAroundCount: number;
+
+  // §13: Detailed diagnostics for incomplete aircraft investigation
+  readonly finalPosition?: { x: number; y: number };
+  readonly finalAltitude?: number;
+  readonly finalSpeed?: number;
+  readonly finalHeading?: number;
+  readonly assignedRunway?: string | null;
+  readonly lastCommandType?: string | null;
+  readonly lastCommandAccepted?: boolean | null;
+  readonly awaitingReadback?: boolean;
+  readonly taxiRouteNodeIds?: readonly string[] | null;
+  readonly distanceTravelledOnRunway?: number;
+  readonly hasRotated?: boolean;
+  readonly touchdownDetected?: boolean;
+  readonly fuelState?: string;
 }
 
 interface StageMetrics {
@@ -107,7 +122,9 @@ function findNearestNode(
 }
 
 function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
-  const engine = new SimulationEngine({ seed });
+  // §17: Use FULL_SCHEDULE_VALIDATION mode so all scheduled aircraft are processed
+  // even after game success criteria are met. This allows comprehensive validation.
+  const engine = new SimulationEngine({ seed, validationMode: 'FULL_SCHEDULE_VALIDATION' });
   engine.loadScenario(stage.scenario);
 
   const graph = engine.getTaxiwayGraph();
@@ -359,12 +376,31 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
       reason = 'other';
     }
 
+    // §13: Populate diagnostic fields from final snapshot if aircraft is still present.
+    const acFinal = finalSnapshot.aircraft.find((a) => a.id === id);
+
+    const diagnostics = acFinal
+      ? {
+          finalPosition: { x: acFinal.position.x, y: acFinal.position.y },
+          finalAltitude: acFinal.altitude,
+          finalSpeed: Number(acFinal.speed),
+          finalHeading: Number(acFinal.heading),
+          assignedRunway: acFinal.assignedRunway,
+          taxiRouteNodeIds: acFinal.taxiRouteNodeIds,
+          distanceTravelledOnRunway: acFinal.distanceTravelledOnRunway,
+          hasRotated: acFinal.hasRotated,
+          touchdownDetected: acFinal.touchdownDetected,
+          fuelState: acFinal.fuelState,
+        }
+      : {};
+
     results.push({
       ...result,
       spawnedAtTick: spawnedAtTick.get(id) ?? null,
       completionPhase,
       completionReason: reason,
       goAroundCount: gaCount,
+      ...diagnostics,
     });
   }
 
@@ -380,6 +416,16 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
         completionPhase: ac.phase,
         completionReason: ac.phase === 'AT_GATE_COMPLETED' ? 'normal_arrival' : 'in_flight',
         goAroundCount: goAroundCounts.get(ac.id) ?? 0,
+        finalPosition: { x: ac.position.x, y: ac.position.y },
+        finalAltitude: ac.altitude,
+        finalSpeed: Number(ac.speed),
+        finalHeading: Number(ac.heading),
+        assignedRunway: ac.assignedRunway,
+        taxiRouteNodeIds: ac.taxiRouteNodeIds,
+        distanceTravelledOnRunway: ac.distanceTravelledOnRunway,
+        hasRotated: ac.hasRotated,
+        touchdownDetected: ac.touchdownDetected,
+        fuelState: ac.fuelState,
       });
       if (ac.phase === 'AT_GATE_COMPLETED') normalArrCompleted++;
       else inFlightCount++;

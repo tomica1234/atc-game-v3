@@ -26,7 +26,20 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -799.5893037593518,
+          "y": 385.0420706277479
+        },
+        "finalAltitude": 149.77777777685094,
+        "finalSpeed": 8,
+        "finalHeading": 358.4272388132373,
+        "assignedRunway": "RWY27",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JAL789",
@@ -36,7 +49,20 @@
         "spawnedAtTick": 7199,
         "completionPhase": null,
         "completionReason": "in_flight",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -491.5927777777988,
+          "y": 400
+        },
+        "finalAltitude": 100,
+        "finalSpeed": 25,
+        "finalHeading": 90,
+        "assignedRunway": "RWY27",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": false,
+        "fuelState": "FULL"
       }
     ],
     "normalDepartureCompleted": 1,
@@ -65,7 +91,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 6638.463146
+    "wallTimeMs": 6622.068824
   },
   {
     "stageId": "morning-rush-01",
@@ -94,7 +120,20 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "in_flight",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -891.4751481480195,
+          "y": 400
+        },
+        "finalAltitude": 100,
+        "finalSpeed": 25,
+        "finalHeading": 90,
+        "assignedRunway": "RWY27",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": false,
+        "fuelState": "FULL"
       },
       {
         "aircraftId": "JL303",
@@ -104,7 +143,20 @@
         "spawnedAtTick": 17999,
         "completionPhase": null,
         "completionReason": "in_flight",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -491.5927777777988,
+          "y": 400
+        },
+        "finalAltitude": 100,
+        "finalSpeed": 25,
+        "finalHeading": 90,
+        "assignedRunway": "RWY27",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": false,
+        "fuelState": "FULL"
       },
       {
         "aircraftId": "NH404",
@@ -124,7 +176,20 @@
         "spawnedAtTick": 17999,
         "completionPhase": null,
         "completionReason": "in_flight",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": 418.3729863088197,
+          "y": -0.026259153583140953
+        },
+        "finalAltitude": 149.7500000142869,
+        "finalSpeed": 0,
+        "finalHeading": 269.9901592858023,
+        "assignedRunway": "RWY27",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "FULL"
       }
     ],
     "normalDepartureCompleted": 2,
@@ -153,7 +218,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 5225.7304380000005
+    "wallTimeMs": 7369.472298
   },
   {
     "stageId": "itami-intro-01",
@@ -182,7 +247,20 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -1116.4270269294454,
+          "y": 516.7380404522906
+        },
+        "finalAltitude": 99.86111111018849,
+        "finalSpeed": 8,
+        "finalHeading": 135.841881551793,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JAL303",
@@ -202,7 +280,20 @@
         "spawnedAtTick": 17999,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -977.4640055528979,
+          "y": 377.6741721898903
+        },
+        "finalAltitude": 99.77777779212929,
+        "finalSpeed": 8,
+        "finalHeading": 135.56964534393717,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JAL505",
@@ -241,16 +332,16 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 1608.5365149999998
+    "wallTimeMs": 1722.924430000001
   },
   {
     "stageId": "itami-departure-rush-01",
     "seed": 42,
-    "totalTicks": 432000,
-    "simTimeSeconds": 7200,
+    "totalTicks": 177523,
+    "simTimeSeconds": 2959,
     "scheduledCount": 11,
-    "spawnedCount": 8,
-    "unspawnedCount": 3,
+    "spawnedCount": 11,
+    "unspawnedCount": 0,
     "aircraftResults": [
       {
         "aircraftId": "JL101",
@@ -317,9 +408,9 @@
         "callsign": "JAL707",
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 840,
-        "spawnedAtTick": null,
-        "completionPhase": null,
-        "completionReason": "not_spawned",
+        "spawnedAtTick": 32399,
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
         "goAroundCount": 0
       },
       {
@@ -327,9 +418,9 @@
         "callsign": "AIRDO808",
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 960,
-        "spawnedAtTick": null,
-        "completionPhase": null,
-        "completionReason": "not_spawned",
+        "spawnedAtTick": 39599,
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
         "goAroundCount": 0
       },
       {
@@ -340,7 +431,20 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -1116.3731324329274,
+          "y": 516.7668999238861
+        },
+        "finalAltitude": 99.77777779212929,
+        "finalSpeed": 8,
+        "finalHeading": 136.06710369643315,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "NH1010",
@@ -350,55 +454,81 @@
         "spawnedAtTick": 17999,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -977.5022681560305,
+          "y": 377.6719995328388
+        },
+        "finalAltitude": 99.86111111018849,
+        "finalSpeed": 8,
+        "finalHeading": 135.4592689297101,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JL1111",
         "callsign": "JAL1111",
         "operation": "ARRIVAL",
         "scheduledTimeSeconds": 2400,
-        "spawnedAtTick": null,
+        "spawnedAtTick": 71999,
         "completionPhase": null,
-        "completionReason": "not_spawned",
-        "goAroundCount": 0
+        "completionReason": "normal_arrival",
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -870.0675195130705,
+          "y": 761.0896970559609
+        },
+        "finalAltitude": 99.77777779212929,
+        "finalSpeed": 8,
+        "finalHeading": 109.89037055191767,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       }
     ],
-    "normalDepartureCompleted": 6,
-    "normalArrivalCompleted": 2,
+    "normalDepartureCompleted": 8,
+    "normalArrivalCompleted": 3,
     "inFlightCount": 0,
-    "notSpawnedCount": 3,
+    "notSpawnedCount": 0,
     "timeLimitExceededCount": 0,
     "crashedCount": 0,
     "abnormalRemovalCount": 0,
-    "spawnRate": 0.7272727272727273,
-    "normalCompletionRateVsScheduled": 0.7272727272727273,
+    "spawnRate": 1,
+    "normalCompletionRateVsScheduled": 1,
     "normalCompletionRateVsSpawned": 1,
-    "departureCompletionRate": 0.75,
-    "arrivalCompletionRate": 0.6666666666666666,
-    "stageClearRate": 0.7272727272727273,
-    "totalViolationsLogged": 2,
-    "cumulativeViolations": 2,
+    "departureCompletionRate": 1,
+    "arrivalCompletionRate": 1,
+    "stageClearRate": 1,
+    "totalViolationsLogged": 3,
+    "cumulativeViolations": 3,
     "capHit": false,
     "teleportationCount": 0,
-    "speedChangeCount": 2,
+    "speedChangeCount": 3,
     "altitudeChangeCount": 0,
     "headingChangeCount": 0,
     "nanCount": 0,
     "midairStopCount": 0,
-    "groundCommandsIssued": 12,
-    "towerCommandsIssued": 6,
-    "departureCommandsIssued": 6,
-    "approachCommandsIssued": 6,
-    "wallTimeMs": 2291.7623170000006
+    "groundCommandsIssued": 16,
+    "towerCommandsIssued": 8,
+    "departureCommandsIssued": 8,
+    "approachCommandsIssued": 9,
+    "wallTimeMs": 13514.576045000002
   },
   {
     "stageId": "itami-arrival-rush-01",
     "seed": 42,
-    "totalTicks": 432000,
-    "simTimeSeconds": 7200,
+    "totalTicks": 156994,
+    "simTimeSeconds": 2617,
     "scheduledCount": 11,
-    "spawnedCount": 6,
-    "unspawnedCount": 5,
+    "spawnedCount": 11,
+    "unspawnedCount": 0,
     "aircraftResults": [
       {
         "aircraftId": "JL101",
@@ -408,7 +538,20 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -870.0495468955181,
+          "y": 761.077599312525
+        },
+        "finalAltitude": 99.75000001617252,
+        "finalSpeed": 8,
+        "finalHeading": 109.87019139105928,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "NH202",
@@ -418,7 +561,20 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -729.3986173436647,
+          "y": 625.371818106076
+        },
+        "finalAltitude": 99.8055555546378,
+        "finalSpeed": 8,
+        "finalHeading": 124.02808390096959,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JL303",
@@ -428,7 +584,20 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -591.1456858836381,
+          "y": 487.77062158986973
+        },
+        "finalAltitude": 99.77777779187261,
+        "finalSpeed": 8,
+        "finalHeading": 125.83373818354812,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "7J404",
@@ -438,7 +607,20 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -1116.372471858807,
+          "y": 516.7643545653108
+        },
+        "finalAltitude": 99.83333335027947,
+        "finalSpeed": 8,
+        "finalHeading": 136.06215817460503,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JL505",
@@ -448,27 +630,66 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -977.4631068294763,
+          "y": 377.6723484293161
+        },
+        "finalAltitude": 99.75000001591624,
+        "finalSpeed": 8,
+        "finalHeading": 135.56721129371812,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "NH606",
         "callsign": "ANA606",
         "operation": "ARRIVAL",
         "scheduledTimeSeconds": 1380,
-        "spawnedAtTick": null,
+        "spawnedAtTick": 10799,
         "completionPhase": null,
-        "completionReason": "not_spawned",
-        "goAroundCount": 0
+        "completionReason": "normal_arrival",
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -869.58680311538,
+          "y": 762.269346239525
+        },
+        "finalAltitude": 99.86111111019008,
+        "finalSpeed": 8,
+        "finalHeading": 114.76997443565125,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JL707",
         "callsign": "JAL707",
         "operation": "ARRIVAL",
         "scheduledTimeSeconds": 1620,
-        "spawnedAtTick": null,
+        "spawnedAtTick": 25199,
         "completionPhase": null,
-        "completionReason": "not_spawned",
-        "goAroundCount": 0
+        "completionReason": "normal_arrival",
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -729.7267140915799,
+          "y": 624.8214734642005
+        },
+        "finalAltitude": 99.83333334716744,
+        "finalSpeed": 8,
+        "finalHeading": 121.57369109495909,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JL808",
@@ -485,9 +706,9 @@
         "callsign": "ANA909",
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 780,
-        "spawnedAtTick": null,
-        "completionPhase": null,
-        "completionReason": "not_spawned",
+        "spawnedAtTick": 28799,
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
         "goAroundCount": 0
       },
       {
@@ -495,9 +716,9 @@
         "callsign": "JAL1010",
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 1260,
-        "spawnedAtTick": null,
-        "completionPhase": null,
-        "completionReason": "not_spawned",
+        "spawnedAtTick": 57599,
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
         "goAroundCount": 0
       },
       {
@@ -505,48 +726,48 @@
         "callsign": "AIRDO1111",
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 1740,
-        "spawnedAtTick": null,
-        "completionPhase": null,
-        "completionReason": "not_spawned",
+        "spawnedAtTick": 86399,
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
         "goAroundCount": 0
       }
     ],
-    "normalDepartureCompleted": 1,
-    "normalArrivalCompleted": 5,
+    "normalDepartureCompleted": 4,
+    "normalArrivalCompleted": 7,
     "inFlightCount": 0,
-    "notSpawnedCount": 5,
+    "notSpawnedCount": 0,
     "timeLimitExceededCount": 0,
     "crashedCount": 0,
     "abnormalRemovalCount": 0,
-    "spawnRate": 0.5454545454545454,
-    "normalCompletionRateVsScheduled": 0.5454545454545454,
+    "spawnRate": 1,
+    "normalCompletionRateVsScheduled": 1,
     "normalCompletionRateVsSpawned": 1,
-    "departureCompletionRate": 0.25,
-    "arrivalCompletionRate": 0.7142857142857143,
-    "stageClearRate": 0.5454545454545454,
-    "totalViolationsLogged": 5,
-    "cumulativeViolations": 5,
+    "departureCompletionRate": 1,
+    "arrivalCompletionRate": 1,
+    "stageClearRate": 1,
+    "totalViolationsLogged": 7,
+    "cumulativeViolations": 7,
     "capHit": false,
     "teleportationCount": 0,
-    "speedChangeCount": 5,
+    "speedChangeCount": 7,
     "altitudeChangeCount": 0,
     "headingChangeCount": 0,
     "nanCount": 0,
     "midairStopCount": 0,
-    "groundCommandsIssued": 2,
-    "towerCommandsIssued": 1,
-    "departureCommandsIssued": 1,
-    "approachCommandsIssued": 15,
-    "wallTimeMs": 2673.6249480000006
+    "groundCommandsIssued": 8,
+    "towerCommandsIssued": 4,
+    "departureCommandsIssued": 4,
+    "approachCommandsIssued": 21,
+    "wallTimeMs": 94375.936983
   },
   {
     "stageId": "itami-integrated-01",
     "seed": 42,
-    "totalTicks": 432000,
-    "simTimeSeconds": 7200,
+    "totalTicks": 175984,
+    "simTimeSeconds": 2933,
     "scheduledCount": 9,
-    "spawnedCount": 5,
-    "unspawnedCount": 4,
+    "spawnedCount": 9,
+    "unspawnedCount": 0,
     "aircraftResults": [
       {
         "aircraftId": "JL201",
@@ -566,7 +787,20 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -729.7250660877997,
+          "y": 624.8211229737294
+        },
+        "finalAltitude": 99.72222223709798,
+        "finalSpeed": 8,
+        "finalHeading": 121.57585565633582,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "NH403",
@@ -586,16 +820,29 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -591.1129945171177,
+          "y": 487.74719885247026
+        },
+        "finalAltitude": 99.83333334665448,
+        "finalSpeed": 8,
+        "finalHeading": 125.83431114237749,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "7J605",
         "callsign": "AIRDO605",
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 1080,
-        "spawnedAtTick": null,
-        "completionPhase": null,
-        "completionReason": "not_spawned",
+        "spawnedAtTick": 46799,
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
         "goAroundCount": 0
       },
       {
@@ -606,16 +853,29 @@
         "spawnedAtTick": 7199,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -1116.6452372049105,
+          "y": 516.4788277587917
+        },
+        "finalAltitude": 99.72222223735469,
+        "finalSpeed": 8,
+        "finalHeading": 134.5486492905552,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "NH807",
         "callsign": "ANA807",
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 1560,
-        "spawnedAtTick": null,
-        "completionPhase": null,
-        "completionReason": "not_spawned",
+        "spawnedAtTick": 75599,
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
         "goAroundCount": 0
       },
       {
@@ -623,49 +883,62 @@
         "callsign": "JAL908",
         "operation": "ARRIVAL",
         "scheduledTimeSeconds": 1800,
-        "spawnedAtTick": null,
+        "spawnedAtTick": 35999,
         "completionPhase": null,
-        "completionReason": "not_spawned",
-        "goAroundCount": 0
+        "completionReason": "normal_arrival",
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -977.4630179774895,
+          "y": 377.6721688424963
+        },
+        "finalAltitude": 99.83333335027947,
+        "finalSpeed": 8,
+        "finalHeading": 135.5669725467327,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JL1009",
         "callsign": "JAL1009",
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 2040,
-        "spawnedAtTick": null,
-        "completionPhase": null,
-        "completionReason": "not_spawned",
+        "spawnedAtTick": 104399,
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
         "goAroundCount": 0
       }
     ],
-    "normalDepartureCompleted": 2,
-    "normalArrivalCompleted": 3,
+    "normalDepartureCompleted": 5,
+    "normalArrivalCompleted": 4,
     "inFlightCount": 0,
-    "notSpawnedCount": 4,
+    "notSpawnedCount": 0,
     "timeLimitExceededCount": 0,
     "crashedCount": 0,
     "abnormalRemovalCount": 0,
-    "spawnRate": 0.5555555555555556,
-    "normalCompletionRateVsScheduled": 0.5555555555555556,
+    "spawnRate": 1,
+    "normalCompletionRateVsScheduled": 1,
     "normalCompletionRateVsSpawned": 1,
-    "departureCompletionRate": 0.4,
-    "arrivalCompletionRate": 0.75,
-    "stageClearRate": 0.5555555555555556,
-    "totalViolationsLogged": 3,
-    "cumulativeViolations": 3,
+    "departureCompletionRate": 1,
+    "arrivalCompletionRate": 1,
+    "stageClearRate": 1,
+    "totalViolationsLogged": 4,
+    "cumulativeViolations": 4,
     "capHit": false,
     "teleportationCount": 0,
-    "speedChangeCount": 3,
+    "speedChangeCount": 4,
     "altitudeChangeCount": 0,
     "headingChangeCount": 0,
     "nanCount": 0,
     "midairStopCount": 0,
-    "groundCommandsIssued": 4,
-    "towerCommandsIssued": 2,
-    "departureCommandsIssued": 2,
-    "approachCommandsIssued": 9,
-    "wallTimeMs": 1805.0602739999995
+    "groundCommandsIssued": 10,
+    "towerCommandsIssued": 5,
+    "departureCommandsIssued": 5,
+    "approachCommandsIssued": 12,
+    "wallTimeMs": 13795.354712
   },
   {
     "stageId": "itami-night-ops-01",
@@ -694,7 +967,20 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -1116.42731950536,
+          "y": 516.7391691843967
+        },
+        "finalAltitude": 99.86111111018849,
+        "finalSpeed": 8,
+        "finalHeading": 135.84408793809996,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JAL303",
@@ -714,7 +1000,20 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -977.4634659540345,
+          "y": 377.67307745376377
+        },
+        "finalAltitude": 99.83333335027947,
+        "finalSpeed": 8,
+        "finalHeading": 135.56818470037024,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JAL505",
@@ -734,7 +1033,20 @@
         "spawnedAtTick": 17999,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -1116.4275937189277,
+          "y": 516.7402361568685
+        },
+        "finalAltitude": 99.86111111018849,
+        "finalSpeed": 8,
+        "finalHeading": 135.84617978895233,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JAL707",
@@ -754,7 +1066,20 @@
         "spawnedAtTick": 53999,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -977.4630198269888,
+          "y": 377.6721716684706
+        },
+        "finalAltitude": 99.80555557120496,
+        "finalSpeed": 8,
+        "finalHeading": 135.56697506820137,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       }
     ],
     "normalDepartureCompleted": 4,
@@ -783,16 +1108,16 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1755.1827510000003
+    "wallTimeMs": 1464.187178000022
   },
   {
     "stageId": "itami-crosswind-01",
     "seed": 42,
-    "totalTicks": 432000,
-    "simTimeSeconds": 7200,
+    "totalTicks": 168353,
+    "simTimeSeconds": 2806,
     "scheduledCount": 10,
-    "spawnedCount": 4,
-    "unspawnedCount": 6,
+    "spawnedCount": 10,
+    "unspawnedCount": 0,
     "aircraftResults": [
       {
         "aircraftId": "JAL101",
@@ -812,16 +1137,29 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -1116.4276807803597,
+          "y": 516.7405790062945
+        },
+        "finalAltitude": 99.74999999907578,
+        "finalSpeed": 8,
+        "finalHeading": 135.846854792229,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JAL303",
         "callsign": "JAL303",
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 480,
-        "spawnedAtTick": null,
-        "completionPhase": null,
-        "completionReason": "not_spawned",
+        "spawnedAtTick": 10799,
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
         "goAroundCount": 0
       },
       {
@@ -832,16 +1170,29 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -977.4639661099586,
+          "y": 377.6740891860592
+        },
+        "finalAltitude": 99.83333334716744,
+        "finalSpeed": 8,
+        "finalHeading": 135.56953058115818,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JAL505",
         "callsign": "JAL505",
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 960,
-        "spawnedAtTick": null,
-        "completionPhase": null,
-        "completionReason": "not_spawned",
+        "spawnedAtTick": 39599,
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
         "goAroundCount": 0
       },
       {
@@ -852,16 +1203,29 @@
         "spawnedAtTick": 0,
         "completionPhase": null,
         "completionReason": "normal_arrival",
-        "goAroundCount": 0
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -1116.427714184953,
+          "y": 516.7406984319819
+        },
+        "finalAltitude": 99.86111111018849,
+        "finalSpeed": 8,
+        "finalHeading": 135.84708145837521,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JAL707",
         "callsign": "JAL707",
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 1440,
-        "spawnedAtTick": null,
-        "completionPhase": null,
-        "completionReason": "not_spawned",
+        "spawnedAtTick": 68399,
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
         "goAroundCount": 0
       },
       {
@@ -869,19 +1233,32 @@
         "callsign": "SKY808",
         "operation": "ARRIVAL",
         "scheduledTimeSeconds": 1680,
-        "spawnedAtTick": null,
+        "spawnedAtTick": 28799,
         "completionPhase": null,
-        "completionReason": "not_spawned",
-        "goAroundCount": 0
+        "completionReason": "normal_arrival",
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -977.4627422331325,
+          "y": 377.6716092762057
+        },
+        "finalAltitude": 99.8333333469107,
+        "finalSpeed": 8,
+        "finalHeading": 135.56622558076407,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       },
       {
         "aircraftId": "JAL909",
         "callsign": "JAL909",
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 1920,
-        "spawnedAtTick": null,
-        "completionPhase": null,
-        "completionReason": "not_spawned",
+        "spawnedAtTick": 97199,
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
         "goAroundCount": 0
       },
       {
@@ -889,38 +1266,51 @@
         "callsign": "ANA010",
         "operation": "ARRIVAL",
         "scheduledTimeSeconds": 2160,
-        "spawnedAtTick": null,
+        "spawnedAtTick": 57599,
         "completionPhase": null,
-        "completionReason": "not_spawned",
-        "goAroundCount": 0
+        "completionReason": "normal_arrival",
+        "goAroundCount": 0,
+        "finalPosition": {
+          "x": -1116.427665962658,
+          "y": 516.7405152259773
+        },
+        "finalAltitude": 99.80555555463624,
+        "finalSpeed": 8,
+        "finalHeading": 135.84672543831516,
+        "assignedRunway": "RWY32L",
+        "taxiRouteNodeIds": null,
+        "distanceTravelledOnRunway": 0,
+        "hasRotated": false,
+        "touchdownDetected": true,
+        "fuelState": "NORMAL"
       }
     ],
-    "normalDepartureCompleted": 1,
-    "normalArrivalCompleted": 3,
+    "normalDepartureCompleted": 5,
+    "normalArrivalCompleted": 5,
     "inFlightCount": 0,
-    "notSpawnedCount": 6,
+    "notSpawnedCount": 0,
     "timeLimitExceededCount": 0,
     "crashedCount": 0,
     "abnormalRemovalCount": 0,
-    "spawnRate": 0.4,
-    "normalCompletionRateVsScheduled": 0.4,
+    "spawnRate": 1,
+    "normalCompletionRateVsScheduled": 1,
     "normalCompletionRateVsSpawned": 1,
-    "departureCompletionRate": 0.2,
-    "arrivalCompletionRate": 0.6,
-    "stageClearRate": 0.4,
-    "totalViolationsLogged": 3,
-    "cumulativeViolations": 3,
+    "departureCompletionRate": 1,
+    "arrivalCompletionRate": 1,
+    "stageClearRate": 1,
+    "totalViolationsLogged": 5,
+    "cumulativeViolations": 5,
     "capHit": false,
     "teleportationCount": 0,
-    "speedChangeCount": 3,
+    "speedChangeCount": 5,
     "altitudeChangeCount": 0,
     "headingChangeCount": 0,
     "nanCount": 0,
     "midairStopCount": 0,
-    "groundCommandsIssued": 2,
-    "towerCommandsIssued": 1,
-    "departureCommandsIssued": 1,
-    "approachCommandsIssued": 9,
-    "wallTimeMs": 1479.3829619999997
+    "groundCommandsIssued": 10,
+    "towerCommandsIssued": 5,
+    "departureCommandsIssued": 5,
+    "approachCommandsIssued": 15,
+    "wallTimeMs": 19093.793338999996
   }
 ]
