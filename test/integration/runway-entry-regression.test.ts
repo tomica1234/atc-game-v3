@@ -9,6 +9,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { SimulationEngine } from '../../src/core/engine/simulation-engine';
 import { findStage } from '../../src/core/scenario/catalogue';
 import { knots } from '../../src/core/units/speed';
@@ -237,8 +238,7 @@ describe('§16 Regression Tests', () => {
     it('has no unconditional state-transition exclusions in checker', () => {
       // Verify that the physics-invariant-checker source does not contain
       // the old exclusion variables.
-      const fs = require('fs');
-      const src = fs.readFileSync('src/core/engine/physics-invariant-checker.ts', 'utf-8');
+      const src = readFileSync('src/core/engine/physics-invariant-checker.ts', 'utf-8');
 
       expect(src).not.toContain('isRepositioningTransition');
       expect(src).not.toContain('isLiftoffTransition');
