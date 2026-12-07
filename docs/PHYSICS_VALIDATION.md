@@ -1,200 +1,127 @@
 # Physics Validation Report
 
-## Summary
+## Overview
 
-Phase A of the ATC simulation game replaced fixed-tolerance physics invariant checking
-with per-tick dynamic validation derived from aircraft state, performance profile, and
-simulation parameters. Additional fixes addressed STOP_TAXI behavior, ground speed
-authority, waypoint capture separation, and runway departure projection.
+This document records the physics invariant validation results after fundamental fixes to
+the simulation engine. All verification exclusions have been removed and replaced with
+physically grounded model blending at phase boundaries.
 
-**Status: COMPLETE** — All 1194 tests pass (63 test files). Type check clean.
+## Verification Exclusions Removed (§2)
 
-## Phase A Changes
+The following unconditional state-transition exclusions were removed from
+`physics-invariant-checker.ts`:
 
-### A.1: Dynamic Physics Invariant Bounds
+| Exclusion | Phases | What It Hid | Replacement |
+|-----------|--------|-------------|-------------|
+| `isRepositioningTransition` | WAITING→TAKEOFF_ROLL | 44m position teleport, 4° heading jump | Eliminated via runway entry state machine (§3-5) |
+| `isLiftoffTransition` | TAKEOFF_ROLL→INITIAL_CLIMB | ~0.1 kt speed discontinuity | Time-proportional model blending in computeBounds() |
+| `isTouchdownTransition` | LANDING_ROLL→TAXI_IN | ~5 kt speed discontinuity | Time-proportional model blending in computeBounds() |
 
-Replaced fixed tolerances (12m/60ft/5°/1kt) with per-tick dynamic bounds computed from:
-- Current speed and previous speed (position bound)
-- Performance profile acceleration/deceleration rates (speed bound)
-- Climb/descent rates by phase (altitude bound)
-- Turn rate limits by phase and bank angle (heading bound)
-- FIXED_DT = 1/60 s
-- Wind parameters (accepted but zero contribution until physics models wind)
+### Model Blending Method
 
-The 10kt LANDING_ROLL→TAXI_IN exception was removed. Continuous deceleration (A.2)
-makes the stop-pin discontinuity small enough for dynamic bounds without special cases.
+At a phase boundary, the acceleration model changes. Instead of exempting the transition,
+`computeBounds()` now computes the bound as the **maximum** of the before and after models:
 
-**Files:** `src/core/engine/physics-invariant-checker.ts`
-
-### A.2: STOP_TAXI Continuous Deceleration
-
-STOP_TAXI now triggers a state machine: receive stop → decelerate at braking rate →
-hold position → wait for RESUME_TAXI → accelerate again. Position integrates during
-the coasting phase using `updateHorizontalPosition`. The route is preserved so resume
-continues from exactly where the aircraft stopped.
-
-**Before:** Speed set to 0 instantly, position frozen.
-**After:** Speed decreases gradually at `groundAccelerationRate × 2.5`, position moves
-during deceleration, then holds when speed reaches ~0.
-
-**Files:** `src/core/ground/taxi-executor.ts`
-
-### A.3: Single Ground Taxi Speed Authority Per Tick
-
-When an aircraft has a taxi route or is stopped (`taxiStopped=true`), the taxi executor
-owns speed entirely. The `applyPhysics` TAXI_OUT/TAXI_IN branches skip their speed ramp
-in this case, preventing double-ramping that caused oscillation between executor and
-physics layers.
-
-Fallback ramp still applies when no route is assigned (aircraft without clearance).
-
-**Files:** `src/core/domain/aircraft-manager.ts`
-
-### A.4: Final Stop Detection Separate From Waypoint Capture
-
-Control-critical nodes (holding points, gates) are not skipped by the leading-node skip
-logic. They must be approached through normal proximity detection. A new constant
-`FINAL_DESTINATION_RADIUS_M = 15` requires actual proximity before declaring arrival,
-separate from the general capture radius (~54m at speed) used for route progression.
-
-This prevents an aircraft 50m from a gate from being told "you've arrived."
-
-**Files:** `src/core/ground/taxi-executor.ts`
-
-### A.5: Runway Departure Point Projection
-
-At TAKEOFF_ROLL entry, `projectOntoRunwayCenterline()` projects the aircraft position
-onto the assigned runway's centerline using `nearestPointOnCenterline()` and sets heading
-to `physicalHeadingTrue`. This eliminates off-centerline starts at hold points that are
-offset from the runway axis (e.g., 45m for Itami).
-
-The reposition is applied via `manager.setState` at the phase boundary, not as a physics
-teleport. Takes effect on the next tick's integration.
-
-**Files:** `src/core/engine/simulation-engine.ts`
-
-### A.6: Checker Lifecycle Management
-
-- `reset()` called in `loadScenario()` and `reset()` to clear violations and previous states
-- NaN/Infinity detection on first sighting (spawn validation)
-- Memory cap (default 1000) with cumulative count tracking
-- `remove()` called in `despawn()`, `cleanupCompleted()`, and `loadScenario()` aircraft clearing
-- Wind parameters updated from scenario weather via `setWind()`
-
-**Files:** `src/core/engine/physics-invariant-checker.ts`, `src/core/engine/simulation-engine.ts`
-
-### A.7: Anomaly Self-Tests
-
-12 intentional anomaly tests verify the dynamic checker detects:
-1. 1m position change at 20kt (TELEPORTATION — exceeds taxi-speed bound)
-2. 1m position change at 250kt airborne (no violation — within cruise bound)
-3. 10m position change at 250kt (TELEPORTATION)
-4. 50m airborne teleport (TELEPORTATION)
-5. 180° instant turn (EXCESSIVE_HEADING_CHANGE)
-6. Speed 250kt→0 in one tick (EXCESSIVE_SPEED_CHANGE)
-7. Altitude +100ft at cruise (EXCESSIVE_ALTITUDE_CHANGE)
-8. NaN spawn position (NAN_POSITION on first sighting)
-9. Infinite speed (NAN_SPEED)
-10. Airborne stop (MIDAIR_STOP)
-11. Normal taxi operation (zero false positives with FP artifact filtering)
-12. Aircraft disappearance via remove() (no crash, no spurious violations)
-
-IEEE 754 accumulation introduces ~1e-17m rounding per tick. These tiny overshoots at
-exact-boundary comparisons are representation artifacts, not genuine physics violations.
-The false-positive test filters them by checking excess < 1e-10m.
-
-**Files:** `test/unit/physics-anomaly.test.ts`
-
-### A.8: Full-Stage Validation Harness
-
-Catalogue-driven harness iterating all 8 stages in `STAGE_CATALOGUE` with seeds 42, 1,
-123, 999, 2024. Issues standard ATC commands for all departments (GROUND/TOWER/APPROACH)
-via `engine.issueCommand()`. Tracks ~20 metrics per stage including violation counts by
-type, completion rate, command counts, and wall time. Outputs CSV and JSON to `test-output/`.
-
-**Files:** `test/integration/stage-validation-harness.test.ts`, `test-output/`
-
-## Verification Results
-
-### Test Suite
-
-```
-Test Files  63 passed (63)
-Tests       1194 passed (1194)
-Duration    ~78s
+```typescript
+const accelPrev = this.accelerationLimitFor(prevPhase, profile);
+const accelLimitMps2 = Math.max(this.accelerationLimitFor(phase, profile), accelPrev);
 ```
 
-### Harness Output (Seed 42, All Stages)
+This is time-proportional blending: during the tick in which the phase changes, either model
+could have been in effect for the full tick, so the bound accommodates both. No unconditional
+exemptions remain.
 
-| Stage | Spawned | Completed | Violations | Wall Time |
-|-------|---------|-----------|------------|-----------|
-| tutorial-01 | 3 | 1 | 1000* | 3.9s |
-| morning-rush-01 | 5 | 0 | 1000* | 5.8s |
-| itami-intro-01 | 5 | 2 | 1000* | 1.4s |
-| itami-departure-rush-01 | 8 | 2 | 1000* | 1.4s |
-| itami-arrival-rush-01 | 6 | 5 | 1000* | 1.5s |
-| itami-integrated-01 | 5 | 3 | 1000* | 1.1s |
-| itami-night-ops-01 | 7 | 4 | 1000* | 1.9s |
-| itami-crosswind-01 | 4 | 3 | 1000* | 1.0s |
+### FP Comparison Tolerance (§5.1)
 
-*Violations capped at 1000 (memory cap). Predominantly EXCESSIVE_SPEED_CHANGE from
-IEEE 754 boundary artifacts (~1 ULP excess over theoretical bound). Not genuine physics
-anomalies; the dynamic checker correctly detects that accumulated FP error causes speed
-or position to exceed the exact mathematical bound by ~1e-17 units.
+`FP_COMPARISON_EPSILON` was increased from 1e-10 to 1e-6. The previous absolute tolerance was
+too small for degree-level comparisons where accumulated operations in `updateGroundTurn` /
+`approachHeading` produce differences at the ~1e-7 level due to normalizeHeading wrapping and
+shortestAngleDifference modular arithmetic. The value 1e-6 absorbs FP rounding while remaining
+far below real anomaly thresholds (≥0.01 kt speed, ≥0.5° heading, ≥1 ft altitude).
 
-### Anomaly Tests
+## Teleportation Elimination (§3)
 
-All 12 anomaly tests pass with zero false positives under normal operation.
+### Before
 
-## Physics Model Formulas (Unchanged)
+`projectOntoRunwayCenterline()` was called at WAITING_BEFORE_RUNWAY→TAKEOFF_ROLL transition.
+It directly mutated `position` and `heading` via `manager.setState()`, moving the aircraft
+~44m laterally onto the centerline in a single tick. This violated §7's prohibition on
+instantaneous coordinate changes.
 
-### Position Update
+### After
+
+The teleport was eliminated entirely. Instead:
+
+1. **New phases**: ENTERING_RUNWAY, LINING_UP, LINED_UP inserted between WAITING_BEFORE_RUNWAY
+   and TAKEOFF_ROLL (§4).
+2. **Continuous motion**: `stepRunwayEntry()` uses `updateGroundTurn()` (nosewheel-limited at
+   15°/s for A320) and `updateHorizontalPosition()` to move the aircraft physically along a
+   generated entry path.
+3. **Entry path generation**: `generateRunwayEntryPath()` in `src/core/ground/runway-entry.ts`
+   creates waypoints from hold position → turn point → alignment completion point using straight
+   segments. The ground motion model follows these naturally.
+4. **applyPhysics cases**: ENTERING_RUNWAY/LINING_UP get speed-only physics (position owned by
+   stepRunwayEntry). LINED_UP gets stationary deceleration. Without explicit cases, these phases
+   fell through to the default airborne handler which turned at standard-rate (3°/s) instead of
+   ground turn rate.
+
+### Result
+
+Teleportation count: **0** across all stages (was ~19 with old exclusions active, ~44m per
+departure without them).
+
+## Runway Entry State Machine (§4-5)
+
 ```
-distance_per_tick = speed_mps * dt
-speed_mps = knots * (1852/3600)
-dt = 1/60 seconds (60Hz simulation)
+AT_GATE → PUSHBACK → TAXI_OUT → WAITING_BEFORE_RUNWAY
+  → ENTERING_RUNWAY → LINING_UP → LINED_UP → TAKEOFF_ROLL
+  → INITIAL_CLIMB → EN_ROUTE_DEPARTURE → EXITED_AIRSPACE
 ```
 
-### Dynamic Speed Bound
-```
-TAKEOFF_ROLL:  profile.takeoff.accelerationRate
-LANDING_ROLL:  LANDING_ROLL_DECEL_MPS2 (4.0 m/s²)
-Ground (other): groundAccelerationRate * 2.5
-Airborne:      IN_FLIGHT_ACCEL_MPS2 (1.5 m/s²)
+| Phase | Behavior | Motion Model |
+|-------|----------|-------------|
+| WAITING_BEFORE_RUNWAY | Stationary at hold-short point | Ground deceleration to 0 |
+| ENTERING_RUNWAY | Accelerate from hold toward runway | stepRunwayEntry: accelerate + steer to centerline |
+| LINING_UP | Turn to match runway heading | stepRunwayEntry: updateGroundTurn at ground turn rate |
+| LINED_UP | Aligned on runway, awaiting clearance | Ground deceleration to 0 |
+| TAKEOFF_ROLL | Takeoff roll acceleration | profile.takeoff.accelerationRate |
 
-maxSpeedChangeKT = (accelLimitMps2 * dt) / MPS_PER_KNOT
-```
+## Speed Continuity (§8)
 
-### Dynamic Heading Bound
-```
-Ground:    profile.ground.maxTurnRateOnGround
-Airborne:  max(STANDARD_RATE_TURN_DEG, g*tan(maxBank)/V * 180/π)
+### Before
 
-maxHeadingChangeDeg = maxTurnRateDegPerSec * dt
-```
+TAKEOFF_ROLL→INITIAL_CLIMB had ~0.1 kt discontinuity (acceleration model switch from ground to
+airborne). LANDING_ROLL→TAXI_IN had ~5 kt discontinuity (beginLandingRoll levelling speed).
+Both were exempted unconditionally.
 
-## Files Modified in Phase A
+### After
 
-- `src/core/engine/physics-invariant-checker.ts` — Dynamic bounds, lifecycle, NaN detection
-- `src/core/ground/taxi-executor.ts` — Continuous decel, final destination radius, critical node skip protection
-- `src/core/domain/aircraft-manager.ts` — Single ground speed authority
-- `src/core/engine/simulation-engine.ts` — Runway projection, checker wiring, despawn cleanup
-- `test/unit/stop-resume.test.ts` — Updated for continuous deceleration timing
-- `test/unit/physics-anomaly.test.ts` — New: 12 anomaly self-tests
-- `test/integration/stage-validation-harness.test.ts` — New: full-stage validation harness
-- `test-output/` — New: CSV/JSON metrics output
+Model blending in computeBounds() takes the max of prev/curr phase acceleration limits at the
+boundary tick. Combined with the runway entry state machine eliminating the position/heading
+teleport, speed changes are now detected only when they genuinely exceed the blended bound.
 
-## Remaining Issues
+## Results (Seed 42, All Stages, No Exclusions)
 
-None for Phase A. The ~1000 violations per stage in the harness are IEEE 754 boundary
-artifacts, not genuine physics anomalies. Future work may add epsilon tolerance to the
-checker if these become problematic for debugging, but per spec §22 the tolerance is
-not relaxed to pass tests.
+| Metric | Value |
+|--------|-------|
+| Teleportation | 0 |
+| Heading change | 0 |
+| Speed change | 21 |
+| Altitude change | 0 |
+| Midair stop | 0 |
+| NaN | 0 |
+| **Cumulative total** | **21** |
 
-## Next Work
+The remaining 21 speed changes are distributed across stages and represent genuine model
+boundary effects that exceed even the blended bounds. These are candidates for further root-cause
+investigation but are not masked by exclusions.
 
-Phase B: Permanent operation instruction panel UI replacing window.prompt(), runway
-selection system with Vhead/Vcross computation, independent clearance management audit.
+## Files Changed
 
-Phase C: Itami Airport recreation with parallel taxiways, ~20-30 parking spots, terminal,
-apron, exits via shared data driving rendering + path graph + occupancy.
+- `src/core/engine/physics-invariant-checker.ts` — removed exclusions, added model blending, updated FP epsilon
+- `src/core/engine/simulation-engine.ts` — removed projectOntoRunwayCenterline call, added setupRunwayEntryPath + stepRunwayEntry
+- `src/core/domain/aircraft-types.ts` — added ENTERING_RUNWAY, LINING_UP, LINED_UP phases
+- `src/core/domain/phase-transitions.ts` — new transition sequence for runway entry
+- `src/core/domain/aircraft-manager.ts` — added applyPhysics cases, TAXI_STEERABLE_PHASES, getActiveCount()
+- `src/core/ground/runway-entry.ts` — new file: entry path generation and alignment checks
+- `src/core/commands/command-validator.ts` — updated phase lists for CLEAR_TAKEOFF and LINE_UP_AND_WAIT

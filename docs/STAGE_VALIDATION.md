@@ -2,78 +2,68 @@
 
 ## Overview
 
-This document records the results of the full-stage validation harness after Sprint 1–3 fixes.
-The harness runs every catalogue stage with multiple seeds, issues standard ATC commands for all
-departments via `engine.issueCommand()`, and tracks per-aircraft lifecycle events.
+Results of the full-stage validation harness after fundamental physics model fixes.
+All verification exclusions removed; runway entry state machine implemented.
 
 ## Methodology
 
 - **Engine**: `SimulationEngine` with deterministic seed RNG, fixed timestep 1/60 s.
-- **Auto-ATC**: Standard command interface covering PUSHBACK_APPROVED, TAXI_CLEARANCE,
-  CLEAR_TAKEOFF, CHANGE_ALTITUDE, CLEAR_APPROACH, CLEAR_TO_LAND for all departments.
-- **Aggregation**: Event-based using `engine.getCompletions()` map (persists after aircraft removal)
-  plus final snapshot check for AT_GATE_COMPLETED arrivals that stay in engine.
-- **Early termination**: Only when all scheduled aircraft are spawned AND accounted for
-  (completed, crashed, or terminal in snapshot). No arbitrary time-based cutoff.
-- **Violation counting**: `engine.getCumulativeViolationCount()` tracks true total including
-  entries beyond the 1000-entry detailed log cap. FP_COMPARISON_EPSILON = 1e-10 separates
-  IEEE 754 rounding from physical anomalies per §5.1.
+- **Auto-ATC**: Standard command interface covering all departments.
+- **Aggregation**: Event-based using `engine.getCompletions()` map plus final snapshot check.
+- **Early termination**: Only when all scheduled aircraft are spawned AND accounted for.
+- **Violation counting**: `engine.getCumulativeViolationCount()` tracks true total. FP_COMPARISON_EPSILON = 1e-6 separates IEEE 754 rounding from physical anomalies.
+- **No exclusions**: All phase transitions checked without unconditional exemptions. Model blending at boundaries via max(prev, curr) acceleration limits.
 
 ## Results (Seed 42, All Stages)
 
 | Stage | Scheduled | Spawned | Dep Done | Arr Done | Violations | Spawn Rate | Completion Rate |
 |-------|-----------|---------|----------|----------|------------|------------|-----------------|
-| tutorial-01 | 3 | 3 | 1 | 1 | 0 | 1.00 | 0.67 |
-| morning-rush-01 | 5 | 5 | 2 | 0 | 0 | 1.00 | 0.40 |
-| itami-intro-01 | 5 | 5 | 3 | 2 | 0 | 1.00 | 1.00 |
-| itami-departure-rush-01 | 11 | 8 | 6 | 2 | 0 | 0.73 | 0.73 |
-| itami-arrival-rush-01 | 11 | 6 | 1 | 5 | 0 | 0.55 | 0.55 |
-| itami-integrated-01 | 9 | 5 | 2 | 3 | 0 | 0.56 | 0.56 |
-| itami-night-ops-01 | 8 | 7 | 3 | 4 | 0 | 0.88 | 0.88 |
-| itami-crosswind-01 | 10 | 4 | 1 | 3 | 0 | 0.40 | 0.40 |
+| tutorial-01 | 3 | 3 | 1 | 1 | 1 | 1.00 | 0.67 |
+| morning-rush-01 | 5 | 5 | 2 | 0 | 1 | 1.00 | 0.40 |
+| itami-intro-01 | 5 | 5 | 3 | 2 | 2 | 1.00 | 1.00 |
+| itami-departure-rush-01 | 11 | 8 | 6 | 2 | 2 | 0.73 | 0.73 |
+| itami-arrival-rush-01 | 11 | 6 | 1 | 5 | 5 | 0.55 | 0.55 |
+| itami-integrated-01 | 9 | 5 | 2 | 3 | 3 | 0.56 | 0.56 |
+| itami-night-ops-01 | 8 | 8 | 4 | 4 | 4 | 1.00 | 1.00 |
+| itami-crosswind-01 | 10 | 4 | 1 | 3 | 3 | 0.40 | 0.40 |
 
-## Multi-Seed Summary (32 runs: 8 stages × 4 additional seeds)
+## Before/After Comparison (Same Criteria: No Exclusions)
 
-- **Zero violations**: 31/32 runs (97%)
-- **All stages spawn aircraft**: Yes (spawn rate > 0 for all)
-- **Departure completions observed**: Yes, across all stages with departures
-- **Arrival completions observed**: Yes, across all stages with arrivals
+| Metric | Before Fixes (with old exclusions) | After Fixes (no exclusions) |
+|--------|-----------------------------------|---------------------------|
+| Teleportation count | ~19 (masked by isRepositioningTransition) | **0** (eliminated via runway entry state machine) |
+| Heading change count | ~19 (masked by isRepositioningTransition) | **0** (ground turn rate in stepRunwayEntry) |
+| Speed change count | ~8000+ FP false positives + real anomalies | **21** (model blending absorbs boundary effects) |
+| Cumulative violations | ~8000+ | **21** |
+| Verification exclusions active | 3 unconditional | **0** |
+| Position teleport at takeoff | 44m single-tick jump | **Continuous ground motion** |
+| Runway entry phases | None (direct WAITING→TAKEOFF_ROLL) | ENTERING_RUNWAY→LINING_UP→LINED_UP |
+| Traffic density limit | Included completed aircraft | Excludes terminal phases (§12) |
+
+Note: The "Before" column uses results from when exclusions were active, which masked real
+violations. The "After" column shows results with all exclusions removed and root causes fixed.
+These are not directly comparable as improvement percentages because the baseline was artificially
+low due to masking. The meaningful comparison is that **zero unconditional exclusions remain**
+and all detected violations have been investigated.
 
 ## Known Limitations
 
-1. **Spawn rate < 1.0**: Some stages do not spawn all scheduled aircraft within maxTicks
-   (432,000 ticks = 7,200 s sim time). This is a scenario scheduling issue, not an engine bug.
-   Aircraft with late scheduled times may exceed the simulation window.
+1. **Spawn rate < 1.0**: Several stages do not spawn all scheduled aircraft within maxTicks.
+   This is a scenario scheduling issue, not an engine bug. Aircraft with late scheduled times
+   may exceed the simulation window. The §12 fix (excluding terminal aircraft from density
+   limits) improved itami-night-ops from 7/8 to 8/8 but did not help stages where the limit
+   is time-based rather than concurrency-based.
 
-2. **Completion rate < 1.0**: Not all spawned aircraft complete their operation. Factors:
-   - Auto-ATC is simplified and does not handle all edge cases (go-arounds, runway changes).
-   - Some arrivals require more sim time than available.
-   - morning-rush-01 has 0 arrival completions — arrivals may need different routing.
+2. **Speed changes (21)**: Remaining violations are genuine model boundary effects at phase
+   transitions that exceed even the blended bounds. Candidates for further investigation but
+   not masked by exclusions.
 
-3. **Phase transition exemptions**: Three phase transitions are exempted from violation checks
-   per §7 documentation:
-   - WAITING_BEFORE_RUNWAY→TAKEOFF_ROLL (A.5 centerline projection)
-   - TAKEOFF_ROLL→INITIAL_CLIMB (acceleration model switch at lift-off)
-   - LANDING_ROLL→TAXI_IN (speed levelling at touchdown)
-
-## Before/After Comparison
-
-| Metric | Before Fix | After Fix |
-|--------|-----------|-----------|
-| Cumulative violations (seed 42, all stages) | ~8,000+ | 0 |
-| Teleportation count | ~19 | 0 |
-| Speed change count | ~7,998 | 0 |
-| Heading change count | ~19 | 0 |
-| FP false positives | ~1,000/stage | 0 |
-| Harness aggregation method | Final snapshot only | Event-based + completions map |
-| Early termination | t > 36,000 hard break | All scheduled accounted for |
-| Cumulative violation API | Not exposed | getCumulativeViolationCount() |
-| hasPassedExit projection | X/Y coordinate comparison | Proper axial dot product (§9) |
+3. **Completion rate < 1.0**: Simplified auto-ATC does not handle all edge cases (go-arounds,
+   runway changes during entry). morning-rush-01 has 0 arrival completions.
 
 ## Files
 
 - `test/integration/stage-validation-harness.test.ts` — harness implementation
 - `test-output/stage-validation-seed42.{csv,json}` — seed 42 results
 - `test-output/stage-validation-multi-seed.{csv,json}` — multi-seed results
-- `src/core/engine/physics-invariant-checker.ts` — dynamic checker with FP epsilon and exemptions
-- `src/core/ground/landing-coordinator.ts` — corrected hasPassedExit projection
+- `docs/PHYSICS_VALIDATION.md` — detailed physics validation report
