@@ -745,6 +745,10 @@ export class SimulationEngine {
     this.scenarioManager = new ScenarioManager(definition, { airport: this.airport });
     this.scenarioEnded = false;
 
+    // The scenario's wind drives clearance phraseology. Without this the radio kept its
+    // construction-time default and read out a wind that matched nothing on screen.
+    this.radioSystem.setWind(definition.weather.windDirection, definition.weather.windSpeed);
+
     // Clear anything left over from a previous run.
     for (const aircraft of this.manager.getAll()) {
       this.manager.remove(aircraft.id);

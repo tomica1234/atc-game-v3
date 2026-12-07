@@ -89,8 +89,8 @@ export class RadioSystem {
   private readonly readbackPhrases: ReadbackPhrases;
   private positions: PositionCallsigns;
 
-  private readonly windHeadingDegrees: number;
-  private readonly windSpeedKnots: number;
+  private windHeadingDegrees: number;
+  private windSpeedKnots: number;
 
   constructor(options: RadioSystemOptions) {
     this.phrases = createInstructionPhrases();
@@ -150,6 +150,18 @@ export class RadioSystem {
   /** Point the radio at a different airport (position callsigns derive from its name). */
   setAirportName(airportName: string): void {
     this.positions = createPositionCallsigns(airportName);
+  }
+
+  /**
+   * Apply the scenario's wind so clearance phraseology reports the actual conditions.
+   *
+   * The radio used to keep whatever wind it was constructed with, which for the engine meant the
+   * default 270/10 regardless of what the scenario defined. Every takeoff and landing clearance
+   * then read out a wind that did not match the weather on screen.
+   */
+  setWind(headingDegrees: number, speedKnots: number): void {
+    this.windHeadingDegrees = headingDegrees;
+    this.windSpeedKnots = speedKnots;
   }
 
   /** The readback simulator, for tests and inspection. */
