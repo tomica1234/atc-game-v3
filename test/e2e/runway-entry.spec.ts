@@ -35,11 +35,15 @@ test.describe('runway entry state machine (UI)', () => {
     // that pushback and taxi commands work and the aircraft begins moving.
 
     // Wait for JAL123 strip to appear.
-    await expect(page.locator('.strip[data-aircraft-id="JAL123"]')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('.strip[data-aircraft-id="JAL123"]')).toBeVisible({
+      timeout: 60_000,
+    });
     await page.locator('.strip[data-aircraft-id="JAL123"]').click();
 
     // Step 1: Pushback should be available at gate.
-    await expect(page.locator('[data-command="PUSHBACK_APPROVED"]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-command="PUSHBACK_APPROVED"]')).toBeVisible({
+      timeout: 30_000,
+    });
     await page.locator('[data-command="PUSHBACK_APPROVED"]').click();
 
     // Step 2: Taxi clearance should appear after pushback completes.
@@ -55,7 +59,9 @@ test.describe('runway entry state machine (UI)', () => {
 
     // Step 3: Verify the aircraft is moving (speed > 0 in the strip text).
     // The strip shows speed as "Nkt" — wait for it to show non-zero speed.
-    await expect(page.locator('.strip[data-aircraft-id="JAL123"]')).toContainText(/[1-9]\d*kt/, { timeout: 60_000 });
+    await expect(page.locator('.strip[data-aircraft-id="JAL123"]')).toContainText(/[1-9]\d*kt/, {
+      timeout: 60_000,
+    });
   });
 
   test('canvas renders during simulation', async ({ page }) => {

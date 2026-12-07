@@ -320,7 +320,13 @@ describe('§16 Regression Tests', () => {
 
           switch (ac.phase) {
             case 'AT_GATE':
-              if (engine.issueCommand({ type: 'PUSHBACK_APPROVED', aircraftId: ac.id, direction: 'RIGHT' }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'PUSHBACK_APPROVED',
+                  aircraftId: ac.id,
+                  direction: 'RIGHT',
+                }).accepted
+              )
                 commanded.add(key);
               break;
             case 'TAXI_OUT': {
@@ -332,12 +338,26 @@ describe('§16 Regression Tests', () => {
               for (const nid of graph.getNodeIds()) {
                 const node = graph.getNode(nid);
                 if (!node) continue;
-                const d = Math.hypot(node.position.x - ac.position.x, node.position.y - ac.position.y);
-                if (d < minD) { minD = d; nearest = nid; }
+                const d = Math.hypot(
+                  node.position.x - ac.position.x,
+                  node.position.y - ac.position.y,
+                );
+                if (d < minD) {
+                  minD = d;
+                  nearest = nid;
+                }
               }
               if (nearest) {
                 const route = graph.findPath(nearest, dest);
-                if (route && engine.issueCommand({ type: 'TAXI_CLEARANCE', aircraftId: ac.id, routeNodeIds: route.nodeIds, destination: dest }).accepted)
+                if (
+                  route &&
+                  engine.issueCommand({
+                    type: 'TAXI_CLEARANCE',
+                    aircraftId: ac.id,
+                    routeNodeIds: route.nodeIds,
+                    destination: dest,
+                  }).accepted
+                )
                   commanded.add(key);
               }
               break;
@@ -356,13 +376,24 @@ describe('§16 Regression Tests', () => {
                 for (const nid of graph.getNodeIds()) {
                   const node = graph.getNode(nid);
                   if (!node) continue;
-                  const d = Math.hypot(node.position.x - ac.position.x, node.position.y - ac.position.y);
-                  if (d < minD) { minD = d; nearest = nid; }
+                  const d = Math.hypot(
+                    node.position.x - ac.position.x,
+                    node.position.y - ac.position.y,
+                  );
+                  if (d < minD) {
+                    minD = d;
+                    nearest = nid;
+                  }
                 }
                 if (nearest) {
                   const route = graph.findPath(nearest, dest);
                   if (route) {
-                    engine.issueCommand({ type: 'TAXI_CLEARANCE', aircraftId: ac.id, routeNodeIds: route.nodeIds, destination: dest });
+                    engine.issueCommand({
+                      type: 'TAXI_CLEARANCE',
+                      aircraftId: ac.id,
+                      routeNodeIds: route.nodeIds,
+                      destination: dest,
+                    });
                     changedRunway = true;
                     // Don't add to commanded yet - we need to re-issue when aircraft reaches new holding point.
                   }
@@ -370,7 +401,10 @@ describe('§16 Regression Tests', () => {
               } else {
                 // Aircraft should now be taxiing or at the new holding point.
                 // Clear for takeoff on the new runway.
-                if (engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId: ac.id, runway: newRwy }).accepted)
+                if (
+                  engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId: ac.id, runway: newRwy })
+                    .accepted
+                )
                   commanded.add(key);
               }
               break;
@@ -378,7 +412,10 @@ describe('§16 Regression Tests', () => {
           }
 
           // Check if aircraft took off on the new runway.
-          if (changedRunway && (ac.phase === 'INITIAL_CLIMB' || ac.phase === 'EN_ROUTE_DEPARTURE')) {
+          if (
+            changedRunway &&
+            (ac.phase === 'INITIAL_CLIMB' || ac.phase === 'EN_ROUTE_DEPARTURE')
+          ) {
             tookOffOnNewRwy = true;
           }
         }
@@ -391,7 +428,7 @@ describe('§16 Regression Tests', () => {
 
       // Verify no teleportation violations during runway change.
       const violations = engine.getPhysicsViolations();
-      const teleports = violations.filter(v => v.violationType === 'TELEPORTATION');
+      const teleports = violations.filter((v) => v.violationType === 'TELEPORTATION');
       expect(teleports).toHaveLength(0);
     });
   });
@@ -423,7 +460,13 @@ describe('§16 Regression Tests', () => {
           if (!commanded.has(key)) {
             switch (ac.phase) {
               case 'EN_ROUTE_ARRIVAL':
-                if (engine.issueCommand({ type: 'CHANGE_ALTITUDE', aircraftId: ac.id, altitude: 3000 as any }).accepted)
+                if (
+                  engine.issueCommand({
+                    type: 'CHANGE_ALTITUDE',
+                    aircraftId: ac.id,
+                    altitude: 3000 as any,
+                  }).accepted
+                )
                   commanded.add(key);
                 break;
               case 'DESCENT':
@@ -434,7 +477,13 @@ describe('§16 Regression Tests', () => {
               case 'FINAL_APPROACH': {
                 const landKey = `${ac.id}:LAND`;
                 if (!commanded.has(landKey)) {
-                  if (engine.issueCommand({ type: 'CLEAR_TO_LAND', aircraftId: ac.id, runway: ac.assignedRunway ?? 'RWY32R' }).accepted)
+                  if (
+                    engine.issueCommand({
+                      type: 'CLEAR_TO_LAND',
+                      aircraftId: ac.id,
+                      runway: ac.assignedRunway ?? 'RWY32R',
+                    }).accepted
+                  )
                     commanded.add(landKey);
                 }
                 break;
@@ -471,7 +520,7 @@ describe('§16 Regression Tests', () => {
       // Verify no teleportation during landing. Heading changes during runway exit
       // turns are expected and allowed; this test focuses on landing phase continuity.
       const violations = engine.getPhysicsViolations();
-      const teleports = violations.filter(v => v.violationType === 'TELEPORTATION');
+      const teleports = violations.filter((v) => v.violationType === 'TELEPORTATION');
       expect(teleports).toHaveLength(0);
     });
   });

@@ -38,7 +38,13 @@ describe('Harness self-tests (§15)', () => {
 
           switch (ac.phase) {
             case 'AT_GATE':
-              if (engine.issueCommand({ type: 'PUSHBACK_APPROVED', aircraftId: ac.id, direction: 'RIGHT' }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'PUSHBACK_APPROVED',
+                  aircraftId: ac.id,
+                  direction: 'RIGHT',
+                }).accepted
+              )
                 commanded.add(key);
               break;
             case 'TAXI_OUT': {
@@ -50,22 +56,48 @@ describe('Harness self-tests (§15)', () => {
               for (const nid of graph.getNodeIds()) {
                 const node = graph.getNode(nid);
                 if (!node) continue;
-                const d = Math.hypot(node.position.x - ac.position.x, node.position.y - ac.position.y);
-                if (d < minD) { minD = d; nearest = nid; }
+                const d = Math.hypot(
+                  node.position.x - ac.position.x,
+                  node.position.y - ac.position.y,
+                );
+                if (d < minD) {
+                  minD = d;
+                  nearest = nid;
+                }
               }
               if (nearest) {
                 const route = graph.findPath(nearest, dest);
-                if (route && engine.issueCommand({ type: 'TAXI_CLEARANCE', aircraftId: ac.id, routeNodeIds: route.nodeIds, destination: dest }).accepted)
+                if (
+                  route &&
+                  engine.issueCommand({
+                    type: 'TAXI_CLEARANCE',
+                    aircraftId: ac.id,
+                    routeNodeIds: route.nodeIds,
+                    destination: dest,
+                  }).accepted
+                )
                   commanded.add(key);
               }
               break;
             }
             case 'WAITING_BEFORE_RUNWAY':
-              if (engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId: ac.id, runway: ac.assignedRunway ?? 'RWY32L' }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'CLEAR_TAKEOFF',
+                  aircraftId: ac.id,
+                  runway: ac.assignedRunway ?? 'RWY32L',
+                }).accepted
+              )
                 commanded.add(key);
               break;
             case 'EN_ROUTE_ARRIVAL':
-              if (engine.issueCommand({ type: 'CHANGE_ALTITUDE', aircraftId: ac.id, altitude: altitudeMSL(3000) }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'CHANGE_ALTITUDE',
+                  aircraftId: ac.id,
+                  altitude: altitudeMSL(3000),
+                }).accepted
+              )
                 commanded.add(key);
               break;
             case 'DESCENT':
@@ -75,7 +107,13 @@ describe('Harness self-tests (§15)', () => {
             case 'APPROACH': {
               const landKey = `${ac.id}:LAND`;
               if (!commanded.has(landKey)) {
-                if (engine.issueCommand({ type: 'CLEAR_TO_LAND', aircraftId: ac.id, runway: ac.assignedRunway ?? 'RWY32R' }).accepted)
+                if (
+                  engine.issueCommand({
+                    type: 'CLEAR_TO_LAND',
+                    aircraftId: ac.id,
+                    runway: ac.assignedRunway ?? 'RWY32R',
+                  }).accepted
+                )
                   commanded.add(landKey);
               }
               break;
@@ -123,7 +161,13 @@ describe('Harness self-tests (§15)', () => {
 
           switch (ac.phase) {
             case 'AT_GATE':
-              if (engine.issueCommand({ type: 'PUSHBACK_APPROVED', aircraftId: ac.id, direction: 'RIGHT' }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'PUSHBACK_APPROVED',
+                  aircraftId: ac.id,
+                  direction: 'RIGHT',
+                }).accepted
+              )
                 commanded.add(key);
               break;
             case 'TAXI_OUT': {
@@ -135,18 +179,38 @@ describe('Harness self-tests (§15)', () => {
               for (const nid of graph.getNodeIds()) {
                 const node = graph.getNode(nid);
                 if (!node) continue;
-                const d = Math.hypot(node.position.x - ac.position.x, node.position.y - ac.position.y);
-                if (d < minD) { minD = d; nearest = nid; }
+                const d = Math.hypot(
+                  node.position.x - ac.position.x,
+                  node.position.y - ac.position.y,
+                );
+                if (d < minD) {
+                  minD = d;
+                  nearest = nid;
+                }
               }
               if (nearest) {
                 const route = graph.findPath(nearest, dest);
-                if (route && engine.issueCommand({ type: 'TAXI_CLEARANCE', aircraftId: ac.id, routeNodeIds: route.nodeIds, destination: dest }).accepted)
+                if (
+                  route &&
+                  engine.issueCommand({
+                    type: 'TAXI_CLEARANCE',
+                    aircraftId: ac.id,
+                    routeNodeIds: route.nodeIds,
+                    destination: dest,
+                  }).accepted
+                )
                   commanded.add(key);
               }
               break;
             }
             case 'WAITING_BEFORE_RUNWAY':
-              if (engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId: ac.id, runway: ac.assignedRunway ?? 'RWY32L' }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'CLEAR_TAKEOFF',
+                  aircraftId: ac.id,
+                  runway: ac.assignedRunway ?? 'RWY32L',
+                }).accepted
+              )
                 commanded.add(key);
               break;
           }
@@ -186,7 +250,13 @@ describe('Harness self-tests (§15)', () => {
 
           switch (ac.phase) {
             case 'AT_GATE':
-              if (engine.issueCommand({ type: 'PUSHBACK_APPROVED', aircraftId: ac.id, direction: 'RIGHT' }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'PUSHBACK_APPROVED',
+                  aircraftId: ac.id,
+                  direction: 'RIGHT',
+                }).accepted
+              )
                 commanded.add(key);
               break;
             case 'TAXI_OUT': {
@@ -198,18 +268,38 @@ describe('Harness self-tests (§15)', () => {
               for (const nid of graph.getNodeIds()) {
                 const node = graph.getNode(nid);
                 if (!node) continue;
-                const d = Math.hypot(node.position.x - ac.position.x, node.position.y - ac.position.y);
-                if (d < minD) { minD = d; nearest = nid; }
+                const d = Math.hypot(
+                  node.position.x - ac.position.x,
+                  node.position.y - ac.position.y,
+                );
+                if (d < minD) {
+                  minD = d;
+                  nearest = nid;
+                }
               }
               if (nearest) {
                 const route = graph.findPath(nearest, dest);
-                if (route && engine.issueCommand({ type: 'TAXI_CLEARANCE', aircraftId: ac.id, routeNodeIds: route.nodeIds, destination: dest }).accepted)
+                if (
+                  route &&
+                  engine.issueCommand({
+                    type: 'TAXI_CLEARANCE',
+                    aircraftId: ac.id,
+                    routeNodeIds: route.nodeIds,
+                    destination: dest,
+                  }).accepted
+                )
                   commanded.add(key);
               }
               break;
             }
             case 'WAITING_BEFORE_RUNWAY':
-              if (engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId: ac.id, runway: ac.assignedRunway ?? 'RWY32L' }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'CLEAR_TAKEOFF',
+                  aircraftId: ac.id,
+                  runway: ac.assignedRunway ?? 'RWY32L',
+                }).accepted
+              )
                 commanded.add(key);
               break;
           }
@@ -244,7 +334,13 @@ describe('Harness self-tests (§15)', () => {
 
           switch (ac.phase) {
             case 'AT_GATE':
-              if (engine.issueCommand({ type: 'PUSHBACK_APPROVED', aircraftId: ac.id, direction: 'RIGHT' }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'PUSHBACK_APPROVED',
+                  aircraftId: ac.id,
+                  direction: 'RIGHT',
+                }).accepted
+              )
                 commanded.add(key);
               break;
             case 'TAXI_OUT': {
@@ -256,22 +352,48 @@ describe('Harness self-tests (§15)', () => {
               for (const nid of graph.getNodeIds()) {
                 const node = graph.getNode(nid);
                 if (!node) continue;
-                const d = Math.hypot(node.position.x - ac.position.x, node.position.y - ac.position.y);
-                if (d < minD) { minD = d; nearest = nid; }
+                const d = Math.hypot(
+                  node.position.x - ac.position.x,
+                  node.position.y - ac.position.y,
+                );
+                if (d < minD) {
+                  minD = d;
+                  nearest = nid;
+                }
               }
               if (nearest) {
                 const route = graph.findPath(nearest, dest);
-                if (route && engine.issueCommand({ type: 'TAXI_CLEARANCE', aircraftId: ac.id, routeNodeIds: route.nodeIds, destination: dest }).accepted)
+                if (
+                  route &&
+                  engine.issueCommand({
+                    type: 'TAXI_CLEARANCE',
+                    aircraftId: ac.id,
+                    routeNodeIds: route.nodeIds,
+                    destination: dest,
+                  }).accepted
+                )
                   commanded.add(key);
               }
               break;
             }
             case 'WAITING_BEFORE_RUNWAY':
-              if (engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId: ac.id, runway: ac.assignedRunway ?? 'RWY32L' }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'CLEAR_TAKEOFF',
+                  aircraftId: ac.id,
+                  runway: ac.assignedRunway ?? 'RWY32L',
+                }).accepted
+              )
                 commanded.add(key);
               break;
             case 'EN_ROUTE_ARRIVAL':
-              if (engine.issueCommand({ type: 'CHANGE_ALTITUDE', aircraftId: ac.id, altitude: altitudeMSL(3000) }).accepted)
+              if (
+                engine.issueCommand({
+                  type: 'CHANGE_ALTITUDE',
+                  aircraftId: ac.id,
+                  altitude: altitudeMSL(3000),
+                }).accepted
+              )
                 commanded.add(key);
               break;
             case 'DESCENT':
@@ -281,7 +403,13 @@ describe('Harness self-tests (§15)', () => {
             case 'APPROACH': {
               const landKey = `${ac.id}:LAND`;
               if (!commanded.has(landKey)) {
-                if (engine.issueCommand({ type: 'CLEAR_TO_LAND', aircraftId: ac.id, runway: ac.assignedRunway ?? 'RWY32R' }).accepted)
+                if (
+                  engine.issueCommand({
+                    type: 'CLEAR_TO_LAND',
+                    aircraftId: ac.id,
+                    runway: ac.assignedRunway ?? 'RWY32R',
+                  }).accepted
+                )
                   commanded.add(landKey);
               }
               break;
