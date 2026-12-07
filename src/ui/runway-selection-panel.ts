@@ -30,7 +30,12 @@ export class RunwaySelectionPanel {
   }
 
   /** Show the panel with available runways and wind components. */
-  open(airport: AirportData, activeRunways: readonly string[], windDirDeg: number, windSpeedKt: number): void {
+  open(
+    airport: AirportData,
+    activeRunways: readonly string[],
+    windDirDeg: number,
+    windSpeedKt: number,
+  ): void {
     this.visible = true;
     this.render(airport, activeRunways, windDirDeg, windSpeedKt);
   }
@@ -45,7 +50,12 @@ export class RunwaySelectionPanel {
     return this.visible;
   }
 
-  private render(airport: AirportData, activeRunways: readonly string[], windDirDeg: number, windSpeedKt: number): void {
+  private render(
+    airport: AirportData,
+    activeRunways: readonly string[],
+    windDirDeg: number,
+    windSpeedKt: number,
+  ): void {
     this.container.innerHTML = '';
 
     const panel = el('div', 'runway-selection-panel');
@@ -73,7 +83,10 @@ export class RunwaySelectionPanel {
       const label = el('span', 'rs-label', `RWY ${runway.designation} (${rwyId})`);
       row.append(label);
 
-      const headwind = el('span', `rs-component ${components.headwind >= 0 ? 'favorable' : 'unfavorable'}`);
+      const headwind = el(
+        'span',
+        `rs-component ${components.headwind >= 0 ? 'favorable' : 'unfavorable'}`,
+      );
       headwind.textContent = `Vhead: ${components.headwind >= 0 ? '+' : ''}${Math.round(components.headwind)} kt`;
       row.append(headwind);
 
@@ -122,7 +135,11 @@ export interface WindComponents {
  * rwyHdg is the runway's physical heading (direction of travel).
  * Positive headwind = into the nose. Positive crosswind = from the right.
  */
-export function computeWindComponents(windDirDeg: number, windSpeedKt: number, rwyHdgDeg: number): WindComponents {
+export function computeWindComponents(
+  windDirDeg: number,
+  windSpeedKt: number,
+  rwyHdgDeg: number,
+): WindComponents {
   const angleDiff = ((windDirDeg - rwyHdgDeg) * Math.PI) / 180;
   return {
     headwind: windSpeedKt * Math.cos(angleDiff),

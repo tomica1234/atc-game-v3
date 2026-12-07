@@ -170,7 +170,12 @@ export class TaxiExecutor {
       const newSpeed = mpsToKnots(newMPS as SpeedMPS);
 
       // Integrate position along current heading while decelerating.
-      const nextPosition = updateHorizontalPosition(aircraft.position, newSpeed, aircraft.heading, dt);
+      const nextPosition = updateHorizontalPosition(
+        aircraft.position,
+        newSpeed,
+        aircraft.heading,
+        dt,
+      );
 
       const stoppedSeconds = (aircraft.taxiStoppedSeconds ?? 0) + dt;
 

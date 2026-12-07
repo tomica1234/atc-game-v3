@@ -583,7 +583,9 @@ export class SimulationEngine {
         approachCleared:
           change.approachCleared !== undefined ? change.approachCleared : aircraft.approachCleared,
         stabilisedOnFinal:
-          change.stabilisedOnFinal !== undefined ? change.stabilisedOnFinal : aircraft.stabilisedOnFinal,
+          change.stabilisedOnFinal !== undefined
+            ? change.stabilisedOnFinal
+            : aircraft.stabilisedOnFinal,
         taxiRouteNodeIds:
           change.routeNodeIds !== undefined ? change.routeNodeIds : aircraft.taxiRouteNodeIds,
         targetSpeed:

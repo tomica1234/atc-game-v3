@@ -685,7 +685,12 @@ export class GameController {
         if (activeRunways.length > 1) {
           this.pendingRunwayAircraftId = aircraftId;
           const wind = this.engine.getRadioSystem().wind;
-          this.runwaySelectionPanel?.open(airport, activeRunways, wind.headingDegrees, wind.speedKnots);
+          this.runwaySelectionPanel?.open(
+            airport,
+            activeRunways,
+            wind.headingDegrees,
+            wind.speedKnots,
+          );
           return { accepted: true, phraseology: '滑走路選択パネルを開きました' };
         }
         return this.unwrap(
@@ -705,7 +710,12 @@ export class GameController {
         if (activeRunways.length > 1) {
           this.pendingRunwayAircraftId = aircraftId;
           const wind = this.engine.getRadioSystem().wind;
-          this.runwaySelectionPanel?.open(airport, activeRunways, wind.headingDegrees, wind.speedKnots);
+          this.runwaySelectionPanel?.open(
+            airport,
+            activeRunways,
+            wind.headingDegrees,
+            wind.speedKnots,
+          );
           return { accepted: true, phraseology: '滑走路選択パネルを開きました' };
         }
         return this.unwrap(
@@ -871,11 +881,19 @@ export class GameController {
 
     // Determine which command was pending by checking the aircraft's phase.
     const aircraft = this.engine.getAircraftManager().get(aircraftId);
-    const isArrival = aircraft !== undefined && (aircraft.phase === 'EN_ROUTE_ARRIVAL' || aircraft.phase === 'DESCENT' || aircraft.phase === 'APPROACH');
+    const isArrival =
+      aircraft !== undefined &&
+      (aircraft.phase === 'EN_ROUTE_ARRIVAL' ||
+        aircraft.phase === 'DESCENT' ||
+        aircraft.phase === 'APPROACH');
 
     const result = isArrival
-      ? this.unwrap(this.engine.issueCommand({ type: 'CLEAR_TO_LAND', aircraftId, runway: runwayId }))
-      : this.unwrap(this.engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId, runway: runwayId }));
+      ? this.unwrap(
+          this.engine.issueCommand({ type: 'CLEAR_TO_LAND', aircraftId, runway: runwayId }),
+        )
+      : this.unwrap(
+          this.engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId, runway: runwayId }),
+        );
 
     if (!result.accepted) {
       setStatusText(this.ui.statusLine, `拒否: ${result.rejection?.detail ?? '不明な理由'}`);

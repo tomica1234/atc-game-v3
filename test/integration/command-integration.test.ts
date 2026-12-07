@@ -229,9 +229,13 @@ describe('command integration: landing sequence', () => {
 
   it('orders a go-around from final approach', () => {
     const engine = new SimulationEngine({ seed: 1 });
-    engine
-      .getAircraftManager()
-      .add(makeAircraft({ phase: 'FINAL_APPROACH', altitude: altitudeMSL(800), approachCleared: true }));
+    engine.getAircraftManager().add(
+      makeAircraft({
+        phase: 'FINAL_APPROACH',
+        altitude: altitudeMSL(800),
+        approachCleared: true,
+      }),
+    );
 
     const result = engine.issueCommand({ type: 'GO_AROUND', aircraftId: 'AC1' });
 

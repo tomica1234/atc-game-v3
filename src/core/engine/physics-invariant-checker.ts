@@ -21,11 +21,7 @@ import { isGroundPhase } from '../domain/aircraft-types';
 import type { Seconds } from '../units/time';
 import { FIXED_DT } from '../clock/constants';
 import { getPerformanceProfile } from '../domain/performance-profile';
-import {
-  knotsToMPS,
-  MPS_PER_KNOT,
-  type SpeedKnots,
-} from '../units/speed';
+import { knotsToMPS, MPS_PER_KNOT, type SpeedKnots } from '../units/speed';
 import { degrees, degreesToRadians } from '../units/angle';
 import {
   IN_FLIGHT_ACCEL_MPS2,
@@ -348,11 +344,7 @@ export class PhysicsInvariantChecker {
     let maxVerticalRateFpm: number;
     if (phase === 'INITIAL_CLIMB' || phase === 'GO_AROUND') {
       maxVerticalRateFpm = Math.abs(profile.climb.initialRate);
-    } else if (
-      phase === 'DESCENT' ||
-      phase === 'APPROACH' ||
-      phase === 'FINAL_APPROACH'
-    ) {
+    } else if (phase === 'DESCENT' || phase === 'APPROACH' || phase === 'FINAL_APPROACH') {
       // Descent uses approach rate (positive magnitude stored).
       maxVerticalRateFpm = Math.abs(profile.descent.approachRate);
     } else if (isGround) {
@@ -385,7 +377,8 @@ export class PhysicsInvariantChecker {
       const speedMps = knotsToMPS(Math.max(prev.speed, curr.speed) as SpeedKnots);
       if (speedMps > 0) {
         const maxBankRad = degreesToRadians(degrees(profile.turn.maxBankAngle));
-        const maxAchievableRate = ((GRAVITY_MPS2 * Math.tan(maxBankRad)) / speedMps) * (180 / Math.PI);
+        const maxAchievableRate =
+          ((GRAVITY_MPS2 * Math.tan(maxBankRad)) / speedMps) * (180 / Math.PI);
         // Use whichever is larger: standard rate or max achievable at current speed.
         maxTurnRateDegPerSec = Math.max(STANDARD_RATE_TURN_DEG, maxAchievableRate);
       } else {
@@ -440,16 +433,17 @@ export class PhysicsInvariantChecker {
       return;
     }
 
-    const prevSnapshot = prev !== null
-      ? {
-          x: prev.position.x,
-          y: prev.position.y,
-          altitude: prev.altitude,
-          heading: prev.heading,
-          speed: prev.speed,
-          phase: prev.phase,
-        }
-      : { x: NaN, y: NaN, altitude: NaN, heading: NaN, speed: NaN, phase: '(spawn)' };
+    const prevSnapshot =
+      prev !== null
+        ? {
+            x: prev.position.x,
+            y: prev.position.y,
+            altitude: prev.altitude,
+            heading: prev.heading,
+            speed: prev.speed,
+            phase: prev.phase,
+          }
+        : { x: NaN, y: NaN, altitude: NaN, heading: NaN, speed: NaN, phase: '(spawn)' };
 
     this.violations.push({
       aircraftId: curr.id,

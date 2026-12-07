@@ -87,7 +87,11 @@ function estimateEtaFt(
 // Wording preview generation
 // ---------------------------------------------------------------------------
 
-function generateWording(kind: InstructionKind, value: number, aircraft: AircraftState | null): string {
+function generateWording(
+  kind: InstructionKind,
+  value: number,
+  aircraft: AircraftState | null,
+): string {
   const cs = aircraft?.callsign ?? '???';
   switch (kind) {
     case 'HEADING':
@@ -231,10 +235,7 @@ export class InstructionPanel {
     if (!this.magneticMode || !this.airportRef) {
       return `${String(Math.round(this.headingValue)).padStart(3, '0')}° T`;
     }
-    const mag = trueToMagnetic(
-      this.headingValue as never,
-      this.airportRef.magneticVariation,
-    );
+    const mag = trueToMagnetic(this.headingValue as never, this.airportRef.magneticVariation);
     return `${String(Math.round(mag)).padStart(3, '0')}° M`;
   }
 
@@ -246,15 +247,25 @@ export class InstructionPanel {
     // Header with kind selector tabs.
     const header = el('div', 'instruction-header');
     for (const kind of ['HEADING', 'ALTITUDE', 'SPEED'] as const) {
-      const tab = el('button' as const, `instruction-tab${kind === this.kind ? ' active' : ''}`, labelFor(kind));
+      const tab = el(
+        'button' as const,
+        `instruction-tab${kind === this.kind ? ' active' : ''}`,
+        labelFor(kind),
+      );
       (tab as HTMLButtonElement).type = 'button';
       tab.addEventListener('click', () => {
         this.kind = kind;
         if (this.aircraftRef) {
           switch (kind) {
-            case 'HEADING': this.headingValue = Math.round(this.aircraftRef.heading); break;
-            case 'ALTITUDE': this.altitudeValue = Math.round(this.aircraftRef.altitude); break;
-            case 'SPEED': this.speedValue = Math.round(this.aircraftRef.speed); break;
+            case 'HEADING':
+              this.headingValue = Math.round(this.aircraftRef.heading);
+              break;
+            case 'ALTITUDE':
+              this.altitudeValue = Math.round(this.aircraftRef.altitude);
+              break;
+            case 'SPEED':
+              this.speedValue = Math.round(this.aircraftRef.speed);
+              break;
           }
         }
         this.render();
@@ -306,14 +317,22 @@ export class InstructionPanel {
 
     if (this.kind === 'HEADING') {
       for (const delta of [-10, -5, 5, 10]) {
-        const btn = el('button' as const, 'btn instruction-adjust', `${delta > 0 ? '+' : ''}${delta}°`);
+        const btn = el(
+          'button' as const,
+          'btn instruction-adjust',
+          `${delta > 0 ? '+' : ''}${delta}°`,
+        );
         (btn as HTMLButtonElement).type = 'button';
         btn.addEventListener('click', () => this.adjust(delta));
         adjustRow.append(btn);
       }
     } else if (this.kind === 'ALTITUDE') {
       for (const delta of [-1000, -500, 500, 1000]) {
-        const btn = el('button' as const, 'btn instruction-adjust', `${delta > 0 ? '+' : ''}${delta}`);
+        const btn = el(
+          'button' as const,
+          'btn instruction-adjust',
+          `${delta > 0 ? '+' : ''}${delta}`,
+        );
         (btn as HTMLButtonElement).type = 'button';
         btn.addEventListener('click', () => this.adjust(delta));
         adjustRow.append(btn);
@@ -358,8 +377,11 @@ export class InstructionPanel {
 
 function labelFor(kind: InstructionKind): string {
   switch (kind) {
-    case 'HEADING': return '針路';
-    case 'ALTITUDE': return '高度';
-    case 'SPEED': return '速度';
+    case 'HEADING':
+      return '針路';
+    case 'ALTITUDE':
+      return '高度';
+    case 'SPEED':
+      return '速度';
   }
 }

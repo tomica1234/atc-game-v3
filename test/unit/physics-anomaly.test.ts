@@ -9,7 +9,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { PhysicsInvariantChecker } from '../../src/core/engine/physics-invariant-checker';
-import type { AircraftState, FlightPhase } from '../../src/core/domain/aircraft-types';
+import type { AircraftState } from '../../src/core/domain/aircraft-types';
 import { position } from '../../src/core/math/vector2d';
 import { altitudeMSL } from '../../src/core/units/altitude';
 import { knots, type SpeedKnots } from '../../src/core/units/speed';
@@ -28,13 +28,13 @@ function makeState(overrides: Partial<AircraftState> = {}): AircraftState {
     type: 'A320',
     position: position(0, 0),
     altitude: altitudeMSL(5000),
-    speed: knots(250) as SpeedKnots,
+    speed: knots(250),
     heading: normalizeHeading(90),
     verticalSpeed: verticalSpeedFPM(0),
     targetAltitude: null,
     targetSpeed: null,
     targetHeading: null,
-    phase: 'EN_ROUTE_DEPARTURE' as FlightPhase,
+    phase: 'EN_ROUTE_DEPARTURE',
     controlSection: 'DEPARTURE',
     clearance: null,
     assignedRunway: null,
@@ -87,7 +87,7 @@ describe('physics anomaly self-tests (A.7)', () => {
   it('1m position change at 20kt on ground: no violation', () => {
     const prev = makeState({
       phase: 'TAXI_OUT',
-      speed: knots(20) as SpeedKnots,
+      speed: knots(20),
       position: position(0, 0),
     });
     // 1m in one tick at 20kt: maxSpeedMps = 20 * 0.5144 = 10.29 m/s, * dt(1/60) = 0.17m bound.
@@ -97,7 +97,7 @@ describe('physics anomaly self-tests (A.7)', () => {
     // But the spec says "1m teleport @20kt" should be tested - let's verify what happens.
     const curr = makeState({
       phase: 'TAXI_OUT',
-      speed: knots(20) as SpeedKnots,
+      speed: knots(20),
       position: position(1, 0), // 1m moved
     });
 
@@ -111,13 +111,13 @@ describe('physics anomaly self-tests (A.7)', () => {
   it('1m position change at 250kt airborne: no violation', () => {
     const prev = makeState({
       phase: 'EN_ROUTE_DEPARTURE',
-      speed: knots(250) as SpeedKnots,
+      speed: knots(250),
       position: position(0, 0),
     });
     // At 250kt: 250 * 0.5144 * (1/60) = 2.14m bound. 1m < 2.14m -> no violation.
     const curr = makeState({
       phase: 'EN_ROUTE_DEPARTURE',
-      speed: knots(250) as SpeedKnots,
+      speed: knots(250),
       position: position(1, 0),
     });
 
@@ -128,13 +128,13 @@ describe('physics anomaly self-tests (A.7)', () => {
   it('10m position change at 250kt airborne: no violation', () => {
     const prev = makeState({
       phase: 'EN_ROUTE_DEPARTURE',
-      speed: knots(250) as SpeedKnots,
+      speed: knots(250),
       position: position(0, 0),
     });
     // Bound at 250kt = 2.14m. 10m > 2.14m -> SHOULD violate.
     const curr = makeState({
       phase: 'EN_ROUTE_DEPARTURE',
-      speed: knots(250) as SpeedKnots,
+      speed: knots(250),
       position: position(10, 0),
     });
 
@@ -162,8 +162,8 @@ describe('physics anomaly self-tests (A.7)', () => {
   });
 
   it('speed change from 250kt to 0 in one tick: EXCESSIVE_SPEED_CHANGE violation', () => {
-    const prev = makeState({ speed: knots(250) as SpeedKnots, phase: 'EN_ROUTE_DEPARTURE' });
-    const curr = makeState({ speed: knots(0) as SpeedKnots, phase: 'EN_ROUTE_DEPARTURE' });
+    const prev = makeState({ speed: knots(250), phase: 'EN_ROUTE_DEPARTURE' });
+    const curr = makeState({ speed: knots(0), phase: 'EN_ROUTE_DEPARTURE' });
 
     const violations = checkTransition(prev, curr);
     expect(violations.length).toBeGreaterThanOrEqual(1);
@@ -212,11 +212,11 @@ describe('physics anomaly self-tests (A.7)', () => {
   it('airborne stop (MIDAIR_STOP): speed drops to 0 while in EN_ROUTE_DEPARTURE', () => {
     const prev = makeState({
       phase: 'EN_ROUTE_DEPARTURE',
-      speed: knots(250) as SpeedKnots,
+      speed: knots(250),
     });
     const curr = makeState({
       phase: 'EN_ROUTE_DEPARTURE',
-      speed: knots(0) as SpeedKnots,
+      speed: knots(0),
     });
 
     const violations = checkTransition(prev, curr);
@@ -245,7 +245,7 @@ describe('physics anomaly self-tests (A.7)', () => {
 
     const baseState = makeState({
       phase: 'TAXI_OUT',
-      speed: knots(speedKt) as SpeedKnots,
+      speed: knots(speedKt),
       position: position(0, 0),
       heading: normalizeHeading(90),
     });
@@ -263,7 +263,7 @@ describe('physics anomaly self-tests (A.7)', () => {
       const state = {
         ...baseState,
         position: position(posX, 0),
-        speed: knots(speedKt) as SpeedKnots,
+        speed: knots(speedKt),
       };
       checker.check([state], seconds(i / 60));
     }

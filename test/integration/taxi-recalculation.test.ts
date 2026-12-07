@@ -132,7 +132,11 @@ describe('runway change at the holding point (Phase B)', () => {
       const ac = engine.getAircraftManager().get(departureId!);
       if (ac === undefined) break;
       finalPhase = ac.phase;
-      if (ac.phase === 'INITIAL_CLIMB' || ac.phase === 'EN_ROUTE_DEPARTURE' || ac.phase === 'EXITED_AIRSPACE') {
+      if (
+        ac.phase === 'INITIAL_CLIMB' ||
+        ac.phase === 'EN_ROUTE_DEPARTURE' ||
+        ac.phase === 'EXITED_AIRSPACE'
+      ) {
         // On the new runway: heading must match the new runway's physical heading (±10°).
         const newRunway = engine.getAirport().runways.find((r) => r.id === otherRwy)!;
         const headingDiff = Math.abs(
@@ -205,9 +209,7 @@ describe('runway change at the holding point (Phase B)', () => {
       if (ac === undefined) break;
       if (ac.phase === 'INITIAL_CLIMB' || ac.phase === 'EN_ROUTE_DEPARTURE') {
         const runway = engine.getAirport().runways.find((r) => r.id === sameRwy)!;
-        const headingDiff = Math.abs(
-          ((ac.heading - runway.physicalHeadingTrue + 540) % 360) - 180,
-        );
+        const headingDiff = Math.abs(((ac.heading - runway.physicalHeadingTrue + 540) % 360) - 180);
         expect(headingDiff).toBeLessThan(15);
         return;
       }

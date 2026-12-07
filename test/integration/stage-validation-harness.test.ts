@@ -28,10 +28,10 @@ interface StageMetrics {
 
   // Aircraft lifecycle
   readonly spawnedCount: number;
-  readonly completedCount: number;       // AT_GATE_COMPLETED or EXITED_AIRSPACE
+  readonly completedCount: number; // AT_GATE_COMPLETED or EXITED_AIRSPACE
   readonly crashedCount: number;
-  readonly stuckCount: number;           // still active at end
-  readonly completionRate: number;       // completed / spawned
+  readonly stuckCount: number; // still active at end
+  readonly completionRate: number; // completed / spawned
 
   // Physics violations (from checker)
   readonly totalViolations: number;
@@ -58,7 +58,10 @@ interface StageMetrics {
 // ---------------------------------------------------------------------------
 
 function findNearestNode(
-  graph: { getNodeIds(): readonly string[]; getNode(id: string): { position: { x: number; y: number } } | null },
+  graph: {
+    getNodeIds(): readonly string[];
+    getNode(id: string): { position: { x: number; y: number } } | null;
+  },
   pos: { x: number; y: number },
 ): string | null {
   let best: { id: string; d: number } | null = null;
@@ -87,7 +90,7 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
   let spawnedCount = 0;
   const seenIds = new Set<string>();
 
-  const startTime = Date.now();
+  const startTime = performance.now();
   const maxTicks = 432_000; // 7200s = 2 hours sim time
   let lastTick = 0;
 
@@ -232,7 +235,7 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
     if (active.length === 0 && t > 36_000) break; // At least 600s sim
   }
 
-  const wallTime = Date.now() - startTime;
+  const wallTime = performance.now() - startTime;
   const finalSnapshot = engine.snapshot();
 
   const completedCount = finalSnapshot.aircraft.filter(
@@ -242,15 +245,22 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
   const crashedCount = finalSnapshot.aircraft.filter((a) => a.phase === 'CRASHED').length;
 
   const stuckCount = finalSnapshot.aircraft.filter(
-    (a) => a.phase !== 'AT_GATE_COMPLETED' && a.phase !== 'EXITED_AIRSPACE' && a.phase !== 'CRASHED',
+    (a) =>
+      a.phase !== 'AT_GATE_COMPLETED' && a.phase !== 'EXITED_AIRSPACE' && a.phase !== 'CRASHED',
   ).length;
 
   // Physics violations from the checker.
   const violations = engine.getPhysicsViolations();
   const teleportationCount = violations.filter((v) => v.violationType === 'TELEPORTATION').length;
-  const speedChangeCount = violations.filter((v) => v.violationType === 'EXCESSIVE_SPEED_CHANGE').length;
-  const altitudeChangeCount = violations.filter((v) => v.violationType === 'EXCESSIVE_ALTITUDE_CHANGE').length;
-  const headingChangeCount = violations.filter((v) => v.violationType === 'EXCESSIVE_HEADING_CHANGE').length;
+  const speedChangeCount = violations.filter(
+    (v) => v.violationType === 'EXCESSIVE_SPEED_CHANGE',
+  ).length;
+  const altitudeChangeCount = violations.filter(
+    (v) => v.violationType === 'EXCESSIVE_ALTITUDE_CHANGE',
+  ).length;
+  const headingChangeCount = violations.filter(
+    (v) => v.violationType === 'EXCESSIVE_HEADING_CHANGE',
+  ).length;
   const nanCount = violations.filter(
     (v) =>
       v.violationType === 'NAN_POSITION' ||
