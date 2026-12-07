@@ -274,6 +274,19 @@ function checkClearanceDependencies(
     );
   }
 
+  // Phase B audit: a landing clearance requires an active approach clearance.
+  // Without this, an aircraft in DESCENT could receive CLEAR_TO_LAND but never satisfy
+  // the DESCENT→APPROACH transition (which waits on approachCleared), leaving it stuck
+  // with a landing clearance and no path to FINAL_APPROACH or touchdown.
+  if (command.type === 'CLEAR_TO_LAND' && !aircraft.approachCleared) {
+    return reject(
+      'MISSING_CLEARANCE',
+      'Approach not cleared',
+      `${aircraft.callsign} has not been cleared for the approach yet.`,
+      'Issue CLEAR_APPROACH first.',
+    );
+  }
+
   if (command.type === 'CLEAR_TAKEOFF' && aircraft.clearance?.type === 'TAKEOFF') {
     return reject(
       'DUPLICATE_COMMAND',

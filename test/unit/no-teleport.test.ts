@@ -33,6 +33,13 @@ describe('no-teleport: landing clearance must not change position', () => {
     // Record position before landing clearance
     void ana!.position; // Record position before landing clearance
 
+    // Issue approach clearance first (required prerequisite for landing clearance per Phase B audit).
+    engine.issueCommand({
+      type: 'CLEAR_APPROACH',
+      aircraftId: 'ANA202',
+    });
+    engine.runTicks(1);
+
     // Issue landing clearance
     engine.issueCommand({
       type: 'CLEAR_TO_LAND',
@@ -67,6 +74,10 @@ describe('no-teleport: landing clearance must not change position', () => {
     for (let i = 0; i < 700; i++) engine.runTicks(1);
     engine.issueCommand({ type: 'CHANGE_ALTITUDE', aircraftId: 'ANA202', altitude: 3000 as any });
     for (let i = 0; i < 600; i++) engine.runTicks(1);
+
+    // Approach clearance is a prerequisite for landing clearance (Phase B audit).
+    engine.issueCommand({ type: 'CLEAR_APPROACH', aircraftId: 'ANA202' });
+    engine.runTicks(1);
 
     // Issue landing clearance on RWY32L (the other runway)
     const result = engine.issueCommand({
@@ -108,6 +119,10 @@ describe('no-teleport: landing clearance must not change position', () => {
     for (let i = 0; i < 700; i++) engine.runTicks(1);
     engine.issueCommand({ type: 'CHANGE_ALTITUDE', aircraftId: 'ANA202', altitude: 3000 as any });
     for (let i = 0; i < 600; i++) engine.runTicks(1);
+
+    // Approach clearance is a prerequisite for landing clearance (Phase B audit).
+    engine.issueCommand({ type: 'CLEAR_APPROACH', aircraftId: 'ANA202' });
+    engine.runTicks(1);
 
     // Access internal pendingChanges after issuing command
     const result = engine.issueCommand({

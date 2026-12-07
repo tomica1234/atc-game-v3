@@ -191,6 +191,7 @@ describe('command integration: landing sequence', () => {
         phase: 'FINAL_APPROACH',
         altitude: altitudeMSL(1000),
         speed: knots(140),
+        approachCleared: true,
       }),
     );
 
@@ -230,7 +231,7 @@ describe('command integration: landing sequence', () => {
     const engine = new SimulationEngine({ seed: 1 });
     engine
       .getAircraftManager()
-      .add(makeAircraft({ phase: 'FINAL_APPROACH', altitude: altitudeMSL(800) }));
+      .add(makeAircraft({ phase: 'FINAL_APPROACH', altitude: altitudeMSL(800), approachCleared: true }));
 
     const result = engine.issueCommand({ type: 'GO_AROUND', aircraftId: 'AC1' });
 
@@ -257,6 +258,7 @@ describe('command integration: landing sequence', () => {
       makeAircraft({
         phase: 'FINAL_APPROACH',
         clearance: { type: 'LANDING', runway: 'RWY27', issuedAt: seconds(0) },
+        approachCleared: true,
       }),
     );
 

@@ -85,7 +85,12 @@ function makeContext(engine: SimulationEngine): ValidationContext {
 /** A fresh engine with one aircraft in a given phase. */
 function engineWith(phase: FlightPhase, overrides: Partial<AircraftState> = {}): SimulationEngine {
   const engine = new SimulationEngine({ seed: 1 });
-  engine.getAircraftManager().add(makeAircraft({ phase, ...overrides }));
+  // Phases APPROACH and FINAL_APPROACH are only reachable via CLEAR_APPROACH, which sets
+  // approachCleared. Test fixtures that place an aircraft directly in those phases must
+  // reflect that prerequisite or clearance-dependency validation correctly rejects commands.
+  const needsApproachCleared = phase === 'APPROACH' || phase === 'FINAL_APPROACH';
+  const defaults: Partial<AircraftState> = needsApproachCleared ? { approachCleared: true } : {};
+  engine.getAircraftManager().add(makeAircraft({ ...defaults, phase, ...overrides }));
   return engine;
 }
 
