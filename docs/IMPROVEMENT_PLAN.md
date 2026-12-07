@@ -228,3 +228,9 @@ Seventeenth-cycle completions (2026-12-07, all CI green):
 | Ground path recalculation | 4bc3c2c | Phase B: applyPendingChanges recalculates taxi route when a TAKEOFF clearance changes the assigned runway during active TAXI_OUT. Integration tests verify runway change at holding point results in correct takeoff heading. Accounts for 1–3 s simulated pilot readback delay. |
 | Go-around climb and recapture | 1933285 | Phase B: fixed GO_AROUND not climbing (missing targetAltitudeFT in translateGoAround) and re-approach navigation failure (stabilisedOnFinal never reset). Added GO_AROUND_TARGET_ALTITUDE_FT constant co-located with transition guard. Integration test verifies full cycle: approach → go-around → climb to 3000 ft → DESCENT → re-clear → FINAL_APPROACH → land → gate. |
 | Clearance management audit | 1c48b0c | Phase B: audited command-validator for prerequisite gaps. Found and fixed CLEAR_TO_LAND accepting without approachCleared (aircraft stuck in DESCENT with landing clearance but no path to touchdown). Updated test fixtures to reflect the prerequisite. Verified existing checks are sound (taxi prerequisite, hold-short blocking, duplicate rejection, runway occupancy). |
+
+Eighteenth-cycle completions (2026-12-07, all CI green):
+
+| Item | Commit | What landed |
+| ---- | ------ | ----------- |
+| Itami 24-stand expansion | 2d6b53f | Phase C: expanded Itami airport from 5 gates to 24 (12 TNorth N1–N12 along TWY_L, 12 TSouth S1–S12 along TWY_R). Positions computed by linear interpolation at fractions i/13 with +56/−56 m perpendicular offset toward terminals. buildTaxiwayGraph auto-generates GATE_*_EXIT nodes per stand; graph validates at 41 nodes / 24 gates with zero unreachable destinations. All scenario JSON references resolve correctly. |
