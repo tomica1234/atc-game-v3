@@ -227,6 +227,14 @@ export interface SimulationEngineOptions {
    * implementation; headless runs and tests leave this undefined and get the silent one.
    */
   readonly speech?: SpeechOutput;
+  /**
+   * Validation mode (§17). Controls scenario termination behavior:
+   * - 'GAME' (default): Scenario ends when success criteria are met or time expires.
+   * - 'FULL_SCHEDULE_VALIDATION': Continue spawning and operating all scheduled aircraft
+   *   even after game completion, until every scheduled aircraft has been processed or
+   *   an explicit maximum validation time is reached. Used for comprehensive testing.
+   */
+  readonly validationMode?: 'GAME' | 'FULL_SCHEDULE_VALIDATION';
 }
 
 /** A read-only view of engine state, safe to hand to a renderer. */
@@ -304,6 +312,9 @@ export class SimulationEngine {
   /** Whether the scenario has ended. */
   private scenarioEnded = false;
 
+  /** §17: Validation mode controls whether to continue after game completion. */
+  private readonly validationMode: 'GAME' | 'FULL_SCHEDULE_VALIDATION';
+
   /**
    * Aircraft that have finished their journey, keyed by operation and phase.
    *
@@ -323,6 +334,7 @@ export class SimulationEngine {
     this.airport = options.airport ?? SAKURA_AIRPORT;
     this.airportPinned = options.airport !== undefined;
     this.safetyEnabled = options.safetyEnabled ?? true;
+    this.validationMode = options.validationMode ?? 'GAME';
 
     // Phase changes are buffered here and flushed at step 7 of the pipeline, so
     // an event can never be observed before the state it describes.
@@ -785,6 +797,18 @@ export class SimulationEngine {
   }
 
   /**
+   * §17: Check whether FULL_SCHEDULE_VALIDATION should continue or stop.
+   *
+   * Returns true when validation is active AND not all scheduled aircraft have been
+   * spawned yet. The harness uses this to determine when to stop running ticks.
+   */
+  get validationShouldContinue(): boolean {
+    if (this.validationMode !== 'FULL_SCHEDULE_VALIDATION') return false;
+    if (this.scenarioManager === null) return false;
+    return !this.scenarioManager.allSpawned;
+  }
+
+  /**
    * Load a scenario and prepare to run it.
    *
    * Existing aircraft are cleared: a scenario defines its own traffic, so leaving the
@@ -1235,14 +1259,24 @@ export class SimulationEngine {
     const status = this.getCompletionStatus();
 
     if (status?.complete) {
-      this.scenarioEnded = true;
+      // §17: In FULL_SCHEDULE_VALIDATION mode, continue running even after game completion
+      // until all scheduled aircraft have been spawned AND processed. This allows comprehensive
+      // validation of every aircraft in the schedule without terminating early on success criteria.
+      const shouldContinue =
+        this.validationMode === 'FULL_SCHEDULE_VALIDATION' &&
+        this.scenarioManager !== null &&
+        !this.scenarioManager.allSpawned;
 
-      this.pendingEvents.push({
-        type: 'SCENARIO_COMPLETED',
-        kind: status.kind ?? 'TIME_EXPIRED',
-        reason: status.reason ?? 'Scenario ended',
-        atSeconds: now,
-      });
+      if (!shouldContinue) {
+        this.scenarioEnded = true;
+
+        this.pendingEvents.push({
+          type: 'SCENARIO_COMPLETED',
+          kind: status.kind ?? 'TIME_EXPIRED',
+          reason: status.reason ?? 'Scenario ended',
+          atSeconds: now,
+        });
+      }
     }
   }
 

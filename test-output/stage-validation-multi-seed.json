@@ -65,7 +65,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 2733.9723559999984
+    "wallTimeMs": 2759.7738510000017
   },
   {
     "stageId": "tutorial-01",
@@ -133,7 +133,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 2916.664488000002
+    "wallTimeMs": 2865.9717170000004
   },
   {
     "stageId": "tutorial-01",
@@ -201,7 +201,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 2748.846320000004
+    "wallTimeMs": 2808.4089829999975
   },
   {
     "stageId": "tutorial-01",
@@ -269,7 +269,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 2796.124742
+    "wallTimeMs": 2915.030469999998
   },
   {
     "stageId": "morning-rush-01",
@@ -357,7 +357,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 4323.702655000001
+    "wallTimeMs": 4348.055514
   },
   {
     "stageId": "morning-rush-01",
@@ -445,7 +445,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 4239.890363999999
+    "wallTimeMs": 4485.3939949999985
   },
   {
     "stageId": "morning-rush-01",
@@ -533,7 +533,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 4389.375748999999
+    "wallTimeMs": 4370.357532000002
   },
   {
     "stageId": "morning-rush-01",
@@ -621,7 +621,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 4225.307622
+    "wallTimeMs": 4431.132880999998
   },
   {
     "stageId": "itami-intro-01",
@@ -709,7 +709,7 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 1007.288231999999
+    "wallTimeMs": 1017.98459
   },
   {
     "stageId": "itami-intro-01",
@@ -797,7 +797,7 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 1007.3000350000002
+    "wallTimeMs": 1014.6253300000026
   },
   {
     "stageId": "itami-intro-01",
@@ -885,7 +885,7 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 1010.6491160000005
+    "wallTimeMs": 1021.6610719999953
   },
   {
     "stageId": "itami-intro-01",
@@ -973,7 +973,7 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 1008.722769
+    "wallTimeMs": 1030.3557260000016
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -1121,7 +1121,7 @@
     "towerCommandsIssued": 6,
     "departureCommandsIssued": 6,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 1556.8330970000025
+    "wallTimeMs": 1607.0991829999984
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -1269,7 +1269,7 @@
     "towerCommandsIssued": 6,
     "departureCommandsIssued": 6,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 1555.7022970000035
+    "wallTimeMs": 1611.7350220000008
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -1417,7 +1417,7 @@
     "towerCommandsIssued": 6,
     "departureCommandsIssued": 6,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 1562.6280200000037
+    "wallTimeMs": 1600.2520179999992
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -1565,7 +1565,7 @@
     "towerCommandsIssued": 6,
     "departureCommandsIssued": 6,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 1554.2016150000054
+    "wallTimeMs": 1616.458455
   },
   {
     "stageId": "itami-arrival-rush-01",
@@ -1713,7 +1713,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 2157.770054000008
+    "wallTimeMs": 2060.204883000006
   },
   {
     "stageId": "itami-arrival-rush-01",
@@ -1861,7 +1861,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 2029.1089420000062
+    "wallTimeMs": 2077.1885219999967
   },
   {
     "stageId": "itami-arrival-rush-01",
@@ -2009,7 +2009,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 2024.5849860000017
+    "wallTimeMs": 2019.8180500000017
   },
   {
     "stageId": "itami-arrival-rush-01",
@@ -2157,7 +2157,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 2032.5838220000005
+    "wallTimeMs": 2036.7895759999956
   },
   {
     "stageId": "itami-integrated-01",
@@ -2285,7 +2285,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 1525.227200999987
+    "wallTimeMs": 1514.2619760000089
   },
   {
     "stageId": "itami-integrated-01",
@@ -2413,7 +2413,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 1542.1694620000053
+    "wallTimeMs": 1511.5247430000018
   },
   {
     "stageId": "itami-integrated-01",
@@ -2541,7 +2541,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 1529.8643819999998
+    "wallTimeMs": 1549.9949060000072
   },
   {
     "stageId": "itami-integrated-01",
@@ -2669,7 +2669,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 1556.5641179999948
+    "wallTimeMs": 1517.1402260000032
   },
   {
     "stageId": "itami-night-ops-01",
@@ -2787,7 +2787,7 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1533.2315670000098
+    "wallTimeMs": 1505.2517249999946
   },
   {
     "stageId": "itami-night-ops-01",
@@ -2905,7 +2905,7 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1516.995504999999
+    "wallTimeMs": 1503.5974220000062
   },
   {
     "stageId": "itami-night-ops-01",
@@ -3023,7 +3023,7 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1556.5255650000036
+    "wallTimeMs": 1545.915101999999
   },
   {
     "stageId": "itami-night-ops-01",
@@ -3141,7 +3141,7 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1513.3560629999993
+    "wallTimeMs": 1784.1515539999964
   },
   {
     "stageId": "itami-crosswind-01",
@@ -3279,7 +3279,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 1452.227543999994
+    "wallTimeMs": 2154.108859999993
   },
   {
     "stageId": "itami-crosswind-01",
@@ -3417,7 +3417,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 1458.2542660000036
+    "wallTimeMs": 1609.8952779999963
   },
   {
     "stageId": "itami-crosswind-01",
@@ -3555,7 +3555,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 1457.2125240000023
+    "wallTimeMs": 2144.147517999998
   },
   {
     "stageId": "itami-crosswind-01",
@@ -3693,6 +3693,6 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 1435.3505980000045
+    "wallTimeMs": 1677.2504449999979
   }
 ]

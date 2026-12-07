@@ -11,7 +11,6 @@
 import { describe, it, expect } from 'vitest';
 import { SimulationEngine } from '../../src/core/engine/simulation-engine';
 import { findStage } from '../../src/core/scenario/catalogue';
-import { getPerformanceProfile } from '../../src/core/domain/performance-profile';
 import { knots } from '../../src/core/units/speed';
 import { seconds } from '../../src/core/units/time';
 import type { AircraftState } from '../../src/core/domain/aircraft-types';
@@ -22,9 +21,9 @@ function makeTestAircraft(overrides: Partial<AircraftState> = {}): AircraftState
     callsign: 'TEST01',
     type: 'A320',
     position: { x: 0, y: 0 },
-    altitude: 0,
+    altitude: 0 as any,
     speed: knots(0),
-    heading: 0,
+    heading: 0 as any,
     verticalSpeed: 0 as any,
     targetAltitude: null,
     targetSpeed: null,
@@ -92,6 +91,7 @@ describe('§16 Regression Tests', () => {
               let minD = Infinity;
               for (const nid of graph.getNodeIds()) {
                 const node = graph.getNode(nid);
+                if (!node) continue;
                 const d = Math.hypot(node.position.x - ac.position.x, node.position.y - ac.position.y);
                 if (d < minD) { minD = d; nearest = nid; }
               }
@@ -160,6 +160,7 @@ describe('§16 Regression Tests', () => {
               let minD = Infinity;
               for (const nid of graph.getNodeIds()) {
                 const node = graph.getNode(nid);
+                if (!node) continue;
                 const d = Math.hypot(node.position.x - ac.position.x, node.position.y - ac.position.y);
                 if (d < minD) { minD = d; nearest = nid; }
               }
@@ -212,7 +213,7 @@ describe('§16 Regression Tests', () => {
         phase: 'WAITING_BEFORE_RUNWAY',
         position: { x: 0, y: 0 },
         speed: knots(0),
-        heading: 270,
+        heading: 270 as any,
         assignedRunway: 'RWY27',
         clearance: { type: 'TAKEOFF', runway: 'RWY27', issuedAt: seconds(0) },
       });
