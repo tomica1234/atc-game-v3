@@ -22,6 +22,22 @@ import type { Seconds } from '../units/time';
 import { FIXED_DT } from '../clock/constants';
 import { getPerformanceProfile } from '../domain/performance-profile';
 import { knotsToMPS, MPS_PER_KNOT, type SpeedKnots } from '../units/speed';
+
+/**
+ * Numerical epsilon for IEEE 754 double-precision comparison tolerance.
+ *
+ * Per spec §5.1: physical upper limits and numerical error tolerances are managed
+ * independently. This epsilon accounts for floating-point rounding in comparison
+ * operations without hiding real anomalies. It is derived from the machine epsilon
+ * (~2.2e-16) scaled by the number of operations in a typical tick computation chain
+ * (~10^3 operations for position/velocity integration), giving ~2e-13 relative error.
+ * For absolute comparisons on values of order 1–1000, this translates to ~1e-10–1e-13.
+ *
+ * This is NOT a physical tolerance — it does not allow several meters or knots of
+ * deviation. It only prevents false positives when a computed value sits exactly at
+ * the boundary due to rounding (e.g., 0.04859611 vs limit 0.04859615).
+ */
+const FP_COMPARISON_EPSILON = 1e-10;
 import { degrees, degreesToRadians } from '../units/angle';
 import {
   IN_FLIGHT_ACCEL_MPS2,
@@ -252,7 +268,7 @@ export class PhysicsInvariantChecker {
     // Heading change (handle wrap-around).
     let hdgDiff = Math.abs(curr.heading - prev.heading);
     if (hdgDiff > 180) hdgDiff = 360 - hdgDiff;
-    if (hdgDiff > bounds.maxHeadingChangeDeg) {
+    if (hdgDiff > bounds.maxHeadingChangeDeg + FP_COMPARISON_EPSILON) {
       this.recordViolation(
         prev,
         curr,
@@ -265,7 +281,9 @@ export class PhysicsInvariantChecker {
     // Speed change. No special LANDING_ROLL→TAXI_IN exception: with continuous
     // deceleration the stop-pin discontinuity is within dynamic bounds.
     const spdChange = Math.abs(curr.speed - prev.speed);
-    if (spdChange > bounds.maxSpeedChangeKT) {
+    // §5.1: Add FP epsilon to prevent false positives at the boundary. The epsilon is
+    // negligible compared to any real anomaly (several kt) but prevents rounding artifacts.
+    if (spdChange > bounds.maxSpeedChangeKT + FP_COMPARISON_EPSILON) {
       this.recordViolation(
         prev,
         curr,
