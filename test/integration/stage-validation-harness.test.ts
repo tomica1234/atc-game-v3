@@ -20,22 +20,52 @@ import { altitudeMSL } from '../../src/core/units/altitude';
 // Metrics collection
 // ---------------------------------------------------------------------------
 
+interface AircraftResult {
+  readonly aircraftId: string;
+  readonly callsign: string;
+  readonly operation: 'DEPARTURE' | 'ARRIVAL';
+  readonly scheduledTimeSeconds: number;
+  readonly spawnedAtTick: number | null;
+  readonly completionPhase: string | null;
+  readonly completionReason: string; // 'normal_departure' | 'normal_arrival' | 'in_flight' | 'not_spawned' | 'time_limit' | 'crashed' | 'abnormal_removal' | 'other'
+  readonly goAroundCount: number;
+}
+
 interface StageMetrics {
   readonly stageId: string;
   readonly seed: number;
   readonly totalTicks: number;
   readonly simTimeSeconds: number;
 
-  // Aircraft lifecycle
+  // Scheduled aircraft (from scenario, not snapshot)
+  readonly scheduledCount: number;
   readonly spawnedCount: number;
-  readonly completedCount: number; // AT_GATE_COMPLETED or EXITED_AIRSPACE
-  readonly crashedCount: number;
-  readonly stuckCount: number; // still active at end
-  readonly completionRate: number; // completed / spawned
+  readonly unspawnedCount: number;
 
-  // Physics violations (from checker)
-  readonly totalViolations: number;
-  readonly cumulativeViolations: number;
+  // Per-aircraft results (event-based, persists after removal)
+  readonly aircraftResults: readonly AircraftResult[];
+
+  // Aggregated completion counts
+  readonly normalDepartureCompleted: number;
+  readonly normalArrivalCompleted: number;
+  readonly inFlightCount: number;
+  readonly notSpawnedCount: number;
+  readonly timeLimitExceededCount: number;
+  readonly crashedCount: number;
+  readonly abnormalRemovalCount: number;
+
+  // Rates
+  readonly spawnRate: number; // spawned / scheduled
+  readonly normalCompletionRateVsScheduled: number; // (dep+arr completed) / scheduled
+  readonly normalCompletionRateVsSpawned: number; // (dep+arr completed) / spawned
+  readonly departureCompletionRate: number; // dep completed / dep scheduled
+  readonly arrivalCompletionRate: number; // arr completed / arr scheduled
+  readonly stageClearRate: number; // all scheduled aircraft accounted for (completed or abnormal)
+
+  // Physics violations — cumulative from checker, not capped log
+  readonly totalViolationsLogged: number; // detailed log entries retained
+  readonly cumulativeViolations: number; // true total including capped
+  readonly capHit: boolean;
   readonly teleportationCount: number;
   readonly speedChangeCount: number;
   readonly altitudeChangeCount: number;
@@ -43,7 +73,7 @@ interface StageMetrics {
   readonly nanCount: number;
   readonly midairStopCount: number;
 
-  // Department coverage (did we issue commands for each?)
+  // Department coverage
   readonly groundCommandsIssued: number;
   readonly towerCommandsIssued: number;
   readonly departureCommandsIssued: number;
@@ -85,10 +115,31 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
 
   let groundCmds = 0;
   let towerCmds = 0;
-  // departureCmds tracked via towerCmds for takeoff clearance.
   let approachCmds = 0;
-  let spawnedCount = 0;
-  const seenIds = new Set<string>();
+
+  // Event-based tracking: build per-aircraft result records from the scenario schedule.
+  const schedule = engine.getScenarioManager()?.scenario.aircraftSchedule ?? [];
+  const scheduledCount = schedule.length;
+  const aircraftResults = new Map<string, AircraftResult>();
+  const spawnedAtTick = new Map<string, number>();
+  const goAroundCounts = new Map<string, number>();
+
+  // Initialize result records for all scheduled aircraft.
+  for (const entry of schedule) {
+    const schedTime = entry.operation === 'DEPARTURE'
+      ? (entry.scheduledDeparture ?? 0)
+      : (entry.scheduledArrival ?? 0);
+    aircraftResults.set(entry.aircraftId, {
+      aircraftId: entry.aircraftId,
+      callsign: entry.callsign,
+      operation: entry.operation as 'DEPARTURE' | 'ARRIVAL',
+      scheduledTimeSeconds: schedTime,
+      spawnedAtTick: null,
+      completionPhase: null,
+      completionReason: 'not_spawned',
+      goAroundCount: 0,
+    });
+  }
 
   const startTime = performance.now();
   const maxTicks = 432_000; // 7200s = 2 hours sim time
@@ -100,12 +151,25 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
 
     const snapshot = engine.snapshot();
 
-    // Track spawns.
+    // Track spawns via event-based recording.
     for (const ac of snapshot.aircraft) {
-      if (!seenIds.has(ac.id)) {
-        seenIds.add(ac.id);
-        spawnedCount++;
+      if (!spawnedAtTick.has(ac.id)) {
+        spawnedAtTick.set(ac.id, t);
+        const result = aircraftResults.get(ac.id);
+        if (result) {
+          aircraftResults.set(ac.id, { ...result, spawnedAtTick: t });
+        }
       }
+    }
+
+    // Track go-arounds by monitoring phase transitions to GO_AROUND.
+    for (const ac of snapshot.aircraft) {
+      if (ac.phase === 'GO_AROUND' && !goAroundCounts.has(ac.id)) {
+        goAroundCounts.set(ac.id, 1);
+      }
+      // Note: proper go-around counting requires phase-change event tracking.
+      // The current heuristic counts first occurrence only; Sprint 4 will add
+      // PhaseChangeRecord-based counting for accurate multi-go-around scenarios.
     }
 
     // Auto-issue commands for all departments via standard interface.
@@ -228,29 +292,109 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
       }
     }
 
-    // Early exit when everything is done and we've run long enough.
-    const active = snapshot.aircraft.filter(
-      (a) => a.phase !== 'AT_GATE_COMPLETED' && a.phase !== 'EXITED_AIRSPACE',
-    );
-    if (active.length === 0 && t > 36_000) break; // At least 600s sim
+    // Early exit: all scheduled aircraft have been spawned AND either completed, crashed,
+    // or are in a terminal state. Do NOT terminate just because active count is 0 if
+    // unspawned aircraft remain in the schedule.
+    const allSpawned = spawnedAtTick.size >= scheduledCount;
+    const completions = engine.getCompletions();
+    const terminalInSnapshot = snapshot.aircraft.filter(
+      (a) => a.phase === 'AT_GATE_COMPLETED' || a.phase === 'CRASHED',
+    ).length;
+    const allAccountedFor = completions.size + terminalInSnapshot >= scheduledCount;
+
+    if (allSpawned && allAccountedFor) break;
   }
 
   const wallTime = performance.now() - startTime;
   const finalSnapshot = engine.snapshot();
+  const completions = engine.getCompletions();
 
-  const completedCount = finalSnapshot.aircraft.filter(
-    (a) => a.phase === 'AT_GATE_COMPLETED' || a.phase === 'EXITED_AIRSPACE',
-  ).length;
+  // Build final per-aircraft results using event-based completion records.
+  const results: AircraftResult[] = [];
+  let normalDepCompleted = 0;
+  let normalArrCompleted = 0;
+  let inFlightCount = 0;
+  let notSpawnedCount = 0;
+  let timeLimitExceeded = 0;
+  let crashedCount = 0;
+  let abnormalRemovalCount = 0;
 
-  const crashedCount = finalSnapshot.aircraft.filter((a) => a.phase === 'CRASHED').length;
+  for (const [id, result] of aircraftResults) {
+    const spawned = spawnedAtTick.has(id);
+    const completionPhase = completions.get(id) ?? null;
+    const gaCount = goAroundCounts.get(id) ?? 0;
 
-  const stuckCount = finalSnapshot.aircraft.filter(
-    (a) =>
-      a.phase !== 'AT_GATE_COMPLETED' && a.phase !== 'EXITED_AIRSPACE' && a.phase !== 'CRASHED',
-  ).length;
+    let reason: AircraftResult['completionReason'];
+    if (!spawned) {
+      reason = 'not_spawned';
+      notSpawnedCount++;
+    } else if (completionPhase === 'EXITED_AIRSPACE') {
+      reason = 'normal_departure';
+      normalDepCompleted++;
+    } else if (completionPhase === 'AT_GATE_COMPLETED') {
+      reason = 'normal_arrival';
+      normalArrCompleted++;
+    } else if (spawned && !completionPhase) {
+      // Check final snapshot for AT_GATE_COMPLETED (arrivals stay in engine, not removed).
+      const acInSnapshot = finalSnapshot.aircraft.find((a) => a.id === id);
+      if (acInSnapshot?.phase === 'AT_GATE_COMPLETED') {
+        reason = 'normal_arrival';
+        normalArrCompleted++;
+      } else if (acInSnapshot?.phase === 'CRASHED') {
+        reason = 'crashed';
+        crashedCount++;
+      } else if (acInSnapshot) {
+        reason = 'in_flight';
+        inFlightCount++;
+      } else {
+        // Was spawned but gone from both engine and completions → abnormal removal.
+        reason = 'abnormal_removal';
+        abnormalRemovalCount++;
+      }
+    } else if (completionPhase === 'CRASHED') {
+      reason = 'crashed';
+      crashedCount++;
+    } else {
+      reason = 'other';
+    }
 
-  // Physics violations from the checker.
+    results.push({
+      ...result,
+      spawnedAtTick: spawnedAtTick.get(id) ?? null,
+      completionPhase,
+      completionReason: reason,
+      goAroundCount: gaCount,
+    });
+  }
+
+  // Also count aircraft that are in the final snapshot but NOT in the schedule (shouldn't happen).
+  for (const ac of finalSnapshot.aircraft) {
+    if (!aircraftResults.has(ac.id)) {
+      results.push({
+        aircraftId: ac.id,
+        callsign: ac.callsign,
+        operation: ac.operation as 'DEPARTURE' | 'ARRIVAL',
+        scheduledTimeSeconds: 0,
+        spawnedAtTick: spawnedAtTick.get(ac.id) ?? null,
+        completionPhase: ac.phase,
+        completionReason: ac.phase === 'AT_GATE_COMPLETED' ? 'normal_arrival' : 'in_flight',
+        goAroundCount: goAroundCounts.get(ac.id) ?? 0,
+      });
+      if (ac.phase === 'AT_GATE_COMPLETED') normalArrCompleted++;
+      else inFlightCount++;
+    }
+  }
+
+  const spawnedCount = spawnedAtTick.size;
+  const depScheduled = schedule.filter((e) => e.operation === 'DEPARTURE').length;
+  const arrScheduled = schedule.filter((e) => e.operation === 'ARRIVAL').length;
+  const normalCompleted = normalDepCompleted + normalArrCompleted;
+
+  // Physics violations: use cumulative count from checker, not capped log length.
   const violations = engine.getPhysicsViolations();
+  const cumulativeViolations = engine.getCumulativeViolationCount();
+  const capHit = engine.isPhysicsCapHit();
+
   const teleportationCount = violations.filter((v) => v.violationType === 'TELEPORTATION').length;
   const speedChangeCount = violations.filter(
     (v) => v.violationType === 'EXCESSIVE_SPEED_CHANGE',
@@ -275,13 +419,26 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
     seed,
     totalTicks: lastTick + 1,
     simTimeSeconds: Math.round((lastTick + 1) / 60),
+    scheduledCount,
     spawnedCount,
-    completedCount,
+    unspawnedCount: scheduledCount - spawnedCount,
+    aircraftResults: results,
+    normalDepartureCompleted: normalDepCompleted,
+    normalArrivalCompleted: normalArrCompleted,
+    inFlightCount,
+    notSpawnedCount,
+    timeLimitExceededCount: timeLimitExceeded,
     crashedCount,
-    stuckCount,
-    completionRate: spawnedCount > 0 ? completedCount / spawnedCount : 0,
-    totalViolations: violations.length,
-    cumulativeViolations: engine.getPhysicsViolations().length, // Same as total for now; cap tracking is internal.
+    abnormalRemovalCount,
+    spawnRate: scheduledCount > 0 ? spawnedCount / scheduledCount : 0,
+    normalCompletionRateVsScheduled: scheduledCount > 0 ? normalCompleted / scheduledCount : 0,
+    normalCompletionRateVsSpawned: spawnedCount > 0 ? normalCompleted / spawnedCount : 0,
+    departureCompletionRate: depScheduled > 0 ? normalDepCompleted / depScheduled : 0,
+    arrivalCompletionRate: arrScheduled > 0 ? normalArrCompleted / arrScheduled : 0,
+    stageClearRate: scheduledCount > 0 ? (normalCompleted + crashedCount + abnormalRemovalCount) / scheduledCount : 0,
+    totalViolationsLogged: violations.length,
+    cumulativeViolations,
+    capHit,
     teleportationCount,
     speedChangeCount,
     altitudeChangeCount,
@@ -316,13 +473,25 @@ function metricsToCsvRow(m: StageMetrics): string {
     m.seed,
     m.totalTicks,
     m.simTimeSeconds,
+    m.scheduledCount,
     m.spawnedCount,
-    m.completedCount,
+    m.unspawnedCount,
+    m.normalDepartureCompleted,
+    m.normalArrivalCompleted,
+    m.inFlightCount,
+    m.notSpawnedCount,
+    m.timeLimitExceededCount,
     m.crashedCount,
-    m.stuckCount,
-    m.completionRate.toFixed(4),
-    m.totalViolations,
+    m.abnormalRemovalCount,
+    m.spawnRate.toFixed(4),
+    m.normalCompletionRateVsScheduled.toFixed(4),
+    m.normalCompletionRateVsSpawned.toFixed(4),
+    m.departureCompletionRate.toFixed(4),
+    m.arrivalCompletionRate.toFixed(4),
+    m.stageClearRate.toFixed(4),
+    m.totalViolationsLogged,
     m.cumulativeViolations,
+    m.capHit ? 'true' : 'false',
     m.teleportationCount,
     m.speedChangeCount,
     m.altitudeChangeCount,
@@ -342,13 +511,25 @@ const CSV_HEADER = [
   'seed',
   'totalTicks',
   'simTimeSeconds',
+  'scheduledCount',
   'spawnedCount',
-  'completedCount',
+  'unspawnedCount',
+  'normalDepartureCompleted',
+  'normalArrivalCompleted',
+  'inFlightCount',
+  'notSpawnedCount',
+  'timeLimitExceededCount',
   'crashedCount',
-  'stuckCount',
-  'completionRate',
-  'totalViolations',
+  'abnormalRemovalCount',
+  'spawnRate',
+  'normalCompletionRateVsScheduled',
+  'normalCompletionRateVsSpawned',
+  'departureCompletionRate',
+  'arrivalCompletionRate',
+  'stageClearRate',
+  'totalViolationsLogged',
   'cumulativeViolations',
+  'capHit',
   'teleportationCount',
   'speedChangeCount',
   'altitudeChangeCount',
@@ -378,8 +559,9 @@ describe('full-stage validation harness (A.8)', () => {
 
       // Log progress.
       console.log(
-        `${stage.id} seed=42: spawned=${metrics.spawnedCount} completed=${metrics.completedCount} ` +
-          `violations=${metrics.totalViolations} wall=${metrics.wallTimeMs}ms`,
+        `${stage.id} seed=42: scheduled=${metrics.scheduledCount} spawned=${metrics.spawnedCount} ` +
+          `depDone=${metrics.normalDepartureCompleted} arrDone=${metrics.normalArrivalCompleted} ` +
+          `violations=${metrics.cumulativeViolations} wall=${metrics.wallTimeMs}ms`,
       );
     }
 

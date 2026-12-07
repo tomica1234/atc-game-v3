@@ -712,6 +712,21 @@ export class SimulationEngine {
   }
 
   /** Get all recorded physics invariant violations for debugging. */
+  /** Get the completions map: aircraft id → terminal phase for completed/removed aircraft. */
+  getCompletions(): ReadonlyMap<string, string> {
+    return this.completions;
+  }
+
+  /** Get cumulative violation count including those beyond the detailed log cap. */
+  getCumulativeViolationCount(): number {
+    return this.physicsChecker.getCumulativeViolationCount();
+  }
+
+  /** Check if the physics violation detailed log cap has been hit. */
+  isPhysicsCapHit(): boolean {
+    return this.physicsChecker.isCapHit();
+  }
+
   getPhysicsViolations(): readonly PhysicsViolation[] {
     return this.physicsChecker.getViolations();
   }
