@@ -62,6 +62,18 @@ export interface AircraftLike {
 export const PUSHBACK_DURATION_SECONDS = 45;
 
 /**
+ * Target altitude for a go-around climb-out, feet MSL.
+ *
+ * Set as the aircraft's targetAltitude when GO_AROUND is issued so that
+ * updateVerticalSpeed sees a positive difference and applies the climb rate.
+ * Also the minimum safe altitude for re-approach per the GO_AROUND→DESCENT
+ * transition guard below. These two values must stay in sync: if the climb
+ * target were lower than the transition threshold, the aircraft would never
+ * satisfy the guard and remain stuck in GO_AROUND forever.
+ */
+export const GO_AROUND_TARGET_ALTITUDE_FT = 3000;
+
+/**
  * The complete transition table for the MVP.
  *
  * Order matters only in that the first matching entry wins; the guards are
@@ -182,7 +194,7 @@ export const PHASE_TRANSITIONS: readonly PhaseTransition[] = [
     // Once it has reached a safe altitude above the airport elevation and is established,
     // it can be re-cleared for another approach. We use 3000 ft MSL as the minimum safe
     // altitude for re-approach, which matches the initial descent clearance altitude.
-    condition: (ac) => ac.altitude >= 3000,
+    condition: (ac) => ac.altitude >= GO_AROUND_TARGET_ALTITUDE_FT,
   },
   {
     from: 'DESCENT',

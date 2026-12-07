@@ -13,6 +13,7 @@
 
 import type { AircraftId, Clearance, FlightPhase, RunwayId } from '../domain/aircraft-types';
 import type { AircraftManager } from '../domain/aircraft-manager';
+import { GO_AROUND_TARGET_ALTITUDE_FT } from '../domain/phase-transitions';
 import type { AirportData } from '../airport/airport-data';
 import type { RunwayController } from '../airport/runway-controller';
 import type { TaxiwayGraph } from '../airport/taxiway-graph';
@@ -73,6 +74,8 @@ export interface PendingChange {
 
   /** Freeze or release taxi movement, for stop/resume instructions. */
   readonly taxiStopped?: boolean;
+  /** Reset final-approach stabilisation, e.g. on go-around so re-intercept is required. */
+  readonly stabilisedOnFinal?: boolean;
   /**
    * The runway this instruction assigns to the aircraft.
    *
@@ -522,6 +525,13 @@ export class CommandBus {
       aircraftId: command.aircraftId,
       clearance: { type: 'GO_AROUND', issuedAt: now },
       phase: 'GO_AROUND',
+      // Phase B: Set the climb target so updateVerticalSpeed applies the go-around climb
+      // rate instead of holding the approach altitude. Without this the aircraft stays at
+      // its last assigned altitude and never satisfies the GO_AROUND→DESCENT transition.
+      targetAltitudeFT: GO_AROUND_TARGET_ALTITUDE_FT,
+      // Phase B: Reset final-approach stabilisation so the re-approach must re-intercept
+      // the glide path rather than transitioning to FINAL_APPROACH immediately on stale state.
+      stabilisedOnFinal: false,
       phraseology: `${aircraft.callsign}, go around.`,
     };
   }
