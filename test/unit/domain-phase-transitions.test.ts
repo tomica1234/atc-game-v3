@@ -128,7 +128,8 @@ describe('domain: phase transitions', () => {
         clearance: { type: 'TAKEOFF', runway: 'RWY27', issuedAt: seconds(0) },
         assignedRunway: 'RWY27',
       });
-      expect(findNextTransition(ready, makeContext())?.to).toBe('TAKEOFF_ROLL');
+      // Task 3: WAITING_BEFORE_RUNWAY now transitions to ENTERING_RUNWAY first.
+      expect(findNextTransition(ready, makeContext())?.to).toBe('ENTERING_RUNWAY');
     });
 
     it('blocks the takeoff when the runway is occupied', () => {
@@ -142,7 +143,8 @@ describe('domain: phase transitions', () => {
       expect(findNextTransition(ready, occupied)).toBeNull();
 
       const clear = makeContext({ runwayClear: () => true });
-      expect(findNextTransition(ready, clear)?.to).toBe('TAKEOFF_ROLL');
+      // Task 3: WAITING_BEFORE_RUNWAY now transitions to ENTERING_RUNWAY first.
+      expect(findNextTransition(ready, clear)?.to).toBe('ENTERING_RUNWAY');
     });
 
     it('only advances to initial climb once rotation has occurred', () => {

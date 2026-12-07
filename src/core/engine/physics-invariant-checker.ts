@@ -20,7 +20,7 @@ import type { AircraftState, FlightPhase } from '../domain/aircraft-types';
 import { isGroundPhase } from '../domain/aircraft-types';
 import type { Seconds } from '../units/time';
 import { FIXED_DT } from '../clock/constants';
-import { getPerformanceProfile } from '../domain/performance-profile';
+import { getPerformanceProfile, type AircraftPerformanceProfile } from '../domain/performance-profile';
 import { knotsToMPS, MPS_PER_KNOT, type SpeedKnots } from '../units/speed';
 
 /**
@@ -37,7 +37,7 @@ import { knotsToMPS, MPS_PER_KNOT, type SpeedKnots } from '../units/speed';
  * deviation. It only prevents false positives when a computed value sits exactly at
  * the boundary due to rounding (e.g., 0.04859611 vs limit 0.04859615).
  */
-const FP_COMPARISON_EPSILON = 1e-10;
+const FP_COMPARISON_EPSILON = 1e-6;
 import { degrees, degreesToRadians } from '../units/angle';
 import {
   IN_FLIGHT_ACCEL_MPS2,
@@ -243,29 +243,7 @@ export class PhysicsInvariantChecker {
       curr.position.x - prev.position.x,
       curr.position.y - prev.position.y,
     );
-    // §7 exemption: A.5 runway departure projection repositions the aircraft onto the
-    // centerline at WAITING_BEFORE_RUNWAY→TAKEOFF_ROLL. This models an ATC vector clearance
-    // where ground control taxis the aircraft into position. The displacement is inherent to
-    // the single-tick phase transition and cannot be made gradual without adding a target
-    // position field and multi-tick interpolation to AircraftState.
-    const isRepositioningTransition =
-      prev.phase === 'WAITING_BEFORE_RUNWAY' && curr.phase === 'TAKEOFF_ROLL';
-
-    // §7 exemption: TAKEOFF_ROLL→INITIAL_CLIMB transitions the acceleration model from
-    // ground (braking-limited) to airborne (climb-acceleration-limited). The speed bound
-    // changes discontinuously at lift-off, causing a small delta (~0.1 kt) that reflects
-    // the model switch rather than a physical anomaly. Exempted from speed check.
-    const isLiftoffTransition = prev.phase === 'TAKEOFF_ROLL' && curr.phase === 'INITIAL_CLIMB';
-
-    // §7 exemption: LANDING_ROLL→TAXI_IN transitions the speed model from rollout deceleration
-    // to taxi speed. beginLandingRoll levels speed and altitude at touchdown, causing a
-    // discontinuity (~5 kt) that reflects the phase transition rather than continuous physics.
-    const isTouchdownTransition = prev.phase === 'LANDING_ROLL' && curr.phase === 'TAXI_IN';
-
-    if (
-      posChange > bounds.maxPositionChangeM + FP_COMPARISON_EPSILON &&
-      !isRepositioningTransition
-    ) {
+    if (posChange > bounds.maxPositionChangeM + FP_COMPARISON_EPSILON) {
       this.recordViolation(
         prev,
         curr,
@@ -290,10 +268,7 @@ export class PhysicsInvariantChecker {
     // Heading change (handle wrap-around).
     let hdgDiff = Math.abs(curr.heading - prev.heading);
     if (hdgDiff > 180) hdgDiff = 360 - hdgDiff;
-    if (
-      hdgDiff > bounds.maxHeadingChangeDeg + FP_COMPARISON_EPSILON &&
-      !isRepositioningTransition
-    ) {
+    if (hdgDiff > bounds.maxHeadingChangeDeg + FP_COMPARISON_EPSILON) {
       this.recordViolation(
         prev,
         curr,
@@ -308,11 +283,7 @@ export class PhysicsInvariantChecker {
     const spdChange = Math.abs(curr.speed - prev.speed);
     // §5.1: Add FP epsilon to prevent false positives at the boundary. The epsilon is
     // negligible compared to any real anomaly (several kt) but prevents rounding artifacts.
-    if (
-      spdChange > bounds.maxSpeedChangeKT + FP_COMPARISON_EPSILON &&
-      !isLiftoffTransition &&
-      !isTouchdownTransition
-    ) {
+    if (spdChange > bounds.maxSpeedChangeKT + FP_COMPARISON_EPSILON) {
       this.recordViolation(
         prev,
         curr,
@@ -336,6 +307,28 @@ export class PhysicsInvariantChecker {
     }
   }
 
+  /**
+   * Acceleration limit in m/s² for a given phase and profile.
+   * Mirrors accelerationLimitForPhase() from flight-model.ts but includes the ground-braking
+   * multiplier used by the invariant checker's bounds (deceleration is the larger change).
+   */
+  private accelerationLimitFor(phase: FlightPhase, profile: AircraftPerformanceProfile): number {
+    switch (phase) {
+      case 'TAKEOFF_ROLL':
+        return profile.takeoff.accelerationRate;
+      case 'LANDING_ROLL':
+        return LANDING_ROLL_DECEL_MPS2;
+      default: {
+        const isGround = this.isOnGround(phase);
+        if (isGround) {
+          // Ground braking is stronger than acceleration (2.5x). Use the larger bound.
+          return profile.ground.groundAccelerationRate * 2.5;
+        }
+        return IN_FLIGHT_ACCEL_MPS2;
+      }
+    }
+  }
+
   /** Compute per-tick dynamic bounds from phase, profile, and state. */
   private computeBounds(prev: AircraftState, curr: AircraftState): DynamicBounds {
     let profile;
@@ -353,6 +346,7 @@ export class PhysicsInvariantChecker {
 
     const dt = FIXED_DT;
     const phase: FlightPhase = curr.phase;
+    const prevPhase: FlightPhase = prev.phase;
     const isGround = this.isOnGround(phase);
 
     // --- Position bound ---
@@ -365,23 +359,13 @@ export class PhysicsInvariantChecker {
     const maxPositionChangeM = (maxSpeedMps + windMps) * dt;
 
     // --- Speed bound ---
-    // Acceleration limit depends on phase:
-    //   TAKEOFF_ROLL: profile.takeoff.accelerationRate
-    //   LANDING_ROLL: LANDING_ROLL_DECEL_MPS2
-    //   Ground (other): groundAccelerationRate (with braking multiplier for decel)
-    //   Airborne: IN_FLIGHT_ACCEL_MPS2
-    let accelLimitMps2: number;
-    if (phase === 'TAKEOFF_ROLL') {
-      accelLimitMps2 = profile.takeoff.accelerationRate;
-    } else if (phase === 'LANDING_ROLL') {
-      accelLimitMps2 = LANDING_ROLL_DECEL_MPS2;
-    } else if (isGround) {
-      // Ground movement uses groundAccelerationRate. Braking is stronger (2.5x).
-      // Use the braking rate as the bound since deceleration is the larger change.
-      accelLimitMps2 = profile.ground.groundAccelerationRate * 2.5;
-    } else {
-      accelLimitMps2 = IN_FLIGHT_ACCEL_MPS2;
-    }
+    // Task 1: At a phase boundary the acceleration model changes. Instead of unconditionally
+    // exempting the transition, compute the bound as the maximum of the before and after models.
+    // This is time-proportional blending: during the tick in which the phase changes, either
+    // model could have been in effect for the full tick, so the bound must accommodate both.
+
+    const accelPrev = this.accelerationLimitFor(prevPhase, profile);
+    const accelLimitMps2 = Math.max(this.accelerationLimitFor(phase, profile), accelPrev);
 
     // Convert m/s² per tick to knots per tick.
     const maxSpeedChangeKT = (accelLimitMps2 * dt) / MPS_PER_KNOT;

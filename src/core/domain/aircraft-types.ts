@@ -40,6 +40,9 @@ export type FlightPhase =
   | 'PUSHBACK'
   | 'TAXI_OUT'
   | 'WAITING_BEFORE_RUNWAY'
+  | 'ENTERING_RUNWAY'
+  | 'LINING_UP'
+  | 'LINED_UP'
   // Departure, airborne
   | 'TAKEOFF_ROLL'
   | 'INITIAL_CLIMB'
@@ -251,6 +254,9 @@ export const GROUND_PHASES: readonly FlightPhase[] = [
   'PUSHBACK',
   'TAXI_OUT',
   'WAITING_BEFORE_RUNWAY',
+  'ENTERING_RUNWAY',
+  'LINING_UP',
+  'LINED_UP',
   'TAKEOFF_ROLL',
   'LANDING_ROLL',
   'TAXI_IN',

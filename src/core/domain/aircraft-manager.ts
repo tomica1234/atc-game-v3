@@ -75,7 +75,7 @@ const CLIMB_OUT_ALTITUDE_FT = 10000;
 const CONTROLLED_AIRSPACE_RADIUS_M = 55560;
 
 /** Phases in which an aircraft follows a taxi route under its own power. */
-const TAXI_STEERABLE_PHASES: readonly FlightPhase[] = ['TAXI_OUT', 'TAXI_IN'];
+const TAXI_STEERABLE_PHASES: readonly FlightPhase[] = ['TAXI_OUT', 'ENTERING_RUNWAY', 'LINING_UP', 'TAXI_IN'];
 
 export interface AircraftManagerOptions {
   /**
@@ -528,6 +528,36 @@ export function applyPhysics(
         Math.abs(currentMPS) <= maxChange ? 0 : currentMPS - Math.sign(currentMPS) * maxChange;
       const rampedSpeed = mpsToKnots(newMPS as SpeedMPS);
       return { ...state, speed: rampedSpeed, verticalSpeed: verticalSpeedFPM(0) };
+    }
+
+    case 'ENTERING_RUNWAY':
+    case 'LINING_UP': {
+      // Speed only. Position and heading are owned by stepRunwayEntry via steerIfTaxiing,
+      // which uses updateGroundTurn (nosewheel-limited) rather than the airborne turn model.
+      // Without this case, these phases fall through to the default airborne handler which
+      // turns at standard-rate (3°/s) instead of ground turn rate (15°/s for A320).
+      if (state.taxiStopped || (state.taxiRouteNodeIds && state.taxiRouteNodeIds.length > 0)) {
+        return state; // stepRunwayEntry owns movement this tick.
+      }
+      // Fallback: ramp speed toward taxi speed when no entry path is active.
+      const target = knots(15);
+      const newSpeed = updateSpeed(state.speed, target, state.phase, profile, dt);
+      return { ...state, speed: newSpeed };
+    }
+
+    case 'LINED_UP': {
+      // Stationary on the runway, waiting for takeoff clearance or completing LINE_UP_AND_WAIT.
+      // Speed ramps to zero using ground deceleration limit.
+      const accelRate = profile.ground.groundAccelerationRate;
+      const currentMPS = knotsToMPS(state.speed);
+      const maxChange = metersPerSecond(accelRate * 2.5 * dt);
+      const diff = -currentMPS; // Target is 0
+      const newMPS = Math.abs(diff) <= maxChange ? 0 : currentMPS - maxChange;
+      return {
+        ...state,
+        speed: mpsToKnots(newMPS as SpeedMPS),
+        verticalSpeed: verticalSpeedFPM(0),
+      };
     }
 
     case 'TAKEOFF_ROLL': {

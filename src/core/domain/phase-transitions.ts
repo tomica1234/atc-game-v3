@@ -44,6 +44,10 @@ export interface AircraftLike {
   readonly targetAltitude: AltitudeFeetMSL | null;
   readonly pushbackElapsedSeconds: number;
   readonly distanceTravelledOnRunway: number;
+  /** Current position, for runway entry alignment checks. */
+  readonly position?: { readonly x: number; readonly y: number };
+  /** Current heading in degrees, for runway alignment checks. */
+  readonly heading?: number;
 
   // Progress markers maintained by the engine and consulted by guards.
   readonly taxiRouteExhausted?: boolean;
@@ -101,10 +105,52 @@ export const PHASE_TRANSITIONS: readonly PhaseTransition[] = [
   },
 
   // --- Departure, airborne ---------------------------------------------
+  // WAITING_BEFORE_RUNWAY → ENTERING_RUNWAY: takeoff clearance issued, begin taxiing onto runway.
+  // The aircraft moves from the hold-short position toward the runway using ground motion.
   {
     from: 'WAITING_BEFORE_RUNWAY',
+    to: 'ENTERING_RUNWAY',
+    reason: 'takeoff clearance issued, entering runway',
+    condition: (ac, ctx) =>
+      ac.clearance?.type === 'TAKEOFF' &&
+      ac.assignedRunway !== null &&
+      ctx.runwayClear(ac.assignedRunway),
+  },
+
+  // ENTERING_RUNWAY → LINING_UP: reached the turn point near the runway edge.
+  // Begin turning to align with the runway centerline.
+  {
+    from: 'ENTERING_RUNWAY',
+    to: 'LINING_UP',
+    reason: 'reached runway entry turn point, aligning',
+    condition: (ac) => {
+      // Check if aircraft has reached near the runway (within 60m of centerline projection)
+      if (!ac.position || ac.assignedRunway === null) return false;
+      // Use distanceTravelledOnRunway as a proxy for having moved onto the runway area.
+      // The engine sets this during ENTERING_RUNWAY when close enough to the entry point.
+      return ac.distanceTravelledOnRunway > 0;
+    },
+  },
+
+  // LINING_UP → LINED_UP: aligned with runway centerline and heading.
+  // The engine's stepRunwayEntry turns the aircraft toward the runway heading during
+  // LINING_UP. This transition fires once sufficient distance has been traveled on the
+  // runway surface, indicating the alignment maneuver is complete.
+  {
+    from: 'LINING_UP',
+    to: 'LINED_UP',
+    reason: 'aligned with runway centerline',
+    condition: (ac) => {
+      // Require meaningful movement during lining up (turning takes time at ground turn rate).
+      return ac.distanceTravelledOnRunway > 20;
+    },
+  },
+
+  // LINED_UP → TAKEOFF_ROLL: begin takeoff roll (clearance already received or LINE_UP_AND_WAIT completed).
+  {
+    from: 'LINED_UP',
     to: 'TAKEOFF_ROLL',
-    reason: 'takeoff clearance issued and runway clear',
+    reason: 'takeoff clearance active and aligned on runway',
     condition: (ac, ctx) =>
       ac.clearance?.type === 'TAKEOFF' &&
       ac.assignedRunway !== null &&

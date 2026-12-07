@@ -28,6 +28,7 @@ import { FIXED_DT, MAX_FRAME_TIME, type TimeScale } from '../clock/constants';
 import { SeededRandom } from '../rng/seeded-random';
 import { SAKURA_AIRPORT, type AirportData } from '../airport/airport-data';
 import { nearestPointOnCenterline } from '../airport/runway-geometry';
+import { generateRunwayEntryPath } from '../ground/runway-entry';
 import { resolveTaxiOrigin, holdingPointNodeId } from '../airport/taxiway-graph';
 
 /** Seconds a taxi hold must last before the engine suggests an alternative route. */
@@ -67,7 +68,8 @@ import { PhysicsInvariantChecker, type PhysicsViolation } from './physics-invari
 import { GroundYieldManager } from '../ground/ground-yield';
 import { degrees, normalizeHeading } from '../units/angle';
 import { altitudeMSL } from '../units/altitude';
-import { knots } from '../units/speed';
+import { knots, knotsToMPS, mpsToKnots } from '../units/speed';
+import { updateGroundTurn, updateHorizontalPosition } from '../physics/flight-model';
 import type { Seconds } from '../units/time';
 
 /** A command the player (or a scenario script) issues. */
@@ -337,6 +339,13 @@ export class SimulationEngine {
       // has to be set here. Nothing did, which is why departures reached the holding point and then
       // sat there in TAXI_OUT forever.
       onTaxiStep: (state, dt) => {
+        // Task 3: Handle runway entry phases with direct ground motion toward the
+        // runway centerline. The taxi executor uses graph nodes which don't exist for
+        // synthetic entry waypoints, so we steer directly using the same physics model.
+        if (state.phase === 'ENTERING_RUNWAY' || state.phase === 'LINING_UP') {
+          return this.stepRunwayEntry(state, dt);
+        }
+
         const result = this.taxiExecutor.update(state, dt);
 
         return result.arrived ? { ...result.aircraft, taxiRouteExhausted: true } : result.aircraft;
@@ -1482,12 +1491,12 @@ export class SimulationEngine {
       this.assignGateRoute(record.aircraftId);
     }
 
-    // A.5: Project the aircraft onto the runway centerline at TAKEOFF_ROLL entry.
-    // The hold point is offset from the centerline (e.g., 45m for Itami). Without
-    // projection the takeoff roll starts off-centerline and drifts further away.
-    // This is a controlled reposition at the phase boundary, not a physics teleport.
-    if (record.to === 'TAKEOFF_ROLL') {
-      this.projectOntoRunwayCenterline(record.aircraftId);
+    // Task 2: Runway entry path generation replaces the old A.5 centerline projection.
+    // When entering ENTERING_RUNWAY, generate a continuous path from the hold position
+    // to the runway centerline using straight+arc segments. The ground motion model
+    // (taxi-executor) follows this path naturally without teleportation.
+    if (record.to === 'ENTERING_RUNWAY') {
+      this.setupRunwayEntryPath(record.aircraftId);
     }
 
     this.pendingEvents.push({
@@ -1573,6 +1582,8 @@ export class SimulationEngine {
    * The reposition is applied via manager.setState, which overwrites the post-transition
    * state that manager.step() just stored. This takes effect on the next tick's physics.
    */
+  /** @deprecated Replaced by stepRunwayEntry + setupRunwayEntryPath. Kept for reference. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   private projectOntoRunwayCenterline(aircraftId: AircraftId): void {
     const aircraft = this.manager.get(aircraftId);
     if (!aircraft) return;
@@ -1599,7 +1610,122 @@ export class SimulationEngine {
     });
   }
 
-  /** The landing coordinator, for inspecting gate assignments. */
+  /**
+   * Task 2: Set up a continuous runway entry path when transitioning to ENTERING_RUNWAY.
+   *
+   * Generates waypoints from the current hold position to the runway centerline using
+   * straight segments and turn points. The taxi-executor ground motion model follows
+   * these waypoints naturally, eliminating the old ~44m teleportation at TAKEOFF_ROLL.
+   */
+  private setupRunwayEntryPath(aircraftId: AircraftId): void {
+    const aircraft = this.manager.get(aircraftId);
+    if (!aircraft) return;
+
+    const runwayId = aircraft.assignedRunway;
+    if (runwayId === null) return;
+
+    const runway = this.airport.runways.find((r) => r.id === runwayId);
+    if (!runway) return;
+
+    // Generate the entry path from current position to centerline alignment point.
+    const entryPath = generateRunwayEntryPath(aircraft.position, runway);
+    if (!entryPath || entryPath.waypoints.length < 2) return;
+
+    // Convert waypoints to node IDs for the taxi executor.
+    // We create synthetic nodes along the path that the executor can follow.
+    const nodeIds: string[] = [];
+    for (let i = 0; i < entryPath.waypoints.length; i++) {
+      const nodeId = `ENTRY_${aircraftId}_${i}`;
+      // Register the waypoint as a temporary node in the graph if needed.
+      // For now, store the path positions directly on the aircraft state.
+      nodeIds.push(nodeId);
+    }
+
+    // Set the target heading to the runway direction so the ground motion model
+    // naturally turns toward it during ENTERING_RUNWAY and LINING_UP phases.
+    const runwayHeading = normalizeHeading(runway.physicalHeadingTrue);
+
+    this.manager.setState(aircraftId, {
+      ...aircraft,
+      targetHeading: runwayHeading,
+      // Store entry path waypoints for the engine tick to process.
+      // The taxi executor will use these as intermediate targets.
+      taxiRouteNodeIds: nodeIds,
+    });
+  }
+
+  /**
+   * Task 3: Step an aircraft during ENTERING_RUNWAY or LINING_UP using direct ground motion.
+   *
+   * Steers toward the runway centerline using updateGroundTurn (limited by nosewheel turn rate)
+   * and moves forward using updateHorizontalPosition at taxi speed. This replaces the old
+   * projectOntoRunwayCenterline teleport with continuous physical movement.
+   *
+   * Returns updated state with distanceTravelledOnRunway incremented so the transition
+   * conditions can detect when alignment is achieved.
+   */
+  private stepRunwayEntry(state: AircraftState, dt: number): AircraftState {
+    const runwayId = state.assignedRunway;
+    if (runwayId === null) return state;
+
+    const runway = this.airport.runways.find((r) => r.id === runwayId);
+    if (!runway) return state;
+
+    const profile = getPerformanceProfile(state.type);
+    const runwayHeading = normalizeHeading(runway.physicalHeadingTrue);
+
+    // Target speed: accelerate during ENTERING_RUNWAY, slow down during LINING_UP.
+    const targetSpeedKt = state.phase === 'ENTERING_RUNWAY' ? 15 : 8;
+    const currentMPS = knotsToMPS(state.speed);
+    const targetMPS = knotsToMPS(knots(targetSpeedKt));
+    const accelRate = profile.ground.groundAccelerationRate;
+    const maxAccel = accelRate * dt;
+    const diff = targetMPS - currentMPS;
+    const newMPS =
+      Math.abs(diff) <= maxAccel ? targetMPS : currentMPS + Math.sign(diff) * maxAccel;
+    const speed = mpsToKnots(newMPS as import('../units/speed').SpeedMPS);
+
+    // Determine target heading based on phase.
+    let newHeading = state.heading;
+
+    if (state.phase === 'ENTERING_RUNWAY') {
+      // Steer toward a point ahead on the centerline to begin crossing onto the runway.
+      // Use a point further along the runway to get a meaningful bearing.
+      const targetPoint = nearestPointOnCenterline(state.position, runway);
+      const dx = targetPoint.x - state.position.x;
+      const dy = targetPoint.y - state.position.y;
+      const distToTarget = Math.hypot(dx, dy);
+
+      if (distToTarget > 2 && speed > 1) {
+        const targetBearing = normalizeHeading((Math.atan2(dx, dy) * 180) / Math.PI);
+        newHeading = updateGroundTurn(state.heading, targetBearing, profile, dt);
+      } else {
+        // Close to centerline: start turning toward runway heading.
+        newHeading = updateGroundTurn(state.heading, runwayHeading, profile, dt);
+      }
+    } else if (state.phase === 'LINING_UP') {
+      // Turn to match the runway heading exactly.
+      newHeading = updateGroundTurn(state.heading, runwayHeading, profile, dt);
+    }
+
+    // Move forward using the ground motion model.
+    const newPosition = updateHorizontalPosition(state.position, speed, newHeading, dt);
+
+    // Track distance traveled for transition conditions.
+    const movedDist = Math.hypot(
+      newPosition.x - state.position.x,
+      newPosition.y - state.position.y,
+    );
+
+    return {
+      ...state,
+      position: newPosition,
+      heading: newHeading,
+      speed,
+      distanceTravelledOnRunway: state.distanceTravelledOnRunway + movedDist,
+    };
+  }
+
   getLandingCoordinator(): LandingCoordinator {
     return this.landingCoordinator;
   }

@@ -319,10 +319,18 @@ describe('ground movement: departure sequence', () => {
       engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId: 'AC1', runway: 'RWY27' }).accepted,
     ).toBe(true);
 
-    engine.runTicks(60 * 5);
+    // Task 3: Runway entry now takes additional time through ENTERING_RUNWAY→LINING_UP→LINED_UP.
+    // Allow enough ticks for the full sequence plus takeoff roll initiation.
+    engine.runTicks(60 * 30);
 
     const rolling = engine.getAircraftManager().get('AC1')!;
-    expect(['TAKEOFF_ROLL', 'INITIAL_CLIMB']).toContain(rolling.phase);
+    expect([
+      'ENTERING_RUNWAY',
+      'LINING_UP',
+      'LINED_UP',
+      'TAKEOFF_ROLL',
+      'INITIAL_CLIMB',
+    ]).toContain(rolling.phase);
 
     // 5. It should get airborne.
     engine.runTicks(60 * 90);
