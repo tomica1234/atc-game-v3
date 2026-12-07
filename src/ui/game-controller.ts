@@ -47,6 +47,7 @@ import {
 } from '../core/progress/progress-store';
 import type { AircraftHighlight } from '../rendering/2d/draw-aircraft';
 import { buildUi, type UiElements } from './layout';
+import { InstructionPanel, type InstructionKind } from './instruction-panel';
 import {
   updateCommandPanel,
   updateDetailPanel,
@@ -73,6 +74,7 @@ export class GameController {
   private currentStageId: string | null = null;
   private readonly renderer: CanvasRenderer;
   private readonly ui: UiElements;
+  private instructionPanel: InstructionPanel | null = null;
 
   private selectedId: string | null = null;
   private paused = false;
@@ -131,6 +133,16 @@ export class GameController {
     const dutyLabel =
       duty === null || duty === undefined ? '' : `担当: ${DUTY_LABELS_JA[duty] ?? duty}`;
     this.ui = buildUi(root, airport, dutyLabel);
+
+    // Phase B: Create the instruction panel container inside the command panel area.
+    const instructionContainer = document.createElement('div');
+    instructionContainer.className = 'instruction-container';
+    this.ui.commandPanel.append(instructionContainer);
+
+    this.instructionPanel = new InstructionPanel(instructionContainer, {
+      onExecute: (kind, value) => this.executeInstruction(kind, value),
+      onCancel: () => this.closeInstructionPanel(),
+    });
 
     this.progressStorage = createDefaultProgressStorage();
     this.currentStageId = resolvedScenario.id;
@@ -677,27 +689,11 @@ export class GameController {
         );
 
       case 'CHANGE_ALTITUDE_PROMPT': {
-        // Prompt for altitude in 500 ft increments.
+        // Phase B: Open the instruction panel for altitude instead of window.prompt().
         const aircraft = this.engine.getAircraftManager().get(aircraftId);
-        const currentAlt = Math.round(aircraft?.altitude ?? 0);
-        const input = window.prompt('高度を入力 (ft, 500ft単位):', String(currentAlt));
-        if (input === null) return { accepted: false, rejection: { detail: 'キャンセル' } };
-
-        const parsed = parseInt(input.trim(), 10);
-        if (isNaN(parsed) || parsed < 0 || parsed > 45000) {
-          return { accepted: false, rejection: { detail: `無効な高度: ${input}` } };
-        }
-
-        // Quantise to nearest 500 ft.
-        const quantised = Math.round(parsed / 500) * 500;
-
-        return this.unwrap(
-          this.engine.issueCommand({
-            type: 'CHANGE_ALTITUDE',
-            aircraftId,
-            altitude: altitudeMSL(quantised),
-          }),
-        );
+        const airport = this.engine.getAirport();
+        this.instructionPanel?.open('ALTITUDE', aircraft ?? null, airport);
+        return { accepted: true, phraseology: '高度設定パネルを開きました' };
       }
 
       case 'GO_AROUND':
@@ -729,23 +725,11 @@ export class GameController {
         );
 
       case 'SET_SPEED_PROMPT': {
-        // Prompt for arbitrary speed in 5/10 kt increments.
+        // Phase B: Open the instruction panel for speed instead of window.prompt().
         const aircraft = this.engine.getAircraftManager().get(aircraftId);
-        const currentSpd = Math.round(aircraft?.speed ?? 0);
-        const input = window.prompt('速度を入力 (kt):', String(currentSpd));
-        if (input === null) return { accepted: false, rejection: { detail: 'キャンセル' } };
-
-        const parsed = parseInt(input.trim(), 10);
-        if (isNaN(parsed) || parsed < 0 || parsed > 500) {
-          return { accepted: false, rejection: { detail: `無効な速度: ${input}` } };
-        }
-
-        // Quantise to nearest 5 kt.
-        const quantised = Math.round(parsed / 5) * 5;
-
-        return this.unwrap(
-          this.engine.issueCommand({ type: 'CHANGE_SPEED', aircraftId, speed: knots(quantised) }),
-        );
+        const airport = this.engine.getAirport();
+        this.instructionPanel?.open('SPEED', aircraft ?? null, airport);
+        return { accepted: true, phraseology: '速度設定パネルを開きました' };
       }
 
       case 'HOLD_SHORT':
@@ -779,33 +763,66 @@ export class GameController {
         );
 
       case 'CHANGE_HEADING': {
-        // Prompt the controller for a heading (001-360). Default to current heading.
+        // Phase B: Open the instruction panel for heading instead of window.prompt().
         const aircraft = this.engine.getAircraftManager().get(aircraftId);
-        const currentHdg = Math.round(aircraft?.heading ?? 0);
-        const input = window.prompt('針路を入力 (001-360):', String(currentHdg).padStart(3, '0'));
-        if (input === null) return { accepted: false, rejection: { detail: 'キャンセル' } };
-
-        const parsed = parseInt(input.trim(), 10);
-        if (isNaN(parsed) || parsed < 1 || parsed > 360) {
-          return { accepted: false, rejection: { detail: `無効な針路: ${input}` } };
-        }
-
-        // Quantise to nearest 5 degrees per spec.
-        const quantised = Math.round(parsed / 5) * 5;
-        const finalHeading = quantised === 360 ? 0 : quantised;
-
-        return this.unwrap(
-          this.engine.issueCommand({
-            type: 'CHANGE_HEADING',
-            aircraftId,
-            heading: finalHeading as HeadingDegrees,
-          }),
-        );
+        const airport = this.engine.getAirport();
+        this.instructionPanel?.open('HEADING', aircraft ?? null, airport);
+        return { accepted: true, phraseology: '針路設定パネルを開きました' };
       }
 
       default:
         return { accepted: false, rejection: { detail: `未対応の指令: ${command}` } };
     }
+  }
+
+  /** Phase B: Execute an instruction from the panel. */
+  private executeInstruction(kind: InstructionKind, value: number): void {
+    if (!this.selectedId) return;
+
+    let result: { accepted: boolean; rejection?: { detail?: string }; phraseology?: string };
+
+    switch (kind) {
+      case 'HEADING':
+        result = this.unwrap(
+          this.engine.issueCommand({
+            type: 'CHANGE_HEADING',
+            aircraftId: this.selectedId,
+            heading: value as HeadingDegrees,
+          }),
+        );
+        break;
+      case 'ALTITUDE':
+        result = this.unwrap(
+          this.engine.issueCommand({
+            type: 'CHANGE_ALTITUDE',
+            aircraftId: this.selectedId,
+            altitude: altitudeMSL(value),
+          }),
+        );
+        break;
+      case 'SPEED':
+        result = this.unwrap(
+          this.engine.issueCommand({
+            type: 'CHANGE_SPEED',
+            aircraftId: this.selectedId,
+            speed: knots(value),
+          }),
+        );
+        break;
+    }
+
+    this.closeInstructionPanel();
+
+    if (!result.accepted) {
+      setStatusText(this.ui.statusLine, `拒否: ${result.rejection?.detail ?? '不明な理由'}`);
+      return;
+    }
+    setStatusText(this.ui.statusLine, result.phraseology ?? `${kind} 送信`);
+  }
+
+  /** Phase B: Close the instruction panel. */
+  private closeInstructionPanel(): void {
+    // The panel is always visible; closing just resets it. In a future iteration this could hide it.
   }
 
   /**

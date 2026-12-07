@@ -514,4 +514,140 @@ body {
   font-size: 12px;
   color: var(--text-faint);
 }
+
+  /* Phase B: Operation instruction panel. */
+  .instruction-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    background: #1a2332;
+    border: 1px solid #2f3b4a;
+    border-radius: 4px;
+    margin-top: 8px;
+  }
+
+  .instruction-header {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid #2f3b4a;
+    padding-bottom: 6px;
+  }
+
+  .instruction-tab {
+    padding: 4px 10px;
+    background: #0d1520;
+    border: 1px solid #2f3b4a;
+    color: #8899aa;
+    cursor: pointer;
+    font-size: 12px;
+    border-radius: 3px 3px 0 0;
+  }
+
+  .instruction-tab.active {
+    background: #1a2332;
+    color: #ffffff;
+    border-bottom-color: #1a2332;
+  }
+
+  .instruction-value-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .instruction-display {
+    font-size: 24px;
+    font-weight: bold;
+    color: #ffffff;
+    font-family: monospace;
+    min-width: 100px;
+    text-align: center;
+  }
+
+  .instruction-toggle {
+    padding: 2px 6px;
+    background: #2f3b4a;
+    border: 1px solid #4a5a6a;
+    color: #aabbcc;
+    cursor: pointer;
+    font-size: 11px;
+    border-radius: 3px;
+  }
+
+  .instruction-eta {
+    font-size: 12px;
+    color: #8899aa;
+  }
+
+  .instruction-adjust-row {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .instruction-adjust,
+  .instruction-preset {
+    padding: 4px 8px;
+    background: #0d1520;
+    border: 1px solid #2f3b4a;
+    color: #ccddef;
+    cursor: pointer;
+    font-size: 12px;
+    border-radius: 3px;
+    min-width: 40px;
+  }
+
+  .instruction-adjust:hover,
+  .instruction-preset:hover {
+    background: #1a2a3a;
+    border-color: #4a6a8a;
+  }
+
+  .instruction-preview {
+    text-align: center;
+    padding: 6px;
+    background: #0d1520;
+    border: 1px solid #2f3b4a;
+    border-radius: 3px;
+    color: #88bbee;
+    font-size: 13px;
+    font-family: monospace;
+  }
+
+  .instruction-action-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .instruction-execute {
+    padding: 6px 20px;
+    background: #1a4a2a;
+    border: 1px solid #2a6a3a;
+    color: #ffffff;
+    cursor: pointer;
+    font-size: 13px;
+    border-radius: 3px;
+  }
+
+  .instruction-execute:hover {
+    background: #2a6a3a;
+  }
+
+  .instruction-cancel {
+    padding: 6px 16px;
+    background: #3a1a1a;
+    border: 1px solid #5a2a2a;
+    color: #ccaaaa;
+    cursor: pointer;
+    font-size: 13px;
+    border-radius: 3px;
+  }
+
+  .instruction-cancel:hover {
+    background: #4a2a2a;
+  }
 `;
