@@ -41,8 +41,8 @@ export const COMMAND_PHASE_MATRIX: ReadonlyMap<ATCCommand['type'], readonly Flig
     // Line-up-and-wait is a hold-short variant issued at the holding point.
     ['CANCEL_HOLD_SHORT', ['TAXI_OUT', 'WAITING_BEFORE_RUNWAY']],
 
-    ['CLEAR_TAKEOFF', ['WAITING_BEFORE_RUNWAY']],
-    ['LINE_UP_AND_WAIT', ['WAITING_BEFORE_RUNWAY']],
+    ['CLEAR_TAKEOFF', ['WAITING_BEFORE_RUNWAY', 'LINED_UP']],
+    ['LINE_UP_AND_WAIT', ['WAITING_BEFORE_RUNWAY', 'ENTERING_RUNWAY', 'LINING_UP']],
 
     // DESCENT is included because that is where an arrival actually is when a controller clears
     // it for the approach. Requiring APPROACH here would be a deadlock: the only thing that moves

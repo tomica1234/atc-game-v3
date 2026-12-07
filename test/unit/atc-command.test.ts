@@ -197,8 +197,11 @@ describe('command validation: phase compatibility', () => {
   it('lists valid phases for each command', () => {
     const phases = validPhasesFor('CLEAR_TAKEOFF');
 
+    // Task 6: CLEAR_TAKEOFF is valid from both WAITING_BEFORE_RUNWAY and LINED_UP
+    // (aircraft already aligned on runway via LINE_UP_AND_WAIT).
     expect(phases).toContain('WAITING_BEFORE_RUNWAY');
-    expect(phases).toHaveLength(1);
+    expect(phases).toContain('LINED_UP');
+    expect(phases).toHaveLength(2);
   });
 
   it('returns no phases for an unknown command', () => {

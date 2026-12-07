@@ -105,14 +105,16 @@ export const PHASE_TRANSITIONS: readonly PhaseTransition[] = [
   },
 
   // --- Departure, airborne ---------------------------------------------
-  // WAITING_BEFORE_RUNWAY → ENTERING_RUNWAY: takeoff clearance issued, begin taxiing onto runway.
-  // The aircraft moves from the hold-short position toward the runway using ground motion.
+  // WAITING_BEFORE_RUNWAY → ENTERING_RUNWAY: runway entry clearance issued (either TAKEOFF or
+  // LINE_UP_AND_WAIT/HOLD_SHORT). The aircraft moves from the hold-short position toward the
+  // runway using ground motion. §6: LINE_UP_AND_WAIT enters and aligns but does NOT take off;
+  // only CLEAR_TAKEOFF (TAKEOFF clearance) triggers LINED_UP→TAKEOFF_ROLL.
   {
     from: 'WAITING_BEFORE_RUNWAY',
     to: 'ENTERING_RUNWAY',
-    reason: 'takeoff clearance issued, entering runway',
+    reason: 'runway entry clearance issued, entering runway',
     condition: (ac, ctx) =>
-      ac.clearance?.type === 'TAKEOFF' &&
+      (ac.clearance?.type === 'TAKEOFF' || ac.clearance?.type === 'HOLD_SHORT') &&
       ac.assignedRunway !== null &&
       ctx.runwayClear(ac.assignedRunway),
   },
