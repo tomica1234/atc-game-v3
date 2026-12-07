@@ -52,11 +52,11 @@
     "departureCompletionRate": 0.5,
     "arrivalCompletionRate": 1,
     "stageClearRate": 0.6666666666666666,
-    "totalViolationsLogged": 2,
-    "cumulativeViolations": 2,
+    "totalViolationsLogged": 0,
+    "cumulativeViolations": 0,
     "capHit": false,
     "teleportationCount": 0,
-    "speedChangeCount": 2,
+    "speedChangeCount": 0,
     "altitudeChangeCount": 0,
     "headingChangeCount": 0,
     "nanCount": 0,
@@ -65,7 +65,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 7423.745329
+    "wallTimeMs": 2839.248467
   },
   {
     "stageId": "morning-rush-01",
@@ -140,11 +140,11 @@
     "departureCompletionRate": 0.5,
     "arrivalCompletionRate": 0,
     "stageClearRate": 0.4,
-    "totalViolationsLogged": 3,
-    "cumulativeViolations": 3,
+    "totalViolationsLogged": 0,
+    "cumulativeViolations": 0,
     "capHit": false,
     "teleportationCount": 0,
-    "speedChangeCount": 3,
+    "speedChangeCount": 0,
     "altitudeChangeCount": 0,
     "headingChangeCount": 0,
     "nanCount": 0,
@@ -153,7 +153,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 6793.214076
+    "wallTimeMs": 4218.790298
   },
   {
     "stageId": "itami-intro-01",
@@ -228,11 +228,11 @@
     "departureCompletionRate": 1,
     "arrivalCompletionRate": 1,
     "stageClearRate": 1,
-    "totalViolationsLogged": 5,
-    "cumulativeViolations": 5,
+    "totalViolationsLogged": 0,
+    "cumulativeViolations": 0,
     "capHit": false,
     "teleportationCount": 0,
-    "speedChangeCount": 5,
+    "speedChangeCount": 0,
     "altitudeChangeCount": 0,
     "headingChangeCount": 0,
     "nanCount": 0,
@@ -241,7 +241,7 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 1649.3353480000005
+    "wallTimeMs": 999.4237880000001
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -376,11 +376,11 @@
     "departureCompletionRate": 0.75,
     "arrivalCompletionRate": 0.6666666666666666,
     "stageClearRate": 0.7272727272727273,
-    "totalViolationsLogged": 8,
-    "cumulativeViolations": 8,
+    "totalViolationsLogged": 0,
+    "cumulativeViolations": 0,
     "capHit": false,
     "teleportationCount": 0,
-    "speedChangeCount": 8,
+    "speedChangeCount": 0,
     "altitudeChangeCount": 0,
     "headingChangeCount": 0,
     "nanCount": 0,
@@ -389,7 +389,7 @@
     "towerCommandsIssued": 6,
     "departureCommandsIssued": 6,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 2435.1421119999977
+    "wallTimeMs": 1520.598438000001
   },
   {
     "stageId": "itami-arrival-rush-01",
@@ -524,11 +524,11 @@
     "departureCompletionRate": 0.25,
     "arrivalCompletionRate": 0.7142857142857143,
     "stageClearRate": 0.5454545454545454,
-    "totalViolationsLogged": 6,
-    "cumulativeViolations": 6,
+    "totalViolationsLogged": 0,
+    "cumulativeViolations": 0,
     "capHit": false,
     "teleportationCount": 0,
-    "speedChangeCount": 6,
+    "speedChangeCount": 0,
     "altitudeChangeCount": 0,
     "headingChangeCount": 0,
     "nanCount": 0,
@@ -537,7 +537,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 3160.860235
+    "wallTimeMs": 1986.1916820000006
   },
   {
     "stageId": "itami-integrated-01",
@@ -652,11 +652,11 @@
     "departureCompletionRate": 0.4,
     "arrivalCompletionRate": 0.75,
     "stageClearRate": 0.5555555555555556,
-    "totalViolationsLogged": 5,
-    "cumulativeViolations": 5,
+    "totalViolationsLogged": 0,
+    "cumulativeViolations": 0,
     "capHit": false,
     "teleportationCount": 0,
-    "speedChangeCount": 5,
+    "speedChangeCount": 0,
     "altitudeChangeCount": 0,
     "headingChangeCount": 0,
     "nanCount": 0,
@@ -665,7 +665,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 2307.3217280000026
+    "wallTimeMs": 1475.0676039999998
   },
   {
     "stageId": "itami-night-ops-01",
@@ -770,11 +770,11 @@
     "departureCompletionRate": 0.75,
     "arrivalCompletionRate": 1,
     "stageClearRate": 0.875,
-    "totalViolationsLogged": 7,
-    "cumulativeViolations": 7,
+    "totalViolationsLogged": 0,
+    "cumulativeViolations": 0,
     "capHit": false,
     "teleportationCount": 0,
-    "speedChangeCount": 7,
+    "speedChangeCount": 0,
     "altitudeChangeCount": 0,
     "headingChangeCount": 0,
     "nanCount": 0,
@@ -783,7 +783,7 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 3145.855112999998
+    "wallTimeMs": 2625.724489
   },
   {
     "stageId": "itami-crosswind-01",
@@ -908,11 +908,11 @@
     "departureCompletionRate": 0.2,
     "arrivalCompletionRate": 0.6,
     "stageClearRate": 0.4,
-    "totalViolationsLogged": 4,
-    "cumulativeViolations": 4,
+    "totalViolationsLogged": 0,
+    "cumulativeViolations": 0,
     "capHit": false,
     "teleportationCount": 0,
-    "speedChangeCount": 4,
+    "speedChangeCount": 0,
     "altitudeChangeCount": 0,
     "headingChangeCount": 0,
     "nanCount": 0,
@@ -921,6 +921,6 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 2150.2162209999988
+    "wallTimeMs": 1984.301604000002
   }
 ]
