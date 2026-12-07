@@ -176,6 +176,21 @@ export class AircraftManager {
     return this.aircraft.size;
   }
 
+  /**
+   * Number of aircraft still in active operation (not in a terminal phase).
+   *
+   * §12: Used for traffic density limits so that completed, exited, or crashed
+   * aircraft do not block new spawns. Physical occupancy of parking spots is
+   * tracked separately by the landing coordinator and is not affected here.
+   */
+  getActiveCount(): number {
+    let active = 0;
+    for (const state of this.aircraft.values()) {
+      if (!isTerminalPhase(state.phase)) active++;
+    }
+    return active;
+  }
+
   get currentTick(): number {
     return this.tickCount;
   }

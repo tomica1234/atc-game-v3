@@ -1186,7 +1186,12 @@ export class SimulationEngine {
     // Once the scenario has ended there is nothing left to schedule.
     if (this.scenarioEnded) return;
 
-    const result: ScenarioUpdateResult = manager.update(now, this.manager.count);
+    // §12: Only count actively operating aircraft toward traffic density limits.
+    // Aircraft in terminal phases (AT_GATE_COMPLETED, EXITED_AIRSPACE, CRASHED) have
+    // finished their operation and should not block new spawns. Physical occupancy of
+    // parking spots is separate and handled by the landing coordinator.
+    const activeCount = this.manager.getActiveCount();
+    const result: ScenarioUpdateResult = manager.update(now, activeCount);
 
     for (const entry of result.toSpawn) {
       const placement = manager.placementFor(entry);
