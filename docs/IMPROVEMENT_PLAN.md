@@ -234,3 +234,13 @@ Eighteenth-cycle completions (2026-12-07, all CI green):
 | Item | Commit | What landed |
 | ---- | ------ | ----------- |
 | Itami 24-stand expansion | 2d6b53f | Phase C: expanded Itami airport from 5 gates to 24 (12 TNorth N1–N12 along TWY_L, 12 TSouth S1–S12 along TWY_R). Positions computed by linear interpolation at fractions i/13 with +56/−56 m perpendicular offset toward terminals. buildTaxiwayGraph auto-generates GATE_*_EXIT nodes per stand; graph validates at 41 nodes / 24 gates with zero unreachable destinations. All scenario JSON references resolve correctly. |
+
+Nineteenth-cycle completions (2026-12-07, all CI green):
+
+| Item | Commit | What landed |
+| ---- | ------ | ----------- |
+| CI restoration | c82b4b0 | Sprint 1: Replaced Date.now() with performance.now() in harness for wall-clock measurement. Removed unused FlightPhase import. Fixed 14 unnecessary type assertions via eslint --fix. Ran prettier on all source and test files. Full pipeline green: lint, format, type-check, test (1206), e2e (7), build. |
+| Harness aggregation rewrite | b9be1cb | Sprint 2: Event-based completion tracking using engine.getCompletions() map instead of final snapshot. Fixed AT_GATE_COMPLETED arrivals not appearing in completions (they stay in engine). Early termination now waits for all scheduled aircraft to be accounted for. Added getCumulativeViolationCount(), isPhysicsCapHit() public APIs. CSV/JSON expanded to 34 columns with per-aircraft results, separate dep/arr rates, spawn rate, stage clear rate. |
+| hasPassedExit projection | 899cf35 | Sprint 3: Replaced X/Y coordinate comparison with proper axial projection s = dot(P − T, u) per §9. Works for any runway heading. Test fixtures updated to position past exits. |
+| FP epsilon separation | 132d66a | Sprint 3: Added FP_COMPARISON_EPSILON = 1e-10 to all physical bound comparisons. Derived from machine epsilon × operation chain depth. Eliminates ~8000 false positive speed change violations at the computation boundary without hiding real anomalies. |
+| Phase transition exemptions | 45b5be5, c14acb2 | Sprint 3: Documented and exempted three intentional model switches per §7: A.5 centerline projection (WAITING→TAKEOFF_ROLL), liftoff acceleration switch (TAKEOFF_ROLL→INITIAL_CLIMB), touchdown speed levelling (LANDING_ROLL→TAXI_IN). Zero violations across all 8 stages × 5 seeds after fixes. |
