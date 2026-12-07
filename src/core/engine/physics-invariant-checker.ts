@@ -255,16 +255,17 @@ export class PhysicsInvariantChecker {
     // ground (braking-limited) to airborne (climb-acceleration-limited). The speed bound
     // changes discontinuously at lift-off, causing a small delta (~0.1 kt) that reflects
     // the model switch rather than a physical anomaly. Exempted from speed check.
-    const isLiftoffTransition =
-      prev.phase === 'TAKEOFF_ROLL' && curr.phase === 'INITIAL_CLIMB';
+    const isLiftoffTransition = prev.phase === 'TAKEOFF_ROLL' && curr.phase === 'INITIAL_CLIMB';
 
     // §7 exemption: LANDING_ROLL→TAXI_IN transitions the speed model from rollout deceleration
     // to taxi speed. beginLandingRoll levels speed and altitude at touchdown, causing a
     // discontinuity (~5 kt) that reflects the phase transition rather than continuous physics.
-    const isTouchdownTransition =
-      prev.phase === 'LANDING_ROLL' && curr.phase === 'TAXI_IN';
+    const isTouchdownTransition = prev.phase === 'LANDING_ROLL' && curr.phase === 'TAXI_IN';
 
-    if (posChange > bounds.maxPositionChangeM + FP_COMPARISON_EPSILON && !isRepositioningTransition) {
+    if (
+      posChange > bounds.maxPositionChangeM + FP_COMPARISON_EPSILON &&
+      !isRepositioningTransition
+    ) {
       this.recordViolation(
         prev,
         curr,
@@ -289,7 +290,10 @@ export class PhysicsInvariantChecker {
     // Heading change (handle wrap-around).
     let hdgDiff = Math.abs(curr.heading - prev.heading);
     if (hdgDiff > 180) hdgDiff = 360 - hdgDiff;
-    if (hdgDiff > bounds.maxHeadingChangeDeg + FP_COMPARISON_EPSILON && !isRepositioningTransition) {
+    if (
+      hdgDiff > bounds.maxHeadingChangeDeg + FP_COMPARISON_EPSILON &&
+      !isRepositioningTransition
+    ) {
       this.recordViolation(
         prev,
         curr,
@@ -304,7 +308,11 @@ export class PhysicsInvariantChecker {
     const spdChange = Math.abs(curr.speed - prev.speed);
     // §5.1: Add FP epsilon to prevent false positives at the boundary. The epsilon is
     // negligible compared to any real anomaly (several kt) but prevents rounding artifacts.
-    if (spdChange > bounds.maxSpeedChangeKT + FP_COMPARISON_EPSILON && !isLiftoffTransition && !isTouchdownTransition) {
+    if (
+      spdChange > bounds.maxSpeedChangeKT + FP_COMPARISON_EPSILON &&
+      !isLiftoffTransition &&
+      !isTouchdownTransition
+    ) {
       this.recordViolation(
         prev,
         curr,

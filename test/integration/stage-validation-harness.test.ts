@@ -126,13 +126,14 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
 
   // Initialize result records for all scheduled aircraft.
   for (const entry of schedule) {
-    const schedTime = entry.operation === 'DEPARTURE'
-      ? (entry.scheduledDeparture ?? 0)
-      : (entry.scheduledArrival ?? 0);
+    const schedTime =
+      entry.operation === 'DEPARTURE'
+        ? (entry.scheduledDeparture ?? 0)
+        : (entry.scheduledArrival ?? 0);
     aircraftResults.set(entry.aircraftId, {
       aircraftId: entry.aircraftId,
       callsign: entry.callsign,
-      operation: entry.operation as 'DEPARTURE' | 'ARRIVAL',
+      operation: entry.operation,
       scheduledTimeSeconds: schedTime,
       spawnedAtTick: null,
       completionPhase: null,
@@ -315,7 +316,7 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
   let normalArrCompleted = 0;
   let inFlightCount = 0;
   let notSpawnedCount = 0;
-  let timeLimitExceeded = 0;
+  const timeLimitExceeded = 0;
   let crashedCount = 0;
   let abnormalRemovalCount = 0;
 
@@ -373,7 +374,7 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
       results.push({
         aircraftId: ac.id,
         callsign: ac.callsign,
-        operation: ac.operation as 'DEPARTURE' | 'ARRIVAL',
+        operation: ac.operation,
         scheduledTimeSeconds: 0,
         spawnedAtTick: spawnedAtTick.get(ac.id) ?? null,
         completionPhase: ac.phase,
@@ -435,7 +436,10 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
     normalCompletionRateVsSpawned: spawnedCount > 0 ? normalCompleted / spawnedCount : 0,
     departureCompletionRate: depScheduled > 0 ? normalDepCompleted / depScheduled : 0,
     arrivalCompletionRate: arrScheduled > 0 ? normalArrCompleted / arrScheduled : 0,
-    stageClearRate: scheduledCount > 0 ? (normalCompleted + crashedCount + abnormalRemovalCount) / scheduledCount : 0,
+    stageClearRate:
+      scheduledCount > 0
+        ? (normalCompleted + crashedCount + abnormalRemovalCount) / scheduledCount
+        : 0,
     totalViolationsLogged: violations.length,
     cumulativeViolations,
     capHit,

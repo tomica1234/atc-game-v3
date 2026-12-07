@@ -189,8 +189,7 @@ export class LandingCoordinator {
       (aircraft.position.x - threshold.x) * ux + (aircraft.position.y - threshold.y) * uy;
 
     // Axial position of exit relative to threshold.
-    const sExit =
-      (exitPosition.x - threshold.x) * ux + (exitPosition.y - threshold.y) * uy;
+    const sExit = (exitPosition.x - threshold.x) * ux + (exitPosition.y - threshold.y) * uy;
 
     // Aircraft has passed the exit when its axial position is further along the landing direction.
     return sAircraft >= sExit;

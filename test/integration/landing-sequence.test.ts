@@ -402,7 +402,12 @@ describe('landing coordinator', () => {
   it('produces a route ending at the gate', () => {
     // Position past exit A so nearestExitAfterRollout finds a passed exit.
     const result = coordinator.assignGateRoute(
-      makeApproach({ assignedGate: 'GATE_3', stoppedOnRunway: true, vacatedRunway: true, position: { x: -900, y: 0 } }),
+      makeApproach({
+        assignedGate: 'GATE_3',
+        stoppedOnRunway: true,
+        vacatedRunway: true,
+        position: { x: -900, y: 0 },
+      }),
     );
 
     expect(result.ok).toBe(true);
