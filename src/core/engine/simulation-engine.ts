@@ -1582,45 +1582,8 @@ export class SimulationEngine {
    * traffic does not block the runway. Without projection, the takeoff roll starts off-
    * centreline and the aircraft drifts further away as it accelerates. This method
    * projects the position onto the centerline using proper coordinate geometry and sets
-   * the heading to the runway's published direction of travel.
-   *
-   * The reposition is applied via manager.setState, which overwrites the post-transition
-   * state that manager.step() just stored. This takes effect on the next tick's physics.
-   */
-  /** @deprecated Replaced by stepRunwayEntry + setupRunwayEntryPath. Kept for reference. */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  private projectOntoRunwayCenterline(aircraftId: AircraftId): void {
-    const aircraft = this.manager.get(aircraftId);
-    if (!aircraft) return;
-
-    const runwayId = aircraft.assignedRunway;
-    if (runwayId === null) return;
-
-    const runway = this.airport.runways.find((r) => r.id === runwayId);
-    if (!runway) return;
-
-    // Project position onto the centerline using proper coordinate projection.
-    const projected = nearestPointOnCenterline(aircraft.position, runway);
-
-    // Set heading to the runway's physical direction of travel. For a runway designated
-    // "32L", this is the bearing from threshold toward departure end (~315° for Itami).
-    // The aircraft will roll along this heading during TAKEOFF_ROLL.
-    const takeoffHeading = normalizeHeading(runway.physicalHeadingTrue);
-
-    this.manager.setState(aircraftId, {
-      ...aircraft,
-      position: projected,
-      heading: takeoffHeading,
-      targetHeading: takeoffHeading,
-    });
-  }
-
   /**
    * Task 2: Set up a continuous runway entry path when transitioning to ENTERING_RUNWAY.
-   *
-   * Generates waypoints from the current hold position to the runway centerline using
-   * straight segments and turn points. The taxi-executor ground motion model follows
-   * these waypoints naturally, eliminating the old ~44m teleportation at TAKEOFF_ROLL.
    */
   private setupRunwayEntryPath(aircraftId: AircraftId): void {
     const aircraft = this.manager.get(aircraftId);
