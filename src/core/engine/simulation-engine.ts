@@ -28,7 +28,7 @@ import { FIXED_DT, MAX_FRAME_TIME, type TimeScale } from '../clock/constants';
 import { SeededRandom } from '../rng/seeded-random';
 import { SAKURA_AIRPORT, type AirportData } from '../airport/airport-data';
 import { nearestPointOnCenterline } from '../airport/runway-geometry';
-import { resolveTaxiOrigin } from '../airport/taxiway-graph';
+import { resolveTaxiOrigin, holdingPointNodeId } from '../airport/taxiway-graph';
 
 /** Seconds a taxi hold must last before the engine suggests an alternative route. */
 const REROUTE_SUGGESTION_SECONDS = 45;
@@ -606,6 +606,20 @@ export class SimulationEngine {
 
       this.manager.setState(updated.id, updated);
 
+      // Phase B: Ground path recalculation on takeoff clearance.
+      // When a TAKEOFF clearance names a runway different from the one the current taxi route
+      // targets (encoded in its holding-point node), recompute the route from the aircraft's
+      // present position to the newly cleared runway's holding point. Without this the aircraft
+      // would keep taxiing toward the old runway's hold while the clearance pointed elsewhere.
+      if (
+        change.clearance?.type === 'TAKEOFF' &&
+        updated.phase === 'TAXI_OUT' &&
+        updated.taxiRouteNodeIds !== null &&
+        updated.taxiRouteNodeIds.length > 0
+      ) {
+        this.recalculateTaxiRouteToRunway(updated);
+      }
+
       // A change landing means the pilot asked for something and got an answer, so the request is no
       // longer outstanding. Without this the entry stayed in the radio system's pending list forever:
       // the aircraft kept its "waiting" marker on screen and the pilot re-asked every retry window for
@@ -633,6 +647,44 @@ export class SimulationEngine {
         this.pendingEvents.push({ type: 'RADIO_MESSAGE', message });
       }
     }
+  }
+
+  /**
+   * Phase B: Recompute a taxiing aircraft's route to the holding point of its newly cleared runway.
+   *
+   * Called when a TAKEOFF clearance changes the assigned runway while the aircraft is still
+   * TAXI_OUT with an active route. The origin is derived from the aircraft's actual position
+   * (same logic as the UI's issueTaxi), and the destination is the new runway's right-side
+   * holding point. If no path exists the existing route is kept rather than dropping the
+   * aircraft into a route-less state mid-taxiway.
+   */
+  private recalculateTaxiRouteToRunway(aircraft: AircraftState): void {
+    const currentRoute = aircraft.taxiRouteNodeIds;
+    if (currentRoute === null || currentRoute.length === 0) return;
+
+    // Determine the runway the current route targets by inspecting its holding-point node.
+    const targetNodeId = currentRoute[currentRoute.length - 1]!;
+    const match = /RWY([A-Z0-9]+)_HOLDING/.exec(targetNodeId);
+    const routeRunwayId = match ? `RWY${match[1]}` : null;
+
+    // Only recalculate when the cleared runway differs from the route's target.
+    if (routeRunwayId === aircraft.assignedRunway) return;
+
+    const runway = this.airport.runways.find((r) => r.id === aircraft.assignedRunway);
+    if (!runway) return;
+
+    const origin = resolveTaxiOrigin(this.taxiwayGraph, aircraft.position);
+    if (origin === null) return;
+
+    const holdPoint = holdingPointNodeId(runway, 'RIGHT');
+    const route = this.taxiwayGraph.findPath(origin, holdPoint);
+    if (route === null) return; // Keep the old route rather than stranding the aircraft.
+
+    const updated: AircraftState = {
+      ...aircraft,
+      taxiRouteNodeIds: [...route.nodeIds],
+    };
+    this.manager.setState(updated.id, updated);
   }
 
   /** The airport this scenario runs at. */
