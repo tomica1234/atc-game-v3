@@ -650,4 +650,97 @@ body {
   .instruction-cancel:hover {
     background: #4a2a2a;
   }
+
+  /* Phase B: Runway selection panel. */
+  .runway-selection-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    background: #1a2332;
+    border: 1px solid #2f3b4a;
+    border-radius: 4px;
+    margin-top: 8px;
+  }
+
+  .rs-header {
+    font-size: 14px;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #2f3b4a;
+  }
+
+  .rs-wind-info {
+    font-size: 12px;
+    color: #8899aa;
+    text-align: center;
+  }
+
+  .rs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .rs-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    background: #0d1520;
+    border: 1px solid #2f3b4a;
+    border-radius: 3px;
+  }
+
+  .rs-label {
+    font-weight: bold;
+    color: #ffffff;
+    min-width: 100px;
+  }
+
+  .rs-component {
+    font-size: 12px;
+    color: #aabbcc;
+    min-width: 90px;
+  }
+
+  .rs-component.favorable {
+    color: #88dd88;
+  }
+
+  .rs-component.unfavorable {
+    color: #dd8888;
+  }
+
+  .rs-select {
+    padding: 4px 12px;
+    background: #1a4a2a;
+    border: 1px solid #2a6a3a;
+    color: #ffffff;
+    cursor: pointer;
+    font-size: 12px;
+    border-radius: 3px;
+    margin-left: auto;
+  }
+
+  .rs-select:hover {
+    background: #2a6a3a;
+  }
+
+  .rs-cancel {
+    padding: 4px 12px;
+    background: #3a1a1a;
+    border: 1px solid #5a2a2a;
+    color: #ccaaaa;
+    cursor: pointer;
+    font-size: 12px;
+    border-radius: 3px;
+    align-self: center;
+  }
+
+  .rs-cancel:hover {
+    background: #4a2a2a;
+  }
 `;

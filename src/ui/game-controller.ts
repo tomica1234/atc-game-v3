@@ -48,6 +48,7 @@ import {
 import type { AircraftHighlight } from '../rendering/2d/draw-aircraft';
 import { buildUi, type UiElements } from './layout';
 import { InstructionPanel, type InstructionKind } from './instruction-panel';
+import { RunwaySelectionPanel } from './runway-selection-panel';
 import {
   updateCommandPanel,
   updateDetailPanel,
@@ -75,6 +76,9 @@ export class GameController {
   private readonly renderer: CanvasRenderer;
   private readonly ui: UiElements;
   private instructionPanel: InstructionPanel | null = null;
+  private runwaySelectionPanel: RunwaySelectionPanel | null = null;
+  /** Aircraft awaiting runway selection from the panel. */
+  private pendingRunwayAircraftId: string | null = null;
 
   private selectedId: string | null = null;
   private paused = false;
@@ -142,6 +146,18 @@ export class GameController {
     this.instructionPanel = new InstructionPanel(instructionContainer, {
       onExecute: (kind, value) => this.executeInstruction(kind, value),
       onCancel: () => this.closeInstructionPanel(),
+    });
+
+    // Phase B: Runway selection panel container.
+    const runwayContainer = document.createElement('div');
+    runwayContainer.className = 'runway-selection-container';
+    this.ui.commandPanel.append(runwayContainer);
+
+    this.runwaySelectionPanel = new RunwaySelectionPanel(runwayContainer, {
+      onSelect: (runwayId) => this.confirmRunwaySelection(runwayId),
+      onCancel: () => {
+        this.pendingRunwayAircraftId = null;
+      },
     });
 
     this.progressStorage = createDefaultProgressStorage();
@@ -661,7 +677,17 @@ export class GameController {
       case 'TAXI_CLEARANCE':
         return this.issueTaxi(aircraftId);
 
-      case 'CLEAR_TAKEOFF':
+      case 'CLEAR_TAKEOFF': {
+        // Phase B: When multiple runways are active, let the player choose which one.
+        const airport = this.engine.getAirport();
+        const scenario = this.engine.getScenarioManager()?.scenario;
+        const activeRunways = scenario?.activeRunways ?? [];
+        if (activeRunways.length > 1) {
+          this.pendingRunwayAircraftId = aircraftId;
+          const wind = this.engine.getRadioSystem().wind;
+          this.runwaySelectionPanel?.open(airport, activeRunways, wind.headingDegrees, wind.speedKnots);
+          return { accepted: true, phraseology: '滑走路選択パネルを開きました' };
+        }
         return this.unwrap(
           this.engine.issueCommand({
             type: 'CLEAR_TAKEOFF',
@@ -669,8 +695,19 @@ export class GameController {
             runway: this.resolveRunwayFor(aircraftId),
           }),
         );
+      }
 
-      case 'CLEAR_TO_LAND':
+      case 'CLEAR_TO_LAND': {
+        // Phase B: Same runway selection for arrivals.
+        const airport = this.engine.getAirport();
+        const scenario = this.engine.getScenarioManager()?.scenario;
+        const activeRunways = scenario?.activeRunways ?? [];
+        if (activeRunways.length > 1) {
+          this.pendingRunwayAircraftId = aircraftId;
+          const wind = this.engine.getRadioSystem().wind;
+          this.runwaySelectionPanel?.open(airport, activeRunways, wind.headingDegrees, wind.speedKnots);
+          return { accepted: true, phraseology: '滑走路選択パネルを開きました' };
+        }
         return this.unwrap(
           this.engine.issueCommand({
             type: 'CLEAR_TO_LAND',
@@ -678,6 +715,7 @@ export class GameController {
             runway: this.resolveRunwayFor(aircraftId),
           }),
         );
+      }
 
       case 'CHANGE_ALTITUDE_3000':
         return this.unwrap(
@@ -823,6 +861,27 @@ export class GameController {
   /** Phase B: Close the instruction panel. */
   private closeInstructionPanel(): void {
     // The panel is always visible; closing just resets it. In a future iteration this could hide it.
+  }
+
+  /** Phase B: Confirm the runway chosen in the selection panel and issue the pending clearance. */
+  private confirmRunwaySelection(runwayId: string): void {
+    const aircraftId = this.pendingRunwayAircraftId;
+    if (aircraftId === null) return;
+    this.pendingRunwayAircraftId = null;
+
+    // Determine which command was pending by checking the aircraft's phase.
+    const aircraft = this.engine.getAircraftManager().get(aircraftId);
+    const isArrival = aircraft !== undefined && (aircraft.phase === 'EN_ROUTE_ARRIVAL' || aircraft.phase === 'DESCENT' || aircraft.phase === 'APPROACH');
+
+    const result = isArrival
+      ? this.unwrap(this.engine.issueCommand({ type: 'CLEAR_TO_LAND', aircraftId, runway: runwayId }))
+      : this.unwrap(this.engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId, runway: runwayId }));
+
+    if (!result.accepted) {
+      setStatusText(this.ui.statusLine, `拒否: ${result.rejection?.detail ?? '不明な理由'}`);
+      return;
+    }
+    setStatusText(this.ui.statusLine, result.phraseology ?? `${runwayId} 許可送信`);
   }
 
   /**
