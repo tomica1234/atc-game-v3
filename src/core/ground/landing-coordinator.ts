@@ -151,7 +151,7 @@ export class LandingCoordinator {
 
       // Only exits the aircraft has passed. Compare along the runway axis rather than in raw
       // distance, so an exit behind the threshold is not chosen just because it is close.
-      const passed = this.hasPassedExit(aircraft, node.position.x);
+      const passed = this.hasPassedExit(aircraft, node.position);
       if (!passed) continue;
 
       const dx = node.position.x - aircraft.position.x;
@@ -172,22 +172,28 @@ export class LandingCoordinator {
    * Runway 34 is oriented roughly north, so "past" means further along the direction of travel.
    * The comparison uses the runway's physical heading rather than assuming an axis.
    */
-  private hasPassedExit(aircraft: AircraftState, exitCoordinate: number): boolean {
+  private hasPassedExit(aircraft: AircraftState, exitPosition: { x: number; y: number }): boolean {
     const runway =
       this.airport.runways.find((r) => r.id === aircraft.assignedRunway) ?? this.airport.runways[0];
     if (!runway) return false;
 
-    // Project both positions onto the runway axis. Positive means along the landing direction.
+    // Unit vector along the landing direction (from threshold toward departure end).
     const headingRad = ((runway.physicalHeadingTrue as number) * Math.PI) / 180;
+    const ux = Math.sin(headingRad);
+    const uy = -Math.cos(headingRad);
 
-    // The runway runs mostly north-south on this airport, so the dominant component is Y.
-    const useY = Math.abs(Math.cos(headingRad)) < Math.abs(Math.sin(headingRad));
+    const threshold = runway.thresholdPosition;
 
-    const aircraftCoord = useY ? aircraft.position.y : aircraft.position.x;
+    // Axial position of aircraft relative to threshold: s = dot(P - T, u).
+    const sAircraft =
+      (aircraft.position.x - threshold.x) * ux + (aircraft.position.y - threshold.y) * uy;
 
-    // Landing on 34 means travelling toward decreasing Y on this layout, so an exit is passed
-    // when the aircraft coordinate has fallen to or below it.
-    return aircraftCoord <= exitCoordinate;
+    // Axial position of exit relative to threshold.
+    const sExit =
+      (exitPosition.x - threshold.x) * ux + (exitPosition.y - threshold.y) * uy;
+
+    // Aircraft has passed the exit when its axial position is further along the landing direction.
+    return sAircraft >= sExit;
   }
 
   /** Build a zero-time assignment record for tests and logging. */

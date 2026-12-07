@@ -391,16 +391,18 @@ describe('landing coordinator', () => {
   });
 
   it('accepts an aircraft that has vacated', () => {
+    // Position past exit A (x=-800) so nearestExitAfterRollout finds a passed exit.
     const result = coordinator.assignGateRoute(
-      makeApproach({ stoppedOnRunway: true, vacatedRunway: true }),
+      makeApproach({ stoppedOnRunway: true, vacatedRunway: true, position: { x: -900, y: 0 } }),
     );
 
     expect(result.ok).toBe(true);
   });
 
   it('produces a route ending at the gate', () => {
+    // Position past exit A so nearestExitAfterRollout finds a passed exit.
     const result = coordinator.assignGateRoute(
-      makeApproach({ assignedGate: 'GATE_3', stoppedOnRunway: true, vacatedRunway: true }),
+      makeApproach({ assignedGate: 'GATE_3', stoppedOnRunway: true, vacatedRunway: true, position: { x: -900, y: 0 } }),
     );
 
     expect(result.ok).toBe(true);
