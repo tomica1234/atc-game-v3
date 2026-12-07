@@ -69,6 +69,17 @@ export const GATE_APPROACH_SPEED_KT = 8;
 /** Distance at which the gate speed limit applies, metres. */
 export const GATE_LOOKAHEAD_M = 50;
 
+/**
+ * A.4: Radius for final destination detection, metres.
+ *
+ * Separate from WAYPOINT_CAPTURE_RADIUS_M because control-critical points (gates,
+ * holding points, runway crossings) must not be declared "reached" while the aircraft
+ * is still tens of metres away. The general capture radius scales with turn radius to
+ * allow fast taxis to advance routes without orbiting; this tighter threshold ensures
+ * actual proximity before phase transitions fire.
+ */
+export const FINAL_DESTINATION_RADIUS_M = 15;
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -131,17 +142,43 @@ export class TaxiExecutor {
    * emit events without re-deriving progress from the state diff.
    */
   update(aircraft: AircraftState, dt: number): TaxiUpdateResult {
-    // A player-ordered stop freezes the aircraft in place. The route is kept so a
-    // later resume continues from exactly here; only movement and heading change.
+    // A.2: STOP_TAXI triggers continuous deceleration, not an instant freeze.
+    // The aircraft coasts to a stop using the ground braking rate while keeping
+    // its route intact. Once stopped (speed ≈ 0), it holds position until RESUME_TAXI.
     if (aircraft.taxiStopped) {
-      // Track how long the hold has lasted so the engine can suggest an alternative
-      // route when it drags on. dt is in seconds.
+      const profile = this.profileFor(aircraft.type);
+      const currentMPS = knotsToMPS(aircraft.speed);
+
+      // Already stopped: hold position and accumulate hold time.
+      if (currentMPS <= 0) {
+        const stoppedSeconds = (aircraft.taxiStoppedSeconds ?? 0) + dt;
+        return {
+          aircraft: {
+            ...aircraft,
+            speed: knots(0),
+            taxiStoppedSeconds: stoppedSeconds,
+          },
+          arrived: false,
+          waypointReached: false,
+        };
+      }
+
+      // Decelerating: apply braking rate and integrate position.
+      const brakingRate = profile.ground.groundAccelerationRate * 2.5;
+      const maxChange = metersPerSecond(brakingRate * dt);
+      const newMPS = Math.abs(currentMPS) <= maxChange ? 0 : currentMPS - maxChange;
+      const newSpeed = mpsToKnots(newMPS as SpeedMPS);
+
+      // Integrate position along current heading while decelerating.
+      const nextPosition = updateHorizontalPosition(aircraft.position, newSpeed, aircraft.heading, dt);
+
       const stoppedSeconds = (aircraft.taxiStoppedSeconds ?? 0) + dt;
 
       return {
         aircraft: {
           ...aircraft,
-          speed: 0 as AircraftState['speed'],
+          position: nextPosition,
+          speed: newSpeed,
           taxiStoppedSeconds: stoppedSeconds,
         },
         arrived: false,
@@ -167,12 +204,21 @@ export class TaxiExecutor {
     // node would otherwise target that same node, get an unstable bearing from a zero-length
     // vector, and spiral around it instead of leaving. This is what makes "start on the route"
     // behave the same as "arrive at the first node".
+    //
+    // A.4: Control-critical nodes (holding points, gates) are NOT skipped by this logic.
+    // They must be approached and captured through normal proximity detection to ensure
+    // the aircraft actually reaches them before phase transitions fire.
     const skipRadius = this.captureRadiusFor(aircraft.speed, profile);
     let cursor = 0;
 
     while (cursor < route.length) {
-      const leadingNode = this.graph.getNode(route[cursor]!);
+      const nodeId = route[cursor]!;
+      const leadingNode = this.graph.getNode(nodeId);
       if (!leadingNode) break;
+
+      // A.4: Never skip control-critical nodes via the leading-node logic.
+      const isCritical = this.isHoldingPoint(nodeId) || this.isGate(nodeId);
+      if (isCritical) break;
 
       if (distance(aircraft.position, leadingNode.position) > skipRadius) break;
 
@@ -267,12 +313,31 @@ export class TaxiExecutor {
     const remaining = route.slice(progress.targetIndex + 1);
 
     if (remaining.length === 0) {
-      // Destination reached. The route is cleared; the caller decides the phase change.
+      // A.4: Final destination detection is separate from waypoint capture.
+      // The general captureRadius (scaled by turn radius) allows fast taxis to advance
+      // routes without orbiting, but for control-critical points (gates, holding points)
+      // we require actual proximity before declaring arrival. This prevents an aircraft
+      // 50m from a gate from being told "you've arrived" when it hasn't reached the stand.
+      const lastNodeId = route[route.length - 1]!;
+      const lastNode = this.graph.getNode(lastNodeId);
+      const distToLast = lastNode ? distance(nextPosition, lastNode.position) : Infinity;
+
+      if (distToLast > FINAL_DESTINATION_RADIUS_M) {
+        // Not yet close enough for final arrival. Keep the last node as the sole
+        // remaining route so the aircraft continues approaching on subsequent ticks.
+        return {
+          aircraft: { ...advanced, taxiRouteNodeIds: [lastNodeId] },
+          arrived: false,
+          waypointReached: false,
+        };
+      }
+
+      // Destination reached at final proximity. Clear the route; caller decides phase change.
       //
       // Arriving at a gate also marks the aircraft as parked, which is what the transition table
       // waits for before moving it to AT_GATE_COMPLETED. Nothing else sets this flag, so without
       // it an arriving aircraft would sit on its stand forever with engines nominally running.
-      const reachedGate = this.isGate(route[0]!);
+      const reachedGate = this.isGate(lastNodeId);
 
       return {
         aircraft: {

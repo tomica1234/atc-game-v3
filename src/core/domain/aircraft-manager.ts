@@ -592,6 +592,15 @@ export function applyPhysics(
       // drifting off the centerline. With no route installed the executor leaves position
       // alone, so a taxiing aircraft with no clearance simply holds still rather than sliding
       // down its current heading — which is the safer failure.
+      //
+      // A.3: Single ground speed authority per tick. When the aircraft has a taxi route
+      // (or is stopped), the executor owns speed entirely and this branch must not also
+      // ramp it. Only ramp as a fallback when there is no route and the aircraft is not
+      // stopped, so an aircraft that lost its route still decelerates/accelerates naturally.
+      if (state.taxiStopped || (state.taxiRouteNodeIds && state.taxiRouteNodeIds.length > 0)) {
+        return state; // Executor owns speed this tick.
+      }
+
       const target = state.targetSpeed ?? knots(profile.ground.maxTaxiSpeed);
       const newSpeed = updateSpeed(state.speed, target, state.phase, profile, dt);
 
@@ -609,6 +618,11 @@ export function applyPhysics(
       }
 
       // Speed only, for the same reason as TAXI_OUT: the taxi executor owns position.
+      // A.3: Same single-authority rule as TAXI_OUT.
+      if (state.taxiStopped || (state.taxiRouteNodeIds && state.taxiRouteNodeIds.length > 0)) {
+        return state; // Executor owns speed this tick.
+      }
+
       const target = state.targetSpeed ?? knots(profile.ground.maxTaxiSpeed);
       const newSpeed = updateSpeed(state.speed, target, state.phase, profile, dt);
 

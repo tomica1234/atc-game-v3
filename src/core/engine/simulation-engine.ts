@@ -27,6 +27,7 @@ import { SimulationClock } from '../clock/simulation-clock';
 import { FIXED_DT, MAX_FRAME_TIME, type TimeScale } from '../clock/constants';
 import { SeededRandom } from '../rng/seeded-random';
 import { SAKURA_AIRPORT, type AirportData } from '../airport/airport-data';
+import { nearestPointOnCenterline } from '../airport/runway-geometry';
 import { resolveTaxiOrigin } from '../airport/taxiway-graph';
 
 /** Seconds a taxi hold must last before the engine suggests an alternative route. */
@@ -749,8 +750,14 @@ export class SimulationEngine {
     // construction-time default and read out a wind that matched nothing on screen.
     this.radioSystem.setWind(definition.weather.windDirection, definition.weather.windSpeed);
 
+    // A.6: Update the physics checker's wind parameters and reset its state.
+    this.physicsChecker.setWind(definition.weather.windSpeed, definition.weather.windDirection);
+    this.physicsChecker.reset();
+
     // Clear anything left over from a previous run.
     for (const aircraft of this.manager.getAll()) {
+      // A.6: Clean up physics checker tracking for each removed aircraft.
+      this.physicsChecker.remove(aircraft.id);
       this.manager.remove(aircraft.id);
     }
 
@@ -883,6 +890,8 @@ export class SimulationEngine {
 
   /** Remove an aircraft, e.g. when it has left controlled airspace. */
   despawn(id: AircraftId): boolean {
+    // A.6: Clean up physics checker tracking alongside the manager removal.
+    this.physicsChecker.remove(id);
     return this.manager.remove(id);
   }
 
@@ -1345,6 +1354,8 @@ export class SimulationEngine {
         // true once those aircraft had left. The tally outlives the aircraft.
         this.recordCompletion(state);
 
+        // A.6: Remove from physics checker tracking so previousStates does not grow unboundedly.
+        this.physicsChecker.remove(state.id);
         this.manager.remove(state.id);
       }
     }
@@ -1398,6 +1409,14 @@ export class SimulationEngine {
     // facts, not kinematics.
     if (record.to === 'TAXI_IN') {
       this.assignGateRoute(record.aircraftId);
+    }
+
+    // A.5: Project the aircraft onto the runway centerline at TAKEOFF_ROLL entry.
+    // The hold point is offset from the centerline (e.g., 45m for Itami). Without
+    // projection the takeoff roll starts off-centerline and drifts further away.
+    // This is a controlled reposition at the phase boundary, not a physics teleport.
+    if (record.to === 'TAKEOFF_ROLL') {
+      this.projectOntoRunwayCenterline(record.aircraftId);
     }
 
     this.pendingEvents.push({
@@ -1471,6 +1490,44 @@ export class SimulationEngine {
     });
   }
 
+  /**
+   * A.5: Project an aircraft onto the assigned runway's centerline at TAKEOFF_ROLL entry.
+   *
+   * Hold points are offset from the centerline (e.g., 45 m for Itami) so that taxiing
+   * traffic does not block the runway. Without projection, the takeoff roll starts off-
+   * centreline and the aircraft drifts further away as it accelerates. This method
+   * projects the position onto the centerline using proper coordinate geometry and sets
+   * the heading to the runway's published direction of travel.
+   *
+   * The reposition is applied via manager.setState, which overwrites the post-transition
+   * state that manager.step() just stored. This takes effect on the next tick's physics.
+   */
+  private projectOntoRunwayCenterline(aircraftId: AircraftId): void {
+    const aircraft = this.manager.get(aircraftId);
+    if (!aircraft) return;
+
+    const runwayId = aircraft.assignedRunway;
+    if (runwayId === null) return;
+
+    const runway = this.airport.runways.find((r) => r.id === runwayId);
+    if (!runway) return;
+
+    // Project position onto the centerline using proper coordinate projection.
+    const projected = nearestPointOnCenterline(aircraft.position, runway);
+
+    // Set heading to the runway's physical direction of travel. For a runway designated
+    // "32L", this is the bearing from threshold toward departure end (~315° for Itami).
+    // The aircraft will roll along this heading during TAKEOFF_ROLL.
+    const takeoffHeading = normalizeHeading(runway.physicalHeadingTrue);
+
+    this.manager.setState(aircraftId, {
+      ...aircraft,
+      position: projected,
+      heading: takeoffHeading,
+      targetHeading: takeoffHeading,
+    });
+  }
+
   /** The landing coordinator, for inspecting gate assignments. */
   getLandingCoordinator(): LandingCoordinator {
     return this.landingCoordinator;
@@ -1492,6 +1549,9 @@ export class SimulationEngine {
     this.groundYield.reset();
     this.scoreTracker.reset();
     this.radioSystem.reset();
+
+    // A.6: Reset the physics checker so a replay starts with clean violation tracking.
+    this.physicsChecker.reset();
   }
 
   /** Maximum frame time the loop will accept before dropping surplus. */

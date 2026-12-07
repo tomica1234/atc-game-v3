@@ -75,15 +75,21 @@ describe('stop and resume taxi', () => {
     const before = engine.getAircraftManager().get('STP1')!;
     expect(before.taxiStopped).toBe(false);
 
-    // Stop.
+    // Stop. A.2: STOP_TAXI triggers continuous deceleration, not an instant freeze.
+    // Run enough ticks for the aircraft to come to a complete stop before checking position.
     const stopResult = engine.issueCommand({ type: 'STOP_TAXI', aircraftId: 'STP1' });
     expect(stopResult.accepted).toBe(true);
-    engine.runTicks(30);
+
+    // Wait for deceleration to complete (speed reaches ~0). At typical taxi speeds
+    // with braking rate ~5 m/s², this takes roughly 60-120 ticks depending on speed.
+    engine.runTicks(180);
 
     const stopped = engine.getAircraftManager().get('STP1')!;
     expect(stopped.taxiStopped).toBe(true);
+    // Verify the aircraft has actually stopped (speed near zero).
+    expect(stopped.speed).toBeLessThan(1);
 
-    // Position must not change while stopped.
+    // Position must not change while fully stopped.
     const posAtStop = { ...stopped.position };
     engine.runTicks(60);
     const stillStopped = engine.getAircraftManager().get('STP1')!;
