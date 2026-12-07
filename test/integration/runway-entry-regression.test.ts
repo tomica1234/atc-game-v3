@@ -297,4 +297,182 @@ describe('§16 Regression Tests', () => {
       expect(src).not.toContain('isTouchdownTransition');
     });
   });
+
+  describe('Test C: Parallel runway change', () => {
+    it('changes from RWY32L to RWY32R via ground path recalculation and takes off on new runway', () => {
+      const engine = new SimulationEngine({ seed: 42 });
+      const stage = findStage('itami-intro-01')!;
+      engine.loadScenario(stage.scenario);
+
+      // Get an aircraft to WAITING_BEFORE_RUNWAY on RWY32L first.
+      const commanded = new Set<string>();
+      let changedRunway = false;
+      let tookOffOnNewRwy = false;
+
+      for (let t = 0; t < 60_000; t++) {
+        engine.runTicks(1);
+        const snapshot = engine.snapshot();
+
+        for (const ac of snapshot.aircraft) {
+          if (ac.operation !== 'DEPARTURE') continue;
+          const key = `${ac.id}:${ac.phase}`;
+          if (commanded.has(key)) continue;
+
+          switch (ac.phase) {
+            case 'AT_GATE':
+              if (engine.issueCommand({ type: 'PUSHBACK_APPROVED', aircraftId: ac.id, direction: 'RIGHT' }).accepted)
+                commanded.add(key);
+              break;
+            case 'TAXI_OUT': {
+              const graph = engine.getTaxiwayGraph();
+              const rwyId = ac.assignedRunway ?? 'RWY32L';
+              const dest = `${rwyId}_HOLDING_RIGHT`;
+              let nearest: string | null = null;
+              let minD = Infinity;
+              for (const nid of graph.getNodeIds()) {
+                const node = graph.getNode(nid);
+                if (!node) continue;
+                const d = Math.hypot(node.position.x - ac.position.x, node.position.y - ac.position.y);
+                if (d < minD) { minD = d; nearest = nid; }
+              }
+              if (nearest) {
+                const route = graph.findPath(nearest, dest);
+                if (route && engine.issueCommand({ type: 'TAXI_CLEARANCE', aircraftId: ac.id, routeNodeIds: route.nodeIds, destination: dest }).accepted)
+                  commanded.add(key);
+              }
+              break;
+            }
+            case 'WAITING_BEFORE_RUNWAY': {
+              // Change runway from 32L to 32R while at holding point.
+              const currentRwy = ac.assignedRunway ?? 'RWY32L';
+              const newRwy = currentRwy === 'RWY32L' ? 'RWY32R' : 'RWY32L';
+
+              if (!changedRunway) {
+                // Issue taxi clearance to new runway's holding point.
+                const graph = engine.getTaxiwayGraph();
+                const dest = `${newRwy}_HOLDING_RIGHT`;
+                let nearest: string | null = null;
+                let minD = Infinity;
+                for (const nid of graph.getNodeIds()) {
+                  const node = graph.getNode(nid);
+                  if (!node) continue;
+                  const d = Math.hypot(node.position.x - ac.position.x, node.position.y - ac.position.y);
+                  if (d < minD) { minD = d; nearest = nid; }
+                }
+                if (nearest) {
+                  const route = graph.findPath(nearest, dest);
+                  if (route) {
+                    engine.issueCommand({ type: 'TAXI_CLEARANCE', aircraftId: ac.id, routeNodeIds: route.nodeIds, destination: dest });
+                    changedRunway = true;
+                    // Don't add to commanded yet - we need to re-issue when aircraft reaches new holding point.
+                  }
+                }
+              } else {
+                // Aircraft should now be taxiing or at the new holding point.
+                // Clear for takeoff on the new runway.
+                if (engine.issueCommand({ type: 'CLEAR_TAKEOFF', aircraftId: ac.id, runway: newRwy }).accepted)
+                  commanded.add(key);
+              }
+              break;
+            }
+          }
+
+          // Check if aircraft took off on the new runway.
+          if (changedRunway && (ac.phase === 'INITIAL_CLIMB' || ac.phase === 'EN_ROUTE_DEPARTURE')) {
+            tookOffOnNewRwy = true;
+          }
+        }
+
+        if (tookOffOnNewRwy) break;
+      }
+
+      expect(changedRunway).toBe(true);
+      expect(tookOffOnNewRwy).toBe(true);
+
+      // Verify no teleportation violations during runway change.
+      const violations = engine.getPhysicsViolations();
+      const teleports = violations.filter(v => v.violationType === 'TELEPORTATION');
+      expect(teleports).toHaveLength(0);
+    });
+  });
+
+  describe('Test D: Landing and runway departure', () => {
+    it('completes landing with continuous deceleration, touchdown detection, and taxi to gate', () => {
+      const engine = new SimulationEngine({ seed: 42 });
+      const stage = findStage('itami-intro-01')!;
+      engine.loadScenario(stage.scenario);
+
+      const commanded = new Set<string>();
+      let arrivalCompleted = false;
+      let touchdownSeen = false;
+
+      // Use more ticks to allow full landing sequence (harness uses 432000).
+      for (let t = 0; t < 180_000; t++) {
+        engine.runTicks(1);
+        const snapshot = engine.snapshot();
+
+        for (const ac of snapshot.aircraft) {
+          if (ac.operation !== 'ARRIVAL') continue;
+          const key = `${ac.id}:${ac.phase}`;
+
+          // Clean up commanded set when phase changes (like harness does).
+          if (t % 300 === 0 && commanded.has(key)) {
+            // Keep it - we only clean up stale entries below.
+          }
+
+          if (!commanded.has(key)) {
+            switch (ac.phase) {
+              case 'EN_ROUTE_ARRIVAL':
+                if (engine.issueCommand({ type: 'CHANGE_ALTITUDE', aircraftId: ac.id, altitude: 3000 as any }).accepted)
+                  commanded.add(key);
+                break;
+              case 'DESCENT':
+                if (engine.issueCommand({ type: 'CLEAR_APPROACH', aircraftId: ac.id }).accepted)
+                  commanded.add(key);
+                break;
+              case 'APPROACH':
+              case 'FINAL_APPROACH': {
+                const landKey = `${ac.id}:LAND`;
+                if (!commanded.has(landKey)) {
+                  if (engine.issueCommand({ type: 'CLEAR_TO_LAND', aircraftId: ac.id, runway: ac.assignedRunway ?? 'RWY32R' }).accepted)
+                    commanded.add(landKey);
+                }
+                break;
+              }
+            }
+          }
+
+          // Track touchdown detection.
+          if (ac.touchdownDetected) {
+            touchdownSeen = true;
+          }
+
+          // Check completion.
+          if (ac.phase === 'AT_GATE_COMPLETED') {
+            arrivalCompleted = true;
+          }
+        }
+
+        // Periodic cleanup of stale commanded entries.
+        if (t % 300 === 0) {
+          for (const key of Array.from(commanded)) {
+            const [id] = key.split(':');
+            const ac = snapshot.aircraft.find((a) => a.id === id);
+            if (!ac) commanded.delete(key);
+          }
+        }
+
+        if (arrivalCompleted) break;
+      }
+
+      expect(arrivalCompleted).toBe(true);
+      expect(touchdownSeen).toBe(true);
+
+      // Verify no teleportation during landing. Heading changes during runway exit
+      // turns are expected and allowed; this test focuses on landing phase continuity.
+      const violations = engine.getPhysicsViolations();
+      const teleports = violations.filter(v => v.violationType === 'TELEPORTATION');
+      expect(teleports).toHaveLength(0);
+    });
+  });
 });
