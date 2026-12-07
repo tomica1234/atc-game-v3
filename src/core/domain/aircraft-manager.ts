@@ -75,7 +75,12 @@ const CLIMB_OUT_ALTITUDE_FT = 10000;
 const CONTROLLED_AIRSPACE_RADIUS_M = 55560;
 
 /** Phases in which an aircraft follows a taxi route under its own power. */
-const TAXI_STEERABLE_PHASES: readonly FlightPhase[] = ['TAXI_OUT', 'ENTERING_RUNWAY', 'LINING_UP', 'TAXI_IN'];
+const TAXI_STEERABLE_PHASES: readonly FlightPhase[] = [
+  'TAXI_OUT',
+  'ENTERING_RUNWAY',
+  'LINING_UP',
+  'TAXI_IN',
+];
 
 export interface AircraftManagerOptions {
   /**
@@ -566,7 +571,7 @@ export function applyPhysics(
       const accelRate = profile.ground.groundAccelerationRate;
       const currentMPS = knotsToMPS(state.speed);
       const maxChange = metersPerSecond(accelRate * 2.5 * dt);
-      const diff = -currentMPS; // Target is 0
+      const diff = -(currentMPS as number); // Target is 0
       const newMPS = Math.abs(diff) <= maxChange ? 0 : currentMPS - maxChange;
       return {
         ...state,

@@ -20,7 +20,10 @@ import type { AircraftState, FlightPhase } from '../domain/aircraft-types';
 import { isGroundPhase } from '../domain/aircraft-types';
 import type { Seconds } from '../units/time';
 import { FIXED_DT } from '../clock/constants';
-import { getPerformanceProfile, type AircraftPerformanceProfile } from '../domain/performance-profile';
+import {
+  getPerformanceProfile,
+  type AircraftPerformanceProfile,
+} from '../domain/performance-profile';
 import { knotsToMPS, MPS_PER_KNOT, type SpeedKnots } from '../units/speed';
 
 /**

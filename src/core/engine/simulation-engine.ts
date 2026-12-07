@@ -68,7 +68,7 @@ import { PhysicsInvariantChecker, type PhysicsViolation } from './physics-invari
 import { GroundYieldManager } from '../ground/ground-yield';
 import { degrees, normalizeHeading } from '../units/angle';
 import { altitudeMSL } from '../units/altitude';
-import { knots, knotsToMPS, mpsToKnots } from '../units/speed';
+import { knots, knotsToMPS, mpsToKnots, type SpeedMPS } from '../units/speed';
 import { updateGroundTurn, updateHorizontalPosition } from '../physics/flight-model';
 import type { Seconds } from '../units/time';
 
@@ -1649,9 +1649,8 @@ export class SimulationEngine {
     const accelRate = profile.ground.groundAccelerationRate;
     const maxAccel = accelRate * dt;
     const diff = targetMPS - currentMPS;
-    const newMPS =
-      Math.abs(diff) <= maxAccel ? targetMPS : currentMPS + Math.sign(diff) * maxAccel;
-    const speed = mpsToKnots(newMPS as import('../units/speed').SpeedMPS);
+    const newMPS = Math.abs(diff) <= maxAccel ? targetMPS : currentMPS + Math.sign(diff) * maxAccel;
+    const speed = mpsToKnots(newMPS as SpeedMPS);
 
     // Determine target heading based on phase.
     let newHeading = state.heading;

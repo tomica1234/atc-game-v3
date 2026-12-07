@@ -324,13 +324,9 @@ describe('ground movement: departure sequence', () => {
     engine.runTicks(60 * 30);
 
     const rolling = engine.getAircraftManager().get('AC1')!;
-    expect([
-      'ENTERING_RUNWAY',
-      'LINING_UP',
-      'LINED_UP',
-      'TAKEOFF_ROLL',
-      'INITIAL_CLIMB',
-    ]).toContain(rolling.phase);
+    expect(['ENTERING_RUNWAY', 'LINING_UP', 'LINED_UP', 'TAKEOFF_ROLL', 'INITIAL_CLIMB']).toContain(
+      rolling.phase,
+    );
 
     // 5. It should get airborne.
     engine.runTicks(60 * 90);

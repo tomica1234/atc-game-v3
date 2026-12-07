@@ -159,9 +159,7 @@ export function isAlignedWithRunway(
   if (crossTrack > maxCrossTrack) return false;
 
   // Check heading alignment
-  const runwayHeading = normalizeHeading(
-    (Math.atan2(dx, dy) * 180) / Math.PI,
-  );
+  const runwayHeading = normalizeHeading((Math.atan2(dx, dy) * 180) / Math.PI);
   let hdgDiff = Math.abs(heading - runwayHeading);
   if (hdgDiff > 180) hdgDiff = 360 - hdgDiff;
 
