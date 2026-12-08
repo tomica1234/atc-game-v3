@@ -85,6 +85,7 @@ export type Clearance =
   | { readonly type: 'LANDING'; readonly runway: RunwayId; readonly issuedAt: Seconds }
   | { readonly type: 'GO_AROUND'; readonly issuedAt: Seconds }
   | { readonly type: 'HOLD_SHORT'; readonly runway: RunwayId; readonly issuedAt: Seconds }
+  | { readonly type: 'LINE_UP'; readonly runway: RunwayId; readonly issuedAt: Seconds }
   | {
       readonly type: 'CHANGE_HEADING';
       readonly heading: HeadingDegrees;

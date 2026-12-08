@@ -474,7 +474,7 @@ export class CommandBus {
 
     return {
       aircraftId: command.aircraftId,
-      clearance: { type: 'HOLD_SHORT', runway: command.runway, issuedAt: now },
+      clearance: { type: 'LINE_UP', runway: command.runway, issuedAt: now },
       assignedRunway: command.runway,
       phraseology: `${aircraft.callsign}, line up on ${runwayName} and wait.`,
     };

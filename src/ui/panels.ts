@@ -473,6 +473,7 @@ export function availableCommands(
 
     case 'WAITING_BEFORE_RUNWAY': {
       commands.push({ label: '離陸許可', command: 'CLEAR_TAKEOFF' });
+      commands.push({ label: '滑走路進入・待機', command: 'LINE_UP_AND_WAIT' });
 
       // Hold short is the standard instruction when another aircraft has the runway; cancelling it
       // releases the aircraft to line up again. Both are engine features that were UI-invisible.

@@ -801,6 +801,15 @@ export class GameController {
       case 'CLEAR_APPROACH':
         return this.unwrap(this.engine.issueCommand({ type: 'CLEAR_APPROACH', aircraftId }));
 
+      case 'LINE_UP_AND_WAIT':
+        return this.unwrap(
+          this.engine.issueCommand({
+            type: 'LINE_UP_AND_WAIT',
+            aircraftId,
+            runway: this.resolveRunwayFor(aircraftId),
+          }),
+        );
+
       case 'CROSS_RUNWAY':
         return this.unwrap(
           this.engine.issueCommand({

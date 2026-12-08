@@ -322,6 +322,7 @@ export class RunwayController {
           ac.clearance?.type === 'TAKEOFF' ||
           ac.clearance?.type === 'LANDING' ||
           ac.clearance?.type === 'HOLD_SHORT' ||
+          ac.clearance?.type === 'LINE_UP' ||
           ac.clearance?.type === 'CROSS_RUNWAY' ||
           taxiToThisRunway;
 

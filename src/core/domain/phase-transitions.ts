@@ -114,7 +114,7 @@ export const PHASE_TRANSITIONS: readonly PhaseTransition[] = [
     to: 'ENTERING_RUNWAY',
     reason: 'runway entry clearance issued, entering runway',
     condition: (ac, ctx) =>
-      (ac.clearance?.type === 'TAKEOFF' || ac.clearance?.type === 'HOLD_SHORT') &&
+      (ac.clearance?.type === 'TAKEOFF' || ac.clearance?.type === 'LINE_UP') &&
       ac.assignedRunway !== null &&
       ctx.runwayClear(ac.assignedRunway),
   },
