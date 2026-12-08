@@ -2,8 +2,8 @@
   {
     "stageId": "tutorial-01",
     "seed": 1,
-    "totalTicks": 432000,
-    "simTimeSeconds": 7200,
+    "totalTicks": 105430,
+    "simTimeSeconds": 1757,
     "scheduledCount": 3,
     "spawnedCount": 3,
     "unspawnedCount": 0,
@@ -47,37 +47,24 @@
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 420,
         "spawnedAtTick": 7199,
-        "completionPhase": null,
-        "completionReason": "in_flight",
-        "goAroundCount": 0,
-        "finalPosition": {
-          "x": -491.5927777777988,
-          "y": 400
-        },
-        "finalAltitude": 100,
-        "finalSpeed": 25,
-        "finalHeading": 90,
-        "assignedRunway": "RWY27",
-        "taxiRouteNodeIds": null,
-        "distanceTravelledOnRunway": 0,
-        "hasRotated": false,
-        "touchdownDetected": false,
-        "fuelState": "FULL"
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
+        "goAroundCount": 0
       }
     ],
-    "normalDepartureCompleted": 1,
+    "normalDepartureCompleted": 2,
     "normalArrivalCompleted": 1,
-    "inFlightCount": 1,
+    "inFlightCount": 0,
     "notSpawnedCount": 0,
     "timeLimitExceededCount": 0,
     "crashedCount": 0,
     "abnormalRemovalCount": 0,
     "spawnRate": 1,
-    "normalCompletionRateVsScheduled": 0.6666666666666666,
-    "normalCompletionRateVsSpawned": 0.6666666666666666,
-    "departureCompletionRate": 0.5,
+    "normalCompletionRateVsScheduled": 1,
+    "normalCompletionRateVsSpawned": 1,
+    "departureCompletionRate": 1,
     "arrivalCompletionRate": 1,
-    "stageClearRate": 0.6666666666666666,
+    "stageClearRate": 1,
     "totalViolationsLogged": 1,
     "cumulativeViolations": 1,
     "capHit": false,
@@ -87,17 +74,17 @@
     "headingChangeCount": 0,
     "nanCount": 0,
     "midairStopCount": 0,
-    "groundCommandsIssued": 3,
-    "towerCommandsIssued": 1,
-    "departureCommandsIssued": 1,
+    "groundCommandsIssued": 4,
+    "towerCommandsIssued": 2,
+    "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 2306.650634999998
+    "wallTimeMs": 413.23457000000053
   },
   {
     "stageId": "tutorial-01",
     "seed": 123,
-    "totalTicks": 432000,
-    "simTimeSeconds": 7200,
+    "totalTicks": 105430,
+    "simTimeSeconds": 1757,
     "scheduledCount": 3,
     "spawnedCount": 3,
     "unspawnedCount": 0,
@@ -141,37 +128,24 @@
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 420,
         "spawnedAtTick": 7199,
-        "completionPhase": null,
-        "completionReason": "in_flight",
-        "goAroundCount": 0,
-        "finalPosition": {
-          "x": -491.5927777777988,
-          "y": 400
-        },
-        "finalAltitude": 100,
-        "finalSpeed": 25,
-        "finalHeading": 90,
-        "assignedRunway": "RWY27",
-        "taxiRouteNodeIds": null,
-        "distanceTravelledOnRunway": 0,
-        "hasRotated": false,
-        "touchdownDetected": false,
-        "fuelState": "FULL"
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
+        "goAroundCount": 0
       }
     ],
-    "normalDepartureCompleted": 1,
+    "normalDepartureCompleted": 2,
     "normalArrivalCompleted": 1,
-    "inFlightCount": 1,
+    "inFlightCount": 0,
     "notSpawnedCount": 0,
     "timeLimitExceededCount": 0,
     "crashedCount": 0,
     "abnormalRemovalCount": 0,
     "spawnRate": 1,
-    "normalCompletionRateVsScheduled": 0.6666666666666666,
-    "normalCompletionRateVsSpawned": 0.6666666666666666,
-    "departureCompletionRate": 0.5,
+    "normalCompletionRateVsScheduled": 1,
+    "normalCompletionRateVsSpawned": 1,
+    "departureCompletionRate": 1,
     "arrivalCompletionRate": 1,
-    "stageClearRate": 0.6666666666666666,
+    "stageClearRate": 1,
     "totalViolationsLogged": 1,
     "cumulativeViolations": 1,
     "capHit": false,
@@ -181,17 +155,17 @@
     "headingChangeCount": 0,
     "nanCount": 0,
     "midairStopCount": 0,
-    "groundCommandsIssued": 3,
-    "towerCommandsIssued": 1,
-    "departureCommandsIssued": 1,
+    "groundCommandsIssued": 4,
+    "towerCommandsIssued": 2,
+    "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 2310.828899
+    "wallTimeMs": 411.3493940000044
   },
   {
     "stageId": "tutorial-01",
     "seed": 999,
-    "totalTicks": 432000,
-    "simTimeSeconds": 7200,
+    "totalTicks": 105430,
+    "simTimeSeconds": 1757,
     "scheduledCount": 3,
     "spawnedCount": 3,
     "unspawnedCount": 0,
@@ -235,37 +209,24 @@
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 420,
         "spawnedAtTick": 7199,
-        "completionPhase": null,
-        "completionReason": "in_flight",
-        "goAroundCount": 0,
-        "finalPosition": {
-          "x": -491.5927777777988,
-          "y": 400
-        },
-        "finalAltitude": 100,
-        "finalSpeed": 25,
-        "finalHeading": 90,
-        "assignedRunway": "RWY27",
-        "taxiRouteNodeIds": null,
-        "distanceTravelledOnRunway": 0,
-        "hasRotated": false,
-        "touchdownDetected": false,
-        "fuelState": "FULL"
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
+        "goAroundCount": 0
       }
     ],
-    "normalDepartureCompleted": 1,
+    "normalDepartureCompleted": 2,
     "normalArrivalCompleted": 1,
-    "inFlightCount": 1,
+    "inFlightCount": 0,
     "notSpawnedCount": 0,
     "timeLimitExceededCount": 0,
     "crashedCount": 0,
     "abnormalRemovalCount": 0,
     "spawnRate": 1,
-    "normalCompletionRateVsScheduled": 0.6666666666666666,
-    "normalCompletionRateVsSpawned": 0.6666666666666666,
-    "departureCompletionRate": 0.5,
+    "normalCompletionRateVsScheduled": 1,
+    "normalCompletionRateVsSpawned": 1,
+    "departureCompletionRate": 1,
     "arrivalCompletionRate": 1,
-    "stageClearRate": 0.6666666666666666,
+    "stageClearRate": 1,
     "totalViolationsLogged": 1,
     "cumulativeViolations": 1,
     "capHit": false,
@@ -275,17 +236,17 @@
     "headingChangeCount": 0,
     "nanCount": 0,
     "midairStopCount": 0,
-    "groundCommandsIssued": 3,
-    "towerCommandsIssued": 1,
-    "departureCommandsIssued": 1,
+    "groundCommandsIssued": 4,
+    "towerCommandsIssued": 2,
+    "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 2324.0863550000067
+    "wallTimeMs": 416.9508410000126
   },
   {
     "stageId": "tutorial-01",
     "seed": 2024,
-    "totalTicks": 432000,
-    "simTimeSeconds": 7200,
+    "totalTicks": 105430,
+    "simTimeSeconds": 1757,
     "scheduledCount": 3,
     "spawnedCount": 3,
     "unspawnedCount": 0,
@@ -329,37 +290,24 @@
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 420,
         "spawnedAtTick": 7199,
-        "completionPhase": null,
-        "completionReason": "in_flight",
-        "goAroundCount": 0,
-        "finalPosition": {
-          "x": -491.5927777777988,
-          "y": 400
-        },
-        "finalAltitude": 100,
-        "finalSpeed": 25,
-        "finalHeading": 90,
-        "assignedRunway": "RWY27",
-        "taxiRouteNodeIds": null,
-        "distanceTravelledOnRunway": 0,
-        "hasRotated": false,
-        "touchdownDetected": false,
-        "fuelState": "FULL"
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
+        "goAroundCount": 0
       }
     ],
-    "normalDepartureCompleted": 1,
+    "normalDepartureCompleted": 2,
     "normalArrivalCompleted": 1,
-    "inFlightCount": 1,
+    "inFlightCount": 0,
     "notSpawnedCount": 0,
     "timeLimitExceededCount": 0,
     "crashedCount": 0,
     "abnormalRemovalCount": 0,
     "spawnRate": 1,
-    "normalCompletionRateVsScheduled": 0.6666666666666666,
-    "normalCompletionRateVsSpawned": 0.6666666666666666,
-    "departureCompletionRate": 0.5,
+    "normalCompletionRateVsScheduled": 1,
+    "normalCompletionRateVsSpawned": 1,
+    "departureCompletionRate": 1,
     "arrivalCompletionRate": 1,
-    "stageClearRate": 0.6666666666666666,
+    "stageClearRate": 1,
     "totalViolationsLogged": 1,
     "cumulativeViolations": 1,
     "capHit": false,
@@ -369,11 +317,11 @@
     "headingChangeCount": 0,
     "nanCount": 0,
     "midairStopCount": 0,
-    "groundCommandsIssued": 3,
-    "towerCommandsIssued": 1,
-    "departureCommandsIssued": 1,
+    "groundCommandsIssued": 4,
+    "towerCommandsIssued": 2,
+    "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 2359.3730210000067
+    "wallTimeMs": 413.00903400000243
   },
   {
     "stageId": "morning-rush-01",
@@ -400,22 +348,9 @@
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 300,
         "spawnedAtTick": 0,
-        "completionPhase": null,
-        "completionReason": "in_flight",
-        "goAroundCount": 0,
-        "finalPosition": {
-          "x": -891.4751481480195,
-          "y": 400
-        },
-        "finalAltitude": 100,
-        "finalSpeed": 25,
-        "finalHeading": 90,
-        "assignedRunway": "RWY27",
-        "taxiRouteNodeIds": null,
-        "distanceTravelledOnRunway": 0,
-        "hasRotated": false,
-        "touchdownDetected": false,
-        "fuelState": "FULL"
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
+        "goAroundCount": 0
       },
       {
         "aircraftId": "JL303",
@@ -423,22 +358,9 @@
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 600,
         "spawnedAtTick": 17999,
-        "completionPhase": null,
-        "completionReason": "in_flight",
-        "goAroundCount": 0,
-        "finalPosition": {
-          "x": -491.5927777777988,
-          "y": 400
-        },
-        "finalAltitude": 100,
-        "finalSpeed": 25,
-        "finalHeading": 90,
-        "assignedRunway": "RWY27",
-        "taxiRouteNodeIds": null,
-        "distanceTravelledOnRunway": 0,
-        "hasRotated": false,
-        "touchdownDetected": false,
-        "fuelState": "FULL"
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
+        "goAroundCount": 0
       },
       {
         "aircraftId": "NH404",
@@ -474,19 +396,19 @@
         "fuelState": "FULL"
       }
     ],
-    "normalDepartureCompleted": 2,
+    "normalDepartureCompleted": 4,
     "normalArrivalCompleted": 0,
-    "inFlightCount": 3,
+    "inFlightCount": 1,
     "notSpawnedCount": 0,
     "timeLimitExceededCount": 0,
     "crashedCount": 0,
     "abnormalRemovalCount": 0,
     "spawnRate": 1,
-    "normalCompletionRateVsScheduled": 0.4,
-    "normalCompletionRateVsSpawned": 0.4,
-    "departureCompletionRate": 0.5,
+    "normalCompletionRateVsScheduled": 0.8,
+    "normalCompletionRateVsSpawned": 0.8,
+    "departureCompletionRate": 1,
     "arrivalCompletionRate": 0,
-    "stageClearRate": 0.4,
+    "stageClearRate": 0.8,
     "totalViolationsLogged": 1,
     "cumulativeViolations": 1,
     "capHit": false,
@@ -496,11 +418,11 @@
     "headingChangeCount": 0,
     "nanCount": 0,
     "midairStopCount": 0,
-    "groundCommandsIssued": 6,
-    "towerCommandsIssued": 2,
-    "departureCommandsIssued": 2,
+    "groundCommandsIssued": 8,
+    "towerCommandsIssued": 4,
+    "departureCommandsIssued": 4,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 3668.8144979999925
+    "wallTimeMs": 1123.1181429999997
   },
   {
     "stageId": "morning-rush-01",
@@ -527,22 +449,9 @@
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 300,
         "spawnedAtTick": 0,
-        "completionPhase": null,
-        "completionReason": "in_flight",
-        "goAroundCount": 0,
-        "finalPosition": {
-          "x": -891.4751481480195,
-          "y": 400
-        },
-        "finalAltitude": 100,
-        "finalSpeed": 25,
-        "finalHeading": 90,
-        "assignedRunway": "RWY27",
-        "taxiRouteNodeIds": null,
-        "distanceTravelledOnRunway": 0,
-        "hasRotated": false,
-        "touchdownDetected": false,
-        "fuelState": "FULL"
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
+        "goAroundCount": 0
       },
       {
         "aircraftId": "JL303",
@@ -550,22 +459,9 @@
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 600,
         "spawnedAtTick": 17999,
-        "completionPhase": null,
-        "completionReason": "in_flight",
-        "goAroundCount": 0,
-        "finalPosition": {
-          "x": -491.5927777777988,
-          "y": 400
-        },
-        "finalAltitude": 100,
-        "finalSpeed": 25,
-        "finalHeading": 90,
-        "assignedRunway": "RWY27",
-        "taxiRouteNodeIds": null,
-        "distanceTravelledOnRunway": 0,
-        "hasRotated": false,
-        "touchdownDetected": false,
-        "fuelState": "FULL"
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
+        "goAroundCount": 0
       },
       {
         "aircraftId": "NH404",
@@ -601,19 +497,19 @@
         "fuelState": "FULL"
       }
     ],
-    "normalDepartureCompleted": 2,
+    "normalDepartureCompleted": 4,
     "normalArrivalCompleted": 0,
-    "inFlightCount": 3,
+    "inFlightCount": 1,
     "notSpawnedCount": 0,
     "timeLimitExceededCount": 0,
     "crashedCount": 0,
     "abnormalRemovalCount": 0,
     "spawnRate": 1,
-    "normalCompletionRateVsScheduled": 0.4,
-    "normalCompletionRateVsSpawned": 0.4,
-    "departureCompletionRate": 0.5,
+    "normalCompletionRateVsScheduled": 0.8,
+    "normalCompletionRateVsSpawned": 0.8,
+    "departureCompletionRate": 1,
     "arrivalCompletionRate": 0,
-    "stageClearRate": 0.4,
+    "stageClearRate": 0.8,
     "totalViolationsLogged": 1,
     "cumulativeViolations": 1,
     "capHit": false,
@@ -623,11 +519,11 @@
     "headingChangeCount": 0,
     "nanCount": 0,
     "midairStopCount": 0,
-    "groundCommandsIssued": 6,
-    "towerCommandsIssued": 2,
-    "departureCommandsIssued": 2,
+    "groundCommandsIssued": 8,
+    "towerCommandsIssued": 4,
+    "departureCommandsIssued": 4,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 3817.324972000002
+    "wallTimeMs": 1122.1516640000045
   },
   {
     "stageId": "morning-rush-01",
@@ -654,22 +550,9 @@
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 300,
         "spawnedAtTick": 0,
-        "completionPhase": null,
-        "completionReason": "in_flight",
-        "goAroundCount": 0,
-        "finalPosition": {
-          "x": -891.4751481480195,
-          "y": 400
-        },
-        "finalAltitude": 100,
-        "finalSpeed": 25,
-        "finalHeading": 90,
-        "assignedRunway": "RWY27",
-        "taxiRouteNodeIds": null,
-        "distanceTravelledOnRunway": 0,
-        "hasRotated": false,
-        "touchdownDetected": false,
-        "fuelState": "FULL"
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
+        "goAroundCount": 0
       },
       {
         "aircraftId": "JL303",
@@ -677,22 +560,9 @@
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 600,
         "spawnedAtTick": 17999,
-        "completionPhase": null,
-        "completionReason": "in_flight",
-        "goAroundCount": 0,
-        "finalPosition": {
-          "x": -491.5927777777988,
-          "y": 400
-        },
-        "finalAltitude": 100,
-        "finalSpeed": 25,
-        "finalHeading": 90,
-        "assignedRunway": "RWY27",
-        "taxiRouteNodeIds": null,
-        "distanceTravelledOnRunway": 0,
-        "hasRotated": false,
-        "touchdownDetected": false,
-        "fuelState": "FULL"
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
+        "goAroundCount": 0
       },
       {
         "aircraftId": "NH404",
@@ -728,19 +598,19 @@
         "fuelState": "FULL"
       }
     ],
-    "normalDepartureCompleted": 2,
+    "normalDepartureCompleted": 4,
     "normalArrivalCompleted": 0,
-    "inFlightCount": 3,
+    "inFlightCount": 1,
     "notSpawnedCount": 0,
     "timeLimitExceededCount": 0,
     "crashedCount": 0,
     "abnormalRemovalCount": 0,
     "spawnRate": 1,
-    "normalCompletionRateVsScheduled": 0.4,
-    "normalCompletionRateVsSpawned": 0.4,
-    "departureCompletionRate": 0.5,
+    "normalCompletionRateVsScheduled": 0.8,
+    "normalCompletionRateVsSpawned": 0.8,
+    "departureCompletionRate": 1,
     "arrivalCompletionRate": 0,
-    "stageClearRate": 0.4,
+    "stageClearRate": 0.8,
     "totalViolationsLogged": 1,
     "cumulativeViolations": 1,
     "capHit": false,
@@ -750,11 +620,11 @@
     "headingChangeCount": 0,
     "nanCount": 0,
     "midairStopCount": 0,
-    "groundCommandsIssued": 6,
-    "towerCommandsIssued": 2,
-    "departureCommandsIssued": 2,
+    "groundCommandsIssued": 8,
+    "towerCommandsIssued": 4,
+    "departureCommandsIssued": 4,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 3657.1018040000054
+    "wallTimeMs": 1116.6717260000005
   },
   {
     "stageId": "morning-rush-01",
@@ -781,22 +651,9 @@
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 300,
         "spawnedAtTick": 0,
-        "completionPhase": null,
-        "completionReason": "in_flight",
-        "goAroundCount": 0,
-        "finalPosition": {
-          "x": -891.4751481480195,
-          "y": 400
-        },
-        "finalAltitude": 100,
-        "finalSpeed": 25,
-        "finalHeading": 90,
-        "assignedRunway": "RWY27",
-        "taxiRouteNodeIds": null,
-        "distanceTravelledOnRunway": 0,
-        "hasRotated": false,
-        "touchdownDetected": false,
-        "fuelState": "FULL"
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
+        "goAroundCount": 0
       },
       {
         "aircraftId": "JL303",
@@ -804,22 +661,9 @@
         "operation": "DEPARTURE",
         "scheduledTimeSeconds": 600,
         "spawnedAtTick": 17999,
-        "completionPhase": null,
-        "completionReason": "in_flight",
-        "goAroundCount": 0,
-        "finalPosition": {
-          "x": -491.5927777777988,
-          "y": 400
-        },
-        "finalAltitude": 100,
-        "finalSpeed": 25,
-        "finalHeading": 90,
-        "assignedRunway": "RWY27",
-        "taxiRouteNodeIds": null,
-        "distanceTravelledOnRunway": 0,
-        "hasRotated": false,
-        "touchdownDetected": false,
-        "fuelState": "FULL"
+        "completionPhase": "EXITED_AIRSPACE",
+        "completionReason": "normal_departure",
+        "goAroundCount": 0
       },
       {
         "aircraftId": "NH404",
@@ -855,19 +699,19 @@
         "fuelState": "FULL"
       }
     ],
-    "normalDepartureCompleted": 2,
+    "normalDepartureCompleted": 4,
     "normalArrivalCompleted": 0,
-    "inFlightCount": 3,
+    "inFlightCount": 1,
     "notSpawnedCount": 0,
     "timeLimitExceededCount": 0,
     "crashedCount": 0,
     "abnormalRemovalCount": 0,
     "spawnRate": 1,
-    "normalCompletionRateVsScheduled": 0.4,
-    "normalCompletionRateVsSpawned": 0.4,
-    "departureCompletionRate": 0.5,
+    "normalCompletionRateVsScheduled": 0.8,
+    "normalCompletionRateVsSpawned": 0.8,
+    "departureCompletionRate": 1,
     "arrivalCompletionRate": 0,
-    "stageClearRate": 0.4,
+    "stageClearRate": 0.8,
     "totalViolationsLogged": 1,
     "cumulativeViolations": 1,
     "capHit": false,
@@ -877,11 +721,11 @@
     "headingChangeCount": 0,
     "nanCount": 0,
     "midairStopCount": 0,
-    "groundCommandsIssued": 6,
-    "towerCommandsIssued": 2,
-    "departureCommandsIssued": 2,
+    "groundCommandsIssued": 8,
+    "towerCommandsIssued": 4,
+    "departureCommandsIssued": 4,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 3708.5683339999814
+    "wallTimeMs": 1115.7766129999945
   },
   {
     "stageId": "itami-intro-01",
@@ -995,7 +839,7 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 866.0675990000018
+    "wallTimeMs": 872.1964230000012
   },
   {
     "stageId": "itami-intro-01",
@@ -1109,7 +953,7 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 866.2538919999788
+    "wallTimeMs": 887.2823740000022
   },
   {
     "stageId": "itami-intro-01",
@@ -1223,7 +1067,7 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 863.5389659999928
+    "wallTimeMs": 869.6303279999993
   },
   {
     "stageId": "itami-intro-01",
@@ -1337,7 +1181,7 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 864.1048859999864
+    "wallTimeMs": 865.2572550000041
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -1524,7 +1368,7 @@
     "towerCommandsIssued": 8,
     "departureCommandsIssued": 8,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 5473.4794399999955
+    "wallTimeMs": 4659.7655730000115
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -1711,7 +1555,7 @@
     "towerCommandsIssued": 8,
     "departureCommandsIssued": 8,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 5709.494850999996
+    "wallTimeMs": 4647.927234999996
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -1898,7 +1742,7 @@
     "towerCommandsIssued": 8,
     "departureCommandsIssued": 8,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 5613.474595000007
+    "wallTimeMs": 4778.075564000013
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -2085,7 +1929,7 @@
     "towerCommandsIssued": 8,
     "departureCommandsIssued": 8,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 5686.558886999992
+    "wallTimeMs": 4667.541152999998
   },
   {
     "stageId": "itami-arrival-rush-01",
@@ -2324,7 +2168,7 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 21,
-    "wallTimeMs": 70220.481199
+    "wallTimeMs": 59511.031254
   },
   {
     "stageId": "itami-arrival-rush-01",
@@ -2563,7 +2407,7 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 21,
-    "wallTimeMs": 61390.70549900003
+    "wallTimeMs": 60207.43517499999
   },
   {
     "stageId": "itami-arrival-rush-01",
@@ -2802,7 +2646,7 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 21,
-    "wallTimeMs": 60237.680617999984
+    "wallTimeMs": 58970.96484100004
   },
   {
     "stageId": "itami-arrival-rush-01",
@@ -3041,7 +2885,7 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 21,
-    "wallTimeMs": 59506.17713899998
+    "wallTimeMs": 59194.06249000004
   },
   {
     "stageId": "itami-integrated-01",
@@ -3221,7 +3065,7 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 7521.415976999968
+    "wallTimeMs": 7483.971782000037
   },
   {
     "stageId": "itami-integrated-01",
@@ -3401,7 +3245,7 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 7556.590743999986
+    "wallTimeMs": 7619.603583999968
   },
   {
     "stageId": "itami-integrated-01",
@@ -3581,7 +3425,7 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 7439.3710969999665
+    "wallTimeMs": 7460.343700000027
   },
   {
     "stageId": "itami-integrated-01",
@@ -3761,7 +3605,7 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 7667.545543000044
+    "wallTimeMs": 7515.714024999994
   },
   {
     "stageId": "itami-night-ops-01",
@@ -3931,7 +3775,7 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1306.2839839999797
+    "wallTimeMs": 1318.0410789999878
   },
   {
     "stageId": "itami-night-ops-01",
@@ -4101,7 +3945,7 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1335.491854999971
+    "wallTimeMs": 1348.737301999994
   },
   {
     "stageId": "itami-night-ops-01",
@@ -4271,7 +4115,7 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1292.1442559999996
+    "wallTimeMs": 1319.5515560000204
   },
   {
     "stageId": "itami-night-ops-01",
@@ -4441,7 +4285,7 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1300.1098239999847
+    "wallTimeMs": 1318.0935070000123
   },
   {
     "stageId": "itami-crosswind-01",
@@ -4644,7 +4488,7 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 11508.936323999951
+    "wallTimeMs": 11551.330646999995
   },
   {
     "stageId": "itami-crosswind-01",
@@ -4847,7 +4691,7 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 11354.326016000006
+    "wallTimeMs": 11370.402929999982
   },
   {
     "stageId": "itami-crosswind-01",
@@ -5050,7 +4894,7 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 11529.548965999973
+    "wallTimeMs": 11615.339926999994
   },
   {
     "stageId": "itami-crosswind-01",
@@ -5253,6 +5097,6 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 11494.04127799999
+    "wallTimeMs": 11466.20371599996
   }
 ]

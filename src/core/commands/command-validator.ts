@@ -380,7 +380,12 @@ function checkTaxiRoute(
     const to = routeNodeIds[i + 1]!;
 
     const edges = context.taxiwayGraph.getEdgesFrom(from);
-    const connected = edges.some((edge) => edge.toNode === to);
+    // Match findPath's neighbor logic: a bidirectional edge is traversable in both directions.
+    // getEdgesFrom returns edges indexed at 'from'; for bidirectional edges the same object
+    // appears at both endpoints, so we must check whether 'to' is either endpoint.
+    const connected = edges.some(
+      (edge) => edge.fromNode === to || edge.toNode === to,
+    );
 
     if (!connected) {
       return reject(

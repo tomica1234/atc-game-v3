@@ -57,6 +57,7 @@ describe('go-around cycle (Phase B approach abort/recapture)', () => {
     let goAroundIssued = false;
     let reApproachCleared = false;
     let reLandingCleared = false;
+    let taxiIssued = false;
     let reachedGate = false;
 
     for (let tick = 0; tick < 60 * 60 * 60; tick++) {
@@ -118,8 +119,10 @@ describe('go-around cycle (Phase B approach abort/recapture)', () => {
         continue;
       }
 
-      // Taxi to gate after landing.
-      if (reLandingCleared && ac.phase === 'TAXI_IN') {
+      // Taxi to gate after landing. Issue once; the engine's assignGateRoute already
+      // installs a route on LANDING_ROLL→TAXI_IN, so re-issuing every tick would overwrite
+      // it and reset the taxi executor's progress.
+      if (reLandingCleared && ac.phase === 'TAXI_IN' && !taxiIssued) {
         void (ac.assignedRunway ?? 'RWY32L');
         const nearest = findNearestNode(graph, ac.position);
         if (nearest) {
@@ -139,12 +142,13 @@ describe('go-around cycle (Phase B approach abort/recapture)', () => {
           if (bestGate) {
             const route = graph.findPath(nearest, bestGate);
             if (route) {
-              engine.issueCommand({
+              const r = engine.issueCommand({
                 type: 'TAXI_CLEARANCE',
                 aircraftId: arrivalId!,
                 routeNodeIds: route.nodeIds,
                 destination: bestGate,
               });
+              if (r.accepted) taxiIssued = true;
             }
           }
         }
