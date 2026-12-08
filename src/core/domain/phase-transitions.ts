@@ -11,6 +11,7 @@
 
 import type { AircraftId, Clearance, FlightPhase } from './aircraft-types';
 import type { Seconds } from '../units/time';
+import { isOnRunwaySurface, isAlignedWithRunway } from '../ground/runway-entry';
 import type { AltitudeFeetMSL } from '../units/altitude';
 import type { RunwayId } from './aircraft-types';
 
@@ -22,6 +23,8 @@ export interface TransitionContext {
   readonly runwayVacated: ReadonlyMap<RunwayId, boolean>;
   /** Whether the runway ahead is clear for this aircraft. */
   readonly runwayClear: (runway: RunwayId) => boolean;
+  /** Look up runway geometry by id, for geometric transition guards (§3). */
+  readonly runwayFor: (runwayId: RunwayId) => import('../airport/airport-data').RunwayData | null;
 }
 
 /** A single declared transition between two phases. */
@@ -119,44 +122,54 @@ export const PHASE_TRANSITIONS: readonly PhaseTransition[] = [
       ctx.runwayClear(ac.assignedRunway),
   },
 
-  // ENTERING_RUNWAY → LINING_UP: reached the turn point near the runway edge.
-  // Begin turning to align with the runway centerline.
+  // ENTERING_RUNWAY → LINING_UP: aircraft has reached the runway surface and can begin alignment.
+  // §3.1: Verify geometrically that the aircraft is on or near the runway, not just that it moved.
   {
     from: 'ENTERING_RUNWAY',
     to: 'LINING_UP',
-    reason: 'reached runway entry turn point, aligning',
-    condition: (ac) => {
-      // Check if aircraft has reached near the runway (within 60m of centerline projection)
+    reason: 'reached runway entry point, beginning alignment turn',
+    condition: (ac, ctx) => {
       if (!ac.position || ac.assignedRunway === null) return false;
-      // Use distanceTravelledOnRunway as a proxy for having moved onto the runway area.
-      // The engine sets this during ENTERING_RUNWAY when close enough to the entry point.
-      return ac.distanceTravelledOnRunway > 0;
+      const runway = ctx.runwayFor(ac.assignedRunway);
+      if (!runway) return false;
+      // Aircraft must be on the runway surface or within 30m of it (entry tolerance).
+      // isOnRunwaySurface checks along-runway and cross-track bounds.
+      return isOnRunwaySurface(ac.position, runway);
     },
   },
 
   // LINING_UP → LINED_UP: aligned with runway centerline and heading.
-  // The engine's stepRunwayEntry turns the aircraft toward the runway heading during
-  // LINING_UP. This transition fires once sufficient distance has been traveled on the
-  // runway surface, indicating the alignment maneuver is complete.
+  // §3.2: Use isAlignedWithRunway() to verify cross-track error ≤5m and heading diff ≤3°.
+  // No direct position/heading change — the ground motion model achieves alignment naturally.
   {
     from: 'LINING_UP',
     to: 'LINED_UP',
-    reason: 'aligned with runway centerline',
-    condition: (ac) => {
-      // Require meaningful movement during lining up (turning takes time at ground turn rate).
-      return ac.distanceTravelledOnRunway > 20;
+    reason: 'aligned with runway centerline within tolerance',
+    condition: (ac, ctx) => {
+      if (!ac.position || ac.heading === undefined || ac.assignedRunway === null) return false;
+      const runway = ctx.runwayFor(ac.assignedRunway);
+      if (!runway) return false;
+      return isAlignedWithRunway(ac.position, ac.heading, runway);
     },
   },
 
-  // LINED_UP → TAKEOFF_ROLL: begin takeoff roll (clearance already received or LINE_UP_AND_WAIT completed).
+  // LINED_UP → TAKEOFF_ROLL: begin takeoff roll.
+  // §3.3: Re-verify geometric conditions at the instant of takeoff start, not just relying on
+  // the LINED_UP state name. Checks: valid clearance, on runway surface, aligned, runway clear.
   {
     from: 'LINED_UP',
     to: 'TAKEOFF_ROLL',
-    reason: 'takeoff clearance active and aligned on runway',
-    condition: (ac, ctx) =>
-      ac.clearance?.type === 'TAKEOFF' &&
-      ac.assignedRunway !== null &&
-      ctx.runwayClear(ac.assignedRunway),
+    reason: 'takeoff clearance active and geometrically verified on runway',
+    condition: (ac, ctx) => {
+      if (ac.clearance?.type !== 'TAKEOFF') return false;
+      if (ac.assignedRunway === null) return false;
+      if (!ctx.runwayClear(ac.assignedRunway)) return false;
+      if (!ac.position || ac.heading === undefined) return false;
+      const runway = ctx.runwayFor(ac.assignedRunway);
+      if (!runway) return false;
+      // Must be on the runway surface AND aligned before committing to takeoff roll.
+      return isOnRunwaySurface(ac.position, runway) && isAlignedWithRunway(ac.position, ac.heading, runway);
+    },
   },
   {
     from: 'TAKEOFF_ROLL',

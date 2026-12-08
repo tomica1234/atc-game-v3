@@ -91,7 +91,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 2297.7839380000078
+    "wallTimeMs": 2318.4364889999997
   },
   {
     "stageId": "tutorial-01",
@@ -185,7 +185,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 2347.0216510000027
+    "wallTimeMs": 2386.8001309999963
   },
   {
     "stageId": "tutorial-01",
@@ -279,7 +279,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 2333.778972
+    "wallTimeMs": 2310.940308999998
   },
   {
     "stageId": "tutorial-01",
@@ -373,7 +373,7 @@
     "towerCommandsIssued": 1,
     "departureCommandsIssued": 1,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 2350.332091999997
+    "wallTimeMs": 2315.273224999997
   },
   {
     "stageId": "morning-rush-01",
@@ -500,7 +500,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 3672.5362210000167
+    "wallTimeMs": 3832.088135999991
   },
   {
     "stageId": "morning-rush-01",
@@ -627,7 +627,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 3843.46171600002
+    "wallTimeMs": 3717.4818950000044
   },
   {
     "stageId": "morning-rush-01",
@@ -754,7 +754,7 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 3681.922004000022
+    "wallTimeMs": 3729.037553000002
   },
   {
     "stageId": "morning-rush-01",
@@ -881,13 +881,13 @@
     "towerCommandsIssued": 2,
     "departureCommandsIssued": 2,
     "approachCommandsIssued": 3,
-    "wallTimeMs": 3708.6324770000065
+    "wallTimeMs": 3791.6856430000043
   },
   {
     "stageId": "itami-intro-01",
     "seed": 1,
-    "totalTicks": 161303,
-    "simTimeSeconds": 2688,
+    "totalTicks": 162267,
+    "simTimeSeconds": 2704,
     "scheduledCount": 5,
     "spawnedCount": 5,
     "unspawnedCount": 0,
@@ -945,12 +945,12 @@
         "completionReason": "normal_arrival",
         "goAroundCount": 0,
         "finalPosition": {
-          "x": -977.4640055528979,
-          "y": 377.6741721898903
+          "x": -977.4630096126622,
+          "y": 377.6721523684367
         },
         "finalAltitude": 99.77777779212929,
         "finalSpeed": 8,
-        "finalHeading": 135.56964534393717,
+        "finalHeading": 135.56695123167282,
         "assignedRunway": "RWY32L",
         "taxiRouteNodeIds": null,
         "distanceTravelledOnRunway": 0,
@@ -995,13 +995,13 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 858.1783540000033
+    "wallTimeMs": 879.5246740000148
   },
   {
     "stageId": "itami-intro-01",
     "seed": 123,
-    "totalTicks": 161232,
-    "simTimeSeconds": 2687,
+    "totalTicks": 162196,
+    "simTimeSeconds": 2703,
     "scheduledCount": 5,
     "spawnedCount": 5,
     "unspawnedCount": 0,
@@ -1059,12 +1059,12 @@
         "completionReason": "normal_arrival",
         "goAroundCount": 0,
         "finalPosition": {
-          "x": -977.4640055528979,
-          "y": 377.6741721898903
+          "x": -977.463475513175,
+          "y": 377.6730973263488
         },
         "finalAltitude": 99.77777779212929,
         "finalSpeed": 8,
-        "finalHeading": 135.56964534393717,
+        "finalHeading": 135.56821186358047,
         "assignedRunway": "RWY32L",
         "taxiRouteNodeIds": null,
         "distanceTravelledOnRunway": 0,
@@ -1109,13 +1109,13 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 852.5155730000115
+    "wallTimeMs": 908.8958399999829
   },
   {
     "stageId": "itami-intro-01",
     "seed": 999,
-    "totalTicks": 161241,
-    "simTimeSeconds": 2687,
+    "totalTicks": 162205,
+    "simTimeSeconds": 2703,
     "scheduledCount": 5,
     "spawnedCount": 5,
     "unspawnedCount": 0,
@@ -1173,12 +1173,12 @@
         "completionReason": "normal_arrival",
         "goAroundCount": 0,
         "finalPosition": {
-          "x": -977.4640055528979,
-          "y": 377.6741721898903
+          "x": -977.4634217096403,
+          "y": 377.6729882075327
         },
         "finalAltitude": 99.77777779212929,
         "finalSpeed": 8,
-        "finalHeading": 135.56964534393717,
+        "finalHeading": 135.56806631132156,
         "assignedRunway": "RWY32L",
         "taxiRouteNodeIds": null,
         "distanceTravelledOnRunway": 0,
@@ -1223,13 +1223,13 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 863.5210200000147
+    "wallTimeMs": 869.2998230000085
   },
   {
     "stageId": "itami-intro-01",
     "seed": 2024,
-    "totalTicks": 161249,
-    "simTimeSeconds": 2687,
+    "totalTicks": 162213,
+    "simTimeSeconds": 2704,
     "scheduledCount": 5,
     "spawnedCount": 5,
     "unspawnedCount": 0,
@@ -1287,12 +1287,12 @@
         "completionReason": "normal_arrival",
         "goAroundCount": 0,
         "finalPosition": {
-          "x": -977.4640055528979,
-          "y": 377.6741721898903
+          "x": -977.463367918057,
+          "y": 377.67287911096304
         },
         "finalAltitude": 99.77777779212929,
         "finalSpeed": 8,
-        "finalHeading": 135.56964534393717,
+        "finalHeading": 135.56792078379766,
         "assignedRunway": "RWY32L",
         "taxiRouteNodeIds": null,
         "distanceTravelledOnRunway": 0,
@@ -1337,7 +1337,7 @@
     "towerCommandsIssued": 3,
     "departureCommandsIssued": 3,
     "approachCommandsIssued": 6,
-    "wallTimeMs": 871.6736300000048
+    "wallTimeMs": 861.7484490000061
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -1524,7 +1524,7 @@
     "towerCommandsIssued": 8,
     "departureCommandsIssued": 8,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 8562.133021999995
+    "wallTimeMs": 4645.643226999993
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -1711,7 +1711,7 @@
     "towerCommandsIssued": 8,
     "departureCommandsIssued": 8,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 8795.494425000012
+    "wallTimeMs": 4761.359176999977
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -1898,7 +1898,7 @@
     "towerCommandsIssued": 8,
     "departureCommandsIssued": 8,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 8739.544024999981
+    "wallTimeMs": 4788.280430000013
   },
   {
     "stageId": "itami-departure-rush-01",
@@ -2085,13 +2085,13 @@
     "towerCommandsIssued": 8,
     "departureCommandsIssued": 8,
     "approachCommandsIssued": 9,
-    "wallTimeMs": 9067.486286999978
+    "wallTimeMs": 4692.632196999999
   },
   {
     "stageId": "itami-arrival-rush-01",
     "seed": 1,
-    "totalTicks": 157019,
-    "simTimeSeconds": 2617,
+    "totalTicks": 157983,
+    "simTimeSeconds": 2633,
     "scheduledCount": 11,
     "spawnedCount": 11,
     "unspawnedCount": 0,
@@ -2324,13 +2324,13 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 21,
-    "wallTimeMs": 68770.700836
+    "wallTimeMs": 63696.07523799999
   },
   {
     "stageId": "itami-arrival-rush-01",
     "seed": 123,
-    "totalTicks": 157038,
-    "simTimeSeconds": 2617,
+    "totalTicks": 158002,
+    "simTimeSeconds": 2633,
     "scheduledCount": 11,
     "spawnedCount": 11,
     "unspawnedCount": 0,
@@ -2563,13 +2563,13 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 21,
-    "wallTimeMs": 63346.895831
+    "wallTimeMs": 62890.81130100001
   },
   {
     "stageId": "itami-arrival-rush-01",
     "seed": 999,
-    "totalTicks": 157007,
-    "simTimeSeconds": 2617,
+    "totalTicks": 157971,
+    "simTimeSeconds": 2633,
     "scheduledCount": 11,
     "spawnedCount": 11,
     "unspawnedCount": 0,
@@ -2802,13 +2802,13 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 21,
-    "wallTimeMs": 62639.98735300003
+    "wallTimeMs": 62150.71918899997
   },
   {
     "stageId": "itami-arrival-rush-01",
     "seed": 2024,
-    "totalTicks": 157043,
-    "simTimeSeconds": 2617,
+    "totalTicks": 158007,
+    "simTimeSeconds": 2633,
     "scheduledCount": 11,
     "spawnedCount": 11,
     "unspawnedCount": 0,
@@ -3041,13 +3041,13 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 21,
-    "wallTimeMs": 64921.68432300002
+    "wallTimeMs": 63526.826425999985
   },
   {
     "stageId": "itami-integrated-01",
     "seed": 1,
-    "totalTicks": 175932,
-    "simTimeSeconds": 2932,
+    "totalTicks": 176897,
+    "simTimeSeconds": 2948,
     "scheduledCount": 9,
     "spawnedCount": 9,
     "unspawnedCount": 0,
@@ -3105,12 +3105,12 @@
         "completionReason": "normal_arrival",
         "goAroundCount": 0,
         "finalPosition": {
-          "x": -591.1070059684346,
-          "y": 487.74283896081727
+          "x": -591.1538789141282,
+          "y": 487.7769651680721
         },
         "finalAltitude": 99.83333334665448,
         "finalSpeed": 8,
-        "finalHeading": 125.83420115686772,
+        "finalHeading": 125.83506195989304,
         "assignedRunway": "RWY32L",
         "taxiRouteNodeIds": null,
         "distanceTravelledOnRunway": 0,
@@ -3221,13 +3221,13 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 8092.900709000009
+    "wallTimeMs": 8603.344383999996
   },
   {
     "stageId": "itami-integrated-01",
     "seed": 123,
-    "totalTicks": 175975,
-    "simTimeSeconds": 2933,
+    "totalTicks": 176940,
+    "simTimeSeconds": 2949,
     "scheduledCount": 9,
     "spawnedCount": 9,
     "unspawnedCount": 0,
@@ -3285,12 +3285,12 @@
         "completionReason": "normal_arrival",
         "goAroundCount": 0,
         "finalPosition": {
-          "x": -591.1486418210419,
-          "y": 487.77282268849467
+          "x": -591.1598673496151,
+          "y": 487.78132524579814
         },
         "finalAltitude": 99.83333334665448,
         "finalSpeed": 8,
-        "finalHeading": 125.83394451368542,
+        "finalHeading": 125.83517192452723,
         "assignedRunway": "RWY32L",
         "taxiRouteNodeIds": null,
         "distanceTravelledOnRunway": 0,
@@ -3401,13 +3401,13 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 8038.677145999973
+    "wallTimeMs": 7923.18202300003
   },
   {
     "stageId": "itami-integrated-01",
     "seed": 999,
-    "totalTicks": 175982,
-    "simTimeSeconds": 2933,
+    "totalTicks": 176947,
+    "simTimeSeconds": 2949,
     "scheduledCount": 9,
     "spawnedCount": 9,
     "unspawnedCount": 0,
@@ -3465,12 +3465,12 @@
         "completionReason": "normal_arrival",
         "goAroundCount": 0,
         "finalPosition": {
-          "x": -591.1169868749581,
-          "y": 487.75010546017836
+          "x": -591.1478904640664,
+          "y": 487.7726051140168
         },
         "finalAltitude": 99.83333334665448,
         "finalSpeed": 8,
-        "finalHeading": 125.83438446457228,
+        "finalHeading": 125.83495199254185,
         "assignedRunway": "RWY32L",
         "taxiRouteNodeIds": null,
         "distanceTravelledOnRunway": 0,
@@ -3581,13 +3581,13 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 8975.179619000002
+    "wallTimeMs": 7751.609747000039
   },
   {
     "stageId": "itami-integrated-01",
     "seed": 2024,
-    "totalTicks": 175936,
-    "simTimeSeconds": 2932,
+    "totalTicks": 176901,
+    "simTimeSeconds": 2948,
     "scheduledCount": 9,
     "spawnedCount": 9,
     "unspawnedCount": 0,
@@ -3645,12 +3645,12 @@
         "completionReason": "normal_arrival",
         "goAroundCount": 0,
         "finalPosition": {
-          "x": -591.1509216565663,
-          "y": 487.7748120519282
+          "x": -591.1279288595179,
+          "y": 487.7580717723043
         },
         "finalAltitude": 99.83333334665448,
         "finalSpeed": 8,
-        "finalHeading": 125.83500765535553,
+        "finalHeading": 125.8345854156035,
         "assignedRunway": "RWY32L",
         "taxiRouteNodeIds": null,
         "distanceTravelledOnRunway": 0,
@@ -3761,13 +3761,13 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 7606.42905799998
+    "wallTimeMs": 8258.409687999985
   },
   {
     "stageId": "itami-night-ops-01",
     "seed": 1,
-    "totalTicks": 160256,
-    "simTimeSeconds": 2671,
+    "totalTicks": 160400,
+    "simTimeSeconds": 2673,
     "scheduledCount": 8,
     "spawnedCount": 8,
     "unspawnedCount": 0,
@@ -3931,13 +3931,13 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1300.7485250000027
+    "wallTimeMs": 2199.663185000012
   },
   {
     "stageId": "itami-night-ops-01",
     "seed": 123,
-    "totalTicks": 160256,
-    "simTimeSeconds": 2671,
+    "totalTicks": 160425,
+    "simTimeSeconds": 2674,
     "scheduledCount": 8,
     "spawnedCount": 8,
     "unspawnedCount": 0,
@@ -4101,13 +4101,13 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1312.3699269999634
+    "wallTimeMs": 1326.2710699999589
   },
   {
     "stageId": "itami-night-ops-01",
     "seed": 999,
-    "totalTicks": 160256,
-    "simTimeSeconds": 2671,
+    "totalTicks": 160383,
+    "simTimeSeconds": 2673,
     "scheduledCount": 8,
     "spawnedCount": 8,
     "unspawnedCount": 0,
@@ -4271,13 +4271,13 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1310.5352369999746
+    "wallTimeMs": 1319.5467509999871
   },
   {
     "stageId": "itami-night-ops-01",
     "seed": 2024,
-    "totalTicks": 160256,
-    "simTimeSeconds": 2671,
+    "totalTicks": 160333,
+    "simTimeSeconds": 2672,
     "scheduledCount": 8,
     "spawnedCount": 8,
     "unspawnedCount": 0,
@@ -4441,13 +4441,13 @@
     "towerCommandsIssued": 4,
     "departureCommandsIssued": 4,
     "approachCommandsIssued": 12,
-    "wallTimeMs": 1302.2608759999857
+    "wallTimeMs": 2103.7865499999607
   },
   {
     "stageId": "itami-crosswind-01",
     "seed": 1,
-    "totalTicks": 168353,
-    "simTimeSeconds": 2806,
+    "totalTicks": 168556,
+    "simTimeSeconds": 2809,
     "scheduledCount": 10,
     "spawnedCount": 10,
     "unspawnedCount": 0,
@@ -4644,13 +4644,13 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 11828.438878000015
+    "wallTimeMs": 12476.483480999945
   },
   {
     "stageId": "itami-crosswind-01",
     "seed": 123,
-    "totalTicks": 168353,
-    "simTimeSeconds": 2806,
+    "totalTicks": 168486,
+    "simTimeSeconds": 2808,
     "scheduledCount": 10,
     "spawnedCount": 10,
     "unspawnedCount": 0,
@@ -4847,13 +4847,13 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 12780.080195999995
+    "wallTimeMs": 12751.48165999999
   },
   {
     "stageId": "itami-crosswind-01",
     "seed": 999,
-    "totalTicks": 168353,
-    "simTimeSeconds": 2806,
+    "totalTicks": 168457,
+    "simTimeSeconds": 2808,
     "scheduledCount": 10,
     "spawnedCount": 10,
     "unspawnedCount": 0,
@@ -5050,13 +5050,13 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 12601.919477999967
+    "wallTimeMs": 12501.962254999962
   },
   {
     "stageId": "itami-crosswind-01",
     "seed": 2024,
-    "totalTicks": 168353,
-    "simTimeSeconds": 2806,
+    "totalTicks": 168521,
+    "simTimeSeconds": 2809,
     "scheduledCount": 10,
     "spawnedCount": 10,
     "unspawnedCount": 0,
@@ -5253,6 +5253,6 @@
     "towerCommandsIssued": 5,
     "departureCommandsIssued": 5,
     "approachCommandsIssued": 15,
-    "wallTimeMs": 13136.294628000003
+    "wallTimeMs": 11697.190078000014
   }
 ]

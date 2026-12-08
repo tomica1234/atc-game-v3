@@ -42,6 +42,7 @@ function makeContext(overrides: Partial<TransitionContext> = {}): TransitionCont
     now: seconds(0),
     runwayVacated: new Map(),
     runwayClear: () => true,
+    runwayFor: () => null,
     ...overrides,
   };
 }

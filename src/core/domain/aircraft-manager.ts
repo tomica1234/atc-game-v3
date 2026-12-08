@@ -418,6 +418,7 @@ export class AircraftManager {
       now: this.currentTime,
       runwayVacated: new Map(),
       runwayClear: (runway) => this.isRunwayClear(runway),
+      runwayFor: (runwayId) => this.runwayFor(runwayId),
     };
   }
 

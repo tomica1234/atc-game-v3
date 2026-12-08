@@ -1705,8 +1705,48 @@ export class SimulationEngine {
         newHeading = updateGroundTurn(state.heading, runwayHeading, profile, dt);
       }
     } else if (state.phase === 'LINING_UP') {
-      // Turn to match the runway heading exactly.
-      newHeading = updateGroundTurn(state.heading, runwayHeading, profile, dt);
+      // §4: Follow the entry path by steering toward a point on the centerline ahead.
+      // This corrects cross-track error while naturally aligning the heading.
+      
+      // Compute axis unit vector and current along-runway position.
+      const dxAxis = runway.departureEndPosition.x - runway.thresholdPosition.x;
+      const dyAxis = runway.departureEndPosition.y - runway.thresholdPosition.y;
+      const axisLen = Math.hypot(dxAxis, dyAxis);
+      if (axisLen > 1) {
+        const uxAxis = dxAxis / axisLen;
+        const uyAxis = dyAxis / axisLen;
+        
+        // Current along-runway position relative to threshold.
+        const relX = state.position.x - runway.thresholdPosition.x;
+        const relY = state.position.y - runway.thresholdPosition.y;
+        const alongRunway = relX * uxAxis + relY * uyAxis;
+        
+        // Clamp target to stay within runway bounds (don't project past departure end).
+        // Leave 20m margin from the departure end for safety.
+        const maxAlong = axisLen - 20;
+        const targetAlong = Math.min(alongRunway + 50, maxAlong);
+        const forwardDist = targetAlong - alongRunway;
+        
+        // Target point on centerline at targetAlong distance from threshold.
+        const targetPoint = {
+          x: runway.thresholdPosition.x + uxAxis * targetAlong,
+          y: runway.thresholdPosition.y + uyAxis * targetAlong,
+        };
+        const dx = targetPoint.x - state.position.x;
+        const dy = targetPoint.y - state.position.y;
+        const distToTarget = Math.hypot(dx, dy);
+        
+        if (distToTarget > 1 && speed > 0.5 && forwardDist > 5) {
+          // Still need to move forward along the runway: steer toward target.
+          const targetBearing = normalizeHeading((Math.atan2(dx, dy) * 180) / Math.PI);
+          newHeading = updateGroundTurn(state.heading, targetBearing, profile, dt);
+        } else {
+          // Close to target or at the end: align with runway heading for final precision.
+          newHeading = updateGroundTurn(state.heading, runwayHeading, profile, dt);
+        }
+      } else {
+        newHeading = updateGroundTurn(state.heading, runwayHeading, profile, dt);
+      }
     }
 
     // Move forward using the ground motion model.
