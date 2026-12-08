@@ -17,7 +17,6 @@ import {
   type PhaseTransition,
   type TransitionContext,
 } from './phase-transitions';
-import { isStopped } from '../physics/flight-model';
 import { FIXED_DT } from '../clock/constants';
 import type { Seconds } from '../units/time';
 import { seconds } from '../units/time';
@@ -612,28 +611,16 @@ export function applyPhysics(
     }
 
     case 'LANDING_ROLL': {
-      // Once the aircraft has stopped it must stay stopped. Without this, the
-      // speed target of 0 kt combined with the in-flight acceleration limit lets
-      // the value creep back up on the tick after it crosses the stop threshold,
-      // which reads as the aircraft accelerating while parked on the runway.
-      if (state.stoppedOnRunway) {
-        return { ...state, speed: knots(0), verticalSpeed: verticalSpeedFPM(0) };
-      }
-
-      const target = state.targetSpeed ?? knots(0);
-      const newSpeed = updateSpeed(state.speed, target, state.phase, profile, dt);
+      // A low taxi speed is not a physical stop. Brake continuously to zero.
+      const newSpeed = updateSpeed(state.speed, knots(0), state.phase, profile, dt);
       const position = updateHorizontalPosition(state.position, newSpeed, state.heading, dt);
-
-      // Once the speed falls to the stop threshold the aircraft is considered stopped
-      // and its speed is pinned to zero on that same tick. Reporting a residual 4.9 kt
-      // would read as the aircraft still rolling on the runway display.
-      const nowStopped = state.stoppedOnRunway || isStopped(newSpeed);
 
       return {
         ...state,
-        speed: nowStopped ? knots(0) : newSpeed,
+        speed: newSpeed,
         position,
-        stoppedOnRunway: nowStopped,
+        verticalSpeed: verticalSpeedFPM(0),
+        stoppedOnRunway: newSpeed === 0,
       };
     }
 

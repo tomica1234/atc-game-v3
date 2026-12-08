@@ -13,7 +13,9 @@ import { buildTaxiwayGraph } from '../../src/core/airport/taxiway-graph';
 import { SAKURA_AIRPORT, getActiveRunway } from '../../src/core/airport/airport-data';
 import type { AircraftState, FlightPhase } from '../../src/core/domain/aircraft-types';
 import { altitudeMSL } from '../../src/core/units/altitude';
-import { knots, verticalSpeedFPM } from '../../src/core/units/speed';
+import { knots, knotsToMPS, verticalSpeedFPM } from '../../src/core/units/speed';
+import { FIXED_DT } from '../../src/core/clock/constants';
+import { LANDING_ROLL_DECEL_MPS2 } from '../../src/core/physics/flight-model';
 import { seconds } from '../../src/core/units/time';
 import { normalizeHeading } from '../../src/core/units/angle';
 import { distance } from '../../src/core/math/vector2d';
@@ -179,10 +181,7 @@ describe('landing roll', () => {
   it('decelerates to a stop on the runway', () => {
     const engine = engineWith(makeApproach());
 
-    // The aircraft stops when its speed falls to the 5 kt threshold, and the transition table
-    // moves it onward on that same tick. Polling after a batch of ticks can therefore miss the
-    // stop entirely, so step one tick at a time and accept either observation: the flag itself, or
-    // leaving the rollout with speed already at or below the threshold.
+    // The aircraft must reach zero by continuous deceleration before leaving rollout.
     let sawStop = false;
 
     for (let i = 0; i < 60 * 60 * 4 && !sawStop; i++) {
@@ -191,7 +190,6 @@ describe('landing roll', () => {
 
       if (state.stoppedOnRunway) {
         sawStop = true;
-        // Speed is pinned to zero on the tick it crosses the threshold.
         expect(state.speed as number).toBe(0);
       } else if (state.phase !== 'LANDING_ROLL' && state.phase !== 'FINAL_APPROACH') {
         // It has left the rollout, so the stop happened and was acted on.
@@ -204,42 +202,49 @@ describe('landing roll', () => {
     expect(sawStop).toBe(true);
   });
 
-  it('does not creep back up after stopping', () => {
-    const engine = engineWith(makeApproach());
+  it('brakes continuously through low speed and stays stopped without a gate route', () => {
+    const engine = engineWith(
+      makeApproach({
+        operation: 'ARRIVAL',
+        phase: 'LANDING_ROLL',
+        speed: knots(4.9),
+        altitude: altitudeMSL(100),
+        targetAltitude: null,
+        verticalSpeed: verticalSpeedFPM(0),
+        assignedGate: null,
+        touchdownDetected: true,
+      }),
+    );
 
-    // Step tick by tick through the rollout, recording every speed from the moment the stop
-    // threshold is crossed. The zero target combined with an acceleration limit could otherwise
-    // let speed climb on the tick after it crosses, which would read as the aircraft accelerating
-    // while parked on the runway.
-    const speedsFromStop: number[] = [];
-    let stopped = false;
+    const maxSpeedDeltaMps = LANDING_ROLL_DECEL_MPS2 * FIXED_DT;
+    const initialPosition = engine.getAircraftManager().get('AC1')!.position;
 
-    for (let i = 0; i < 60 * 60 * 4; i++) {
-      const state = engine.getAircraftManager().get('AC1');
-      if (!state) break;
-
-      // The stop threshold is 5 kt. Once reached, every subsequent rollout speed must be zero.
-      if (!stopped && (state.stoppedOnRunway || (state.speed as number) <= 5)) {
-        stopped = true;
-      }
-
-      if (stopped && state.phase === 'LANDING_ROLL') {
-        speedsFromStop.push(state.speed);
-      }
-
+    for (let i = 0; i < 120; i++) {
+      const before = engine.getAircraftManager().get('AC1')!;
       engine.runTicks(1);
+      const after = engine.getAircraftManager().get('AC1')!;
 
-      // Once it leaves the rollout there is nothing more to prove about the stop itself.
-      if (stopped && state.phase !== 'LANDING_ROLL' && speedsFromStop.length > 0) break;
+      expect(after.speed).toBeLessThanOrEqual(before.speed);
+      expect(knotsToMPS(before.speed) - knotsToMPS(after.speed)).toBeLessThanOrEqual(
+        maxSpeedDeltaMps + 1e-9,
+      );
+
+      if (i === 0) {
+        expect(after.speed).toBeGreaterThan(0);
+        expect(distance(initialPosition, after.position)).toBeGreaterThan(0);
+      }
     }
 
-    // Either the aircraft was observed stopped, or it left the rollout having reached the
-    // threshold. Both mean the deceleration completed.
-    expect(stopped).toBe(true);
+    const stopped = engine.getAircraftManager().get('AC1')!;
+    expect(stopped.phase).toBe('TAXI_IN');
+    expect(stopped.stoppedOnRunway).toBe(true);
+    expect(stopped.speed).toBe(0);
+    expect(engine.getCumulativeViolationCount()).toBe(0);
 
-    for (const speed of speedsFromStop) {
-      expect(speed).toBe(0);
-    }
+    engine.runTicks(60);
+    const later = engine.getAircraftManager().get('AC1')!;
+    expect(later.speed).toBe(0);
+    expect(later.position).toEqual(stopped.position);
   });
 });
 

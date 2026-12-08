@@ -73,7 +73,7 @@
       "type": "A320",
       "operation": "ARRIVAL",
       "scheduledArrival": 1500,
-      "initialGate": "GATE_5",
+      "arrivalGate": "GATE_5",
       "priority": "NORMAL",
       "fuelState": "FULL"
     }
