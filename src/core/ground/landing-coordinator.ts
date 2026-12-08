@@ -143,27 +143,35 @@ export class LandingCoordinator {
     if (!runway) return null;
 
     let best: { nodeId: string; distanceM: number } | null = null;
+    let bestFallback: { nodeId: string; distanceM: number } | null = null;
 
     for (const exit of runway.exitTaxiways) {
       const nodeId = `RWY${runway.designation}_EXIT_${exit.name}`;
       const node = this.graph.getNode(nodeId);
       if (!node) continue;
 
-      // Only exits the aircraft has passed. Compare along the runway axis rather than in raw
-      // distance, so an exit behind the threshold is not chosen just because it is close.
-      const passed = this.hasPassedExit(aircraft, node.position);
-      if (!passed) continue;
-
       const dx = node.position.x - aircraft.position.x;
       const dy = node.position.y - aircraft.position.y;
       const distanceM = Math.sqrt(dx * dx + dy * dy);
 
-      if (!best || distanceM < best.distanceM) {
-        best = { nodeId, distanceM };
+      // Prefer exits the aircraft has already passed (behind it along the runway axis).
+      const passed = this.hasPassedExit(aircraft, node.position);
+      if (passed) {
+        if (!best || distanceM < best.distanceM) {
+          best = { nodeId, distanceM };
+        }
+      } else {
+        // Track the nearest exit ahead as a fallback for aircraft that stopped before reaching
+        // any exit taxiway. In real operations the aircraft would continue taxiing on the runway
+        // to the next available exit rather than stopping indefinitely.
+        if (!bestFallback || distanceM < bestFallback.distanceM) {
+          bestFallback = { nodeId, distanceM };
+        }
       }
     }
 
-    return best;
+    // Return the nearest passed exit; if none have been passed, use the nearest exit ahead.
+    return best ?? bestFallback;
   }
 
   /**
