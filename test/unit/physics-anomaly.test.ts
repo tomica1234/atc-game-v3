@@ -286,6 +286,24 @@ describe('physics anomaly self-tests (A.7)', () => {
     expect(genuineViolations.length).toBe(0);
   });
 
+  it('counts violation types after the log cap and clears them on reset', () => {
+    const checker = new PhysicsInvariantChecker({ seed: 42, maxViolations: 1 });
+    checker.check([makeState()], seconds(0));
+    checker.check([makeState({ position: position(100, 0) })], seconds(1 / 60));
+    checker.check([makeState({ position: position(200, 0) })], seconds(2 / 60));
+
+    expect(checker.getViolations()).toHaveLength(1);
+    expect(checker.getCumulativeViolationCount()).toBe(2);
+    expect(checker.getViolationCountByType('TELEPORTATION')).toBe(2);
+    expect(checker.getViolationCountByType('EXCESSIVE_SPEED_CHANGE')).toBe(0);
+    expect(checker.isCapHit()).toBe(true);
+
+    checker.reset();
+    expect(checker.getCumulativeViolationCount()).toBe(0);
+    expect(checker.getViolationCountByType('TELEPORTATION')).toBe(0);
+    expect(checker.isCapHit()).toBe(false);
+  });
+
   it('aircraft disappearance (remove) does not crash or produce spurious violations', () => {
     const checker = new PhysicsInvariantChecker({ seed: 42 });
     const state = makeState({ id: 'GONE' });

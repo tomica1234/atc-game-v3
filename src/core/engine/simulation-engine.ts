@@ -743,6 +743,11 @@ export class SimulationEngine {
     return this.physicsChecker.getCumulativeViolationCount();
   }
 
+  /** Per-type cumulative physics violations, independent of the detail log cap. */
+  getPhysicsViolationCountByType(type: PhysicsViolation['violationType']): number {
+    return this.physicsChecker.getViolationCountByType(type);
+  }
+
   /** Check if the physics violation detailed log cap has been hit. */
   isPhysicsCapHit(): boolean {
     return this.physicsChecker.isCapHit();

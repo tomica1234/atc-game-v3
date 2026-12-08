@@ -129,6 +129,7 @@ export class PhysicsInvariantChecker {
 
   /** Total violations ever recorded (including those dropped by the memory cap). */
   private cumulativeCount = 0;
+  private readonly countsByType = new Map<PhysicsViolation['violationType'], number>();
 
   /** True once the memory cap has been hit at least once. */
   private capHit = false;
@@ -182,6 +183,11 @@ export class PhysicsInvariantChecker {
     return this.cumulativeCount;
   }
 
+  /** Count all violations of one type, including those beyond the detail cap. */
+  getViolationCountByType(type: PhysicsViolation['violationType']): number {
+    return this.countsByType.get(type) ?? 0;
+  }
+
   /** True if the memory cap has been hit at least once. */
   isCapHit(): boolean {
     return this.capHit;
@@ -193,6 +199,7 @@ export class PhysicsInvariantChecker {
     this.previousStates.clear();
     this.tickCount = 0;
     this.cumulativeCount = 0;
+    this.countsByType.clear();
     this.capHit = false;
   }
 
@@ -460,6 +467,7 @@ export class PhysicsInvariantChecker {
     description: string,
   ): void {
     this.cumulativeCount++;
+    this.countsByType.set(type, this.getViolationCountByType(type) + 1);
 
     // Memory cap: stop storing but keep counting.
     if (this.violations.length >= this.options.maxViolations) {
