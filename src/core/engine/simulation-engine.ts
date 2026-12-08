@@ -1707,7 +1707,7 @@ export class SimulationEngine {
     } else if (state.phase === 'LINING_UP') {
       // §4: Follow the entry path by steering toward a point on the centerline ahead.
       // This corrects cross-track error while naturally aligning the heading.
-      
+
       // Compute axis unit vector and current along-runway position.
       const dxAxis = runway.departureEndPosition.x - runway.thresholdPosition.x;
       const dyAxis = runway.departureEndPosition.y - runway.thresholdPosition.y;
@@ -1715,18 +1715,18 @@ export class SimulationEngine {
       if (axisLen > 1) {
         const uxAxis = dxAxis / axisLen;
         const uyAxis = dyAxis / axisLen;
-        
+
         // Current along-runway position relative to threshold.
         const relX = state.position.x - runway.thresholdPosition.x;
         const relY = state.position.y - runway.thresholdPosition.y;
         const alongRunway = relX * uxAxis + relY * uyAxis;
-        
+
         // Clamp target to stay within runway bounds (don't project past departure end).
         // Leave 20m margin from the departure end for safety.
         const maxAlong = axisLen - 20;
         const targetAlong = Math.min(alongRunway + 50, maxAlong);
         const forwardDist = targetAlong - alongRunway;
-        
+
         // Target point on centerline at targetAlong distance from threshold.
         const targetPoint = {
           x: runway.thresholdPosition.x + uxAxis * targetAlong,
@@ -1735,7 +1735,7 @@ export class SimulationEngine {
         const dx = targetPoint.x - state.position.x;
         const dy = targetPoint.y - state.position.y;
         const distToTarget = Math.hypot(dx, dy);
-        
+
         if (distToTarget > 1 && speed > 0.5 && forwardDist > 5) {
           // Still need to move forward along the runway: steer toward target.
           const targetBearing = normalizeHeading((Math.atan2(dx, dy) * 180) / Math.PI);

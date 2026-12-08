@@ -12,6 +12,7 @@
 import type { AircraftId, Clearance, FlightPhase } from './aircraft-types';
 import type { Seconds } from '../units/time';
 import { isOnRunwaySurface, isAlignedWithRunway } from '../ground/runway-entry';
+import type { RunwayData } from '../airport/airport-data';
 import type { AltitudeFeetMSL } from '../units/altitude';
 import type { RunwayId } from './aircraft-types';
 
@@ -24,7 +25,7 @@ export interface TransitionContext {
   /** Whether the runway ahead is clear for this aircraft. */
   readonly runwayClear: (runway: RunwayId) => boolean;
   /** Look up runway geometry by id, for geometric transition guards (§3). */
-  readonly runwayFor: (runwayId: RunwayId) => import('../airport/airport-data').RunwayData | null;
+  readonly runwayFor: (runwayId: RunwayId) => RunwayData | null;
 }
 
 /** A single declared transition between two phases. */
@@ -168,7 +169,10 @@ export const PHASE_TRANSITIONS: readonly PhaseTransition[] = [
       const runway = ctx.runwayFor(ac.assignedRunway);
       if (!runway) return false;
       // Must be on the runway surface AND aligned before committing to takeoff roll.
-      return isOnRunwaySurface(ac.position, runway) && isAlignedWithRunway(ac.position, ac.heading, runway);
+      return (
+        isOnRunwaySurface(ac.position, runway) &&
+        isAlignedWithRunway(ac.position, ac.heading, runway)
+      );
     },
   },
   {
