@@ -11,6 +11,7 @@ import type { Seconds } from '../units/time';
 import type { SimulationEvent } from '../engine/simulation-engine';
 import {
   calculateSeparationPenalty,
+  QUICK_CORRECTION_CREDIT,
   computeScenarioScore,
   type EfficiencyMetrics,
   type ScoredEvent,
@@ -52,7 +53,10 @@ export class ScoreTracker {
   private goArounds = 0;
   private routeDeviations = 0;
 
-  /** Time each violation was first seen, for correction-credit calculation. */
+  /** One scored event per active loss-of-separation episode. */
+  private readonly activeSeparation = new Map<string, number>();
+
+  /** Incursions retain the existing per-aircraft/runway deduplication policy. */
   private readonly violationFirstSeen = new Map<string, Seconds>();
 
   private readonly onScheduleRegistered: ((schedule: AircraftSchedule) => void) | undefined;
@@ -148,31 +152,31 @@ export class ScoreTracker {
   ingest(event: SimulationEvent): boolean {
     switch (event.type) {
       case 'SEPARATION_VIOLATION': {
-        // Key on the unordered pair so the same violation is not double-counted
-        // when the checker reports it on successive ticks.
         const key = pairKey(event.aircraft1, event.aircraft2);
-        const firstSeen = this.violationFirstSeen.get(key);
-
-        if (firstSeen === undefined) {
-          this.violationFirstSeen.set(key, event.atSeconds);
-        }
-
-        // Credit a quick correction only on the first report of the pair.
-        const correctedWithin =
-          firstSeen === undefined ? null : Number(event.atSeconds - firstSeen);
-
         const points = calculateSeparationPenalty(
           event.lateralDistanceNM,
           event.verticalDistanceFT,
-          correctedWithin,
         );
+        const existingIndex = this.activeSeparation.get(key);
+        const description = `Separation violation (${event.lateralDistanceNM.toFixed(1)} NM, ${Math.round(event.verticalDistanceFT)} ft)`;
 
+        if (existingIndex !== undefined) {
+          const existing = this.events[existingIndex]!;
+          // Keep the worst observed penalty during the same episode.
+          if (points < existing.points) {
+            this.events[existingIndex] = { ...existing, points, description };
+            return true;
+          }
+          return false;
+        }
+
+        this.activeSeparation.set(key, this.events.length);
         this.events.push({
           atSeconds: event.atSeconds,
           type: 'SEPARATION_VIOLATION',
           aircraftId: event.aircraft1,
           points,
-          description: `Separation violation (${event.lateralDistanceNM.toFixed(1)} NM, ${Math.round(event.verticalDistanceFT)} ft)`,
+          description,
         });
         return true;
       }
@@ -215,6 +219,25 @@ export class ScoreTracker {
     }
   }
 
+  /**
+   * Close episodes missing from a completed separation scan. Skipped scans must
+   * never call this method: an empty skipped scan does not prove separation.
+   */
+  reconcileSeparationScan(
+    violations: readonly { aircraft1: AircraftId; aircraft2: AircraftId }[],
+    now: Seconds,
+  ): void {
+    const present = new Set(violations.map((v) => pairKey(v.aircraft1, v.aircraft2)));
+    for (const [key, index] of this.activeSeparation) {
+      if (present.has(key)) continue;
+      const event = this.events[index]!;
+      if (now - event.atSeconds < 30) {
+        this.events[index] = { ...event, points: event.points + QUICK_CORRECTION_CREDIT };
+      }
+      this.activeSeparation.delete(key);
+    }
+  }
+
   /** Produce the current score. */
   score(): ScenarioScore {
     return computeScenarioScore({
@@ -232,6 +255,7 @@ export class ScoreTracker {
     this.events.length = 0;
     this.schedules.clear();
     this.violationFirstSeen.clear();
+    this.activeSeparation.clear();
 
     this.aircraftHandled = 0;
     this.departuresCompleted = 0;

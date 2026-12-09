@@ -150,6 +150,7 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
 
   const graph = engine.getTaxiwayGraph();
   const commanded = new Set<string>();
+  const lastAttemptTick = new Map<string, number>();
 
   let groundCmds = 0;
   let towerCmds = 0;
@@ -253,6 +254,12 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
     // Auto-issue commands for all departments via standard interface.
     for (const ac of snapshot.aircraft) {
       const key = `${ac.id}:${ac.phase}`;
+      if (commanded.has(key)) continue;
+      // Failed clearances may become valid later. Retry at most once per simulated
+      // second per aircraft and phase, not on every 60 Hz physics tick.
+      const lastAttempt = lastAttemptTick.get(key);
+      if (lastAttempt !== undefined && t - lastAttempt < 60) continue;
+      lastAttemptTick.set(key, t);
 
       switch (ac.phase) {
         case 'AT_GATE': {
@@ -340,7 +347,7 @@ function runStageWithSeed(stage: StageEntry, seed: number): StageMetrics {
         }
 
         case 'APPROACH': {
-          const landKey = `${ac.id}:LAND`;
+          const landKey = key;
           if (!commanded.has(landKey)) {
             const rwyId = ac.assignedRunway ?? 'RWY32R';
             const result = issueCommand({

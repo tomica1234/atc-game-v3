@@ -508,9 +508,8 @@ describe('scoring: tracker', () => {
     expect(events[0]!.points).toBe(-180);
   });
 
-  it('counts a repeated violation of the same pair once for correction credit', () => {
+  it('scores one continuous episode and grants correction credit only after resolution', () => {
     const tracker = new ScoreTracker();
-
     const violation = {
       type: 'SEPARATION_VIOLATION' as const,
       aircraft1: 'A',
@@ -520,43 +519,44 @@ describe('scoring: tracker', () => {
       severity: 'MODERATE' as const,
     };
 
-    // First report: no correction credit yet.
     tracker.ingest({ ...violation, atSeconds: seconds(0) });
-    // Second report 10 s later: within the correction window.
+    tracker.reconcileSeparationScan([violation], seconds(10));
     tracker.ingest({ ...violation, atSeconds: seconds(10) });
+    expect(tracker.recordedEvents).toHaveLength(1);
+    expect(tracker.recordedEvents[0]!.points).toBe(-100);
 
-    const events = tracker.recordedEvents;
-    expect(events).toHaveLength(2);
-    // The second one earned the quick-correction credit.
-    expect(events[1]!.points).toBe(-70);
+    tracker.reconcileSeparationScan([], seconds(20));
+    expect(tracker.recordedEvents[0]!.points).toBe(-70);
+
+    tracker.ingest({ ...violation, atSeconds: seconds(40) });
+    expect(tracker.recordedEvents).toHaveLength(2);
+    expect(tracker.recordedEvents[1]!.points).toBe(-100);
   });
 
-  it('treats an unordered pair as the same violation', () => {
+  it('keeps the worst severity for an unordered pair without adding repeated penalties', () => {
     const tracker = new ScoreTracker();
-
-    tracker.ingest({
-      type: 'SEPARATION_VIOLATION',
+    const violation = {
+      type: 'SEPARATION_VIOLATION' as const,
       aircraft1: 'A',
       aircraft2: 'B',
       lateralDistanceNM: 2.5,
       verticalDistanceFT: 800,
-      severity: 'MODERATE',
-      atSeconds: seconds(0),
-    });
-
-    // Same pair, arguments swapped.
+      severity: 'MODERATE' as const,
+    };
+    tracker.ingest({ ...violation, atSeconds: seconds(0) });
     tracker.ingest({
-      type: 'SEPARATION_VIOLATION',
+      ...violation,
       aircraft1: 'B',
       aircraft2: 'A',
-      lateralDistanceNM: 2.5,
-      verticalDistanceFT: 800,
-      severity: 'MODERATE',
+      lateralDistanceNM: 1,
+      verticalDistanceFT: 300,
+      severity: 'SEVERE',
       atSeconds: seconds(10),
     });
-
-    // The swapped report still gets correction credit, proving the key is unordered.
-    expect(tracker.recordedEvents[1]!.points).toBe(-70);
+    tracker.ingest({ ...violation, atSeconds: seconds(20) });
+    tracker.reconcileSeparationScan([], seconds(40));
+    expect(tracker.recordedEvents).toHaveLength(1);
+    expect(tracker.recordedEvents[0]!.points).toBe(-180);
   });
 
   it('records a runway incursion but ignores other conflicts', () => {

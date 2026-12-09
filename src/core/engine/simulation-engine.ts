@@ -1377,7 +1377,13 @@ export class SimulationEngine {
 
     // The checker runs on its own cadence and may skip this tick; runway conflicts
     // are carried through either way because they are cheap and time-critical.
-    this.safetyChecker.checkAll(aircraft, now, conflicts);
+    const scanned = this.safetyChecker.checkAll(aircraft, now, conflicts);
+    if (scanned) {
+      this.scoreTracker.reconcileSeparationScan(
+        this.safetyChecker.findings.filter((finding) => finding.type === 'SEPARATION_VIOLATION'),
+        now,
+      );
+    }
 
     for (const finding of this.safetyChecker.findings) {
       this.recordSafetyFinding(finding, now);
