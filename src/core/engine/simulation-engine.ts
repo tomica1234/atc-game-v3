@@ -343,7 +343,14 @@ export class SimulationEngine {
       onPhaseChange: (record) => this.recordPhaseChange(record),
       // The runway controller decides whether a runway is free, which is what the
       // transition table's runwayClear guard consults.
-      isRunwayClear: (runwayId) => this.runwayController.isRunwayClear(runwayId),
+      isRunwayClear: (runwayId, aircraftId) => {
+        const blocker = this.runwayController.blockingAircraft(
+          runwayId,
+          this.manager.getAll(),
+          aircraftId,
+        );
+        return blocker === null;
+      },
       // Steer taxiing aircraft along their assigned route. Injected as a hook so the
       // domain layer never imports the ground layer.
       // The executor reports arrival by clearing the route and returning `arrived`. The transition

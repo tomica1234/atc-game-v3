@@ -14,6 +14,7 @@ import type { Seconds } from '../units/time';
 import { seconds } from '../units/time';
 import { normalizeHeading, type HeadingDegrees } from '../units/angle';
 import { bearing } from '../math/vector2d';
+import { toRunwayCoordinates } from '../airport/runway-geometry';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -88,7 +89,7 @@ export class LandingCoordinator {
       return { ok: false, failure: 'NOT_ON_RUNWAY' };
     }
 
-    const exit = this.nearestExitAfterRollout(aircraft);
+    const exit = this.nearestExitAfterRollout(aircraft, gateNode);
     if (!exit) {
       return { ok: false, failure: 'NO_EXIT_FOUND' };
     }
@@ -129,11 +130,13 @@ export class LandingCoordinator {
   /**
    * The exit taxiway node nearest the aircraft's rollout position.
    *
-   * Only exits on the active runway are considered, and only those behind the aircraft along its
-   * direction of travel — routing back toward the threshold would be absurd.
+   * Prefer a reachable exit ahead along the actual runway axis. A passed exit
+   * remains a fallback for an aircraft that has already stopped beyond all
+   * reachable forward exits; explicit backtrack clearance is future work.
    */
   private nearestExitAfterRollout(
     aircraft: AircraftState,
+    gateNode: string,
   ): { nodeId: string; distanceM: number } | null {
     // Use the runway actually assigned to this aircraft, not always the first one. On a
     // multi-runway airport the two differ, and an arrival cleared to RWY32R that lands on
@@ -148,59 +151,24 @@ export class LandingCoordinator {
     for (const exit of runway.exitTaxiways) {
       const nodeId = `RWY${runway.designation}_EXIT_${exit.name}`;
       const node = this.graph.getNode(nodeId);
-      if (!node) continue;
+      if (!node || !this.graph.findPath(nodeId, gateNode)) continue;
 
       const dx = node.position.x - aircraft.position.x;
       const dy = node.position.y - aircraft.position.y;
       const distanceM = Math.sqrt(dx * dx + dy * dy);
 
-      // Prefer exits the aircraft has already passed (behind it along the runway axis).
-      const passed = this.hasPassedExit(aircraft, node.position);
-      if (passed) {
-        if (!best || distanceM < best.distanceM) {
-          best = { nodeId, distanceM };
-        }
+      const aircraftAlong = toRunwayCoordinates(aircraft.position, runway).alongRunway;
+      const exitAlong = toRunwayCoordinates(node.position, runway).alongRunway;
+      if (exitAlong >= aircraftAlong - 1e-6) {
+        if (!best || distanceM < best.distanceM) best = { nodeId, distanceM };
       } else {
-        // Track the nearest exit ahead as a fallback for aircraft that stopped before reaching
-        // any exit taxiway. In real operations the aircraft would continue taxiing on the runway
-        // to the next available exit rather than stopping indefinitely.
         if (!bestFallback || distanceM < bestFallback.distanceM) {
           bestFallback = { nodeId, distanceM };
         }
       }
     }
 
-    // Return the nearest passed exit; if none have been passed, use the nearest exit ahead.
     return best ?? bestFallback;
-  }
-
-  /**
-   * True when the aircraft has rolled past a given point along the runway.
-   *
-   * Runway 34 is oriented roughly north, so "past" means further along the direction of travel.
-   * The comparison uses the runway's physical heading rather than assuming an axis.
-   */
-  private hasPassedExit(aircraft: AircraftState, exitPosition: { x: number; y: number }): boolean {
-    const runway =
-      this.airport.runways.find((r) => r.id === aircraft.assignedRunway) ?? this.airport.runways[0];
-    if (!runway) return false;
-
-    // Unit vector along the landing direction (from threshold toward departure end).
-    const headingRad = ((runway.physicalHeadingTrue as number) * Math.PI) / 180;
-    const ux = Math.sin(headingRad);
-    const uy = -Math.cos(headingRad);
-
-    const threshold = runway.thresholdPosition;
-
-    // Axial position of aircraft relative to threshold: s = dot(P - T, u).
-    const sAircraft =
-      (aircraft.position.x - threshold.x) * ux + (aircraft.position.y - threshold.y) * uy;
-
-    // Axial position of exit relative to threshold.
-    const sExit = (exitPosition.x - threshold.x) * ux + (exitPosition.y - threshold.y) * uy;
-
-    // Aircraft has passed the exit when its axial position is further along the landing direction.
-    return sAircraft >= sExit;
   }
 
   /** Build a zero-time assignment record for tests and logging. */

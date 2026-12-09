@@ -93,7 +93,7 @@ export interface AircraftManagerOptions {
   /** Called whenever an aircraft changes phase. */
   readonly onPhaseChange?: (record: PhaseChangeRecord) => void;
   /** Runway occupancy predicate supplied by the runway controller. */
-  readonly isRunwayClear?: (runway: string) => boolean;
+  readonly isRunwayClear?: (runway: string, aircraftId?: AircraftId) => boolean;
   /**
    * Steer a taxiing aircraft along its assigned route.
    *
@@ -118,7 +118,7 @@ export class AircraftManager {
 
   private tickCount = 0;
   private readonly onPhaseChange: ((record: PhaseChangeRecord) => void) | undefined;
-  private readonly isRunwayClear: (runway: string) => boolean;
+  private readonly isRunwayClear: (runway: string, aircraftId?: AircraftId) => boolean;
   private readonly onTaxiStep: ((state: AircraftState, dt: number) => AircraftState) | undefined;
 
   /**
@@ -416,7 +416,7 @@ export class AircraftManager {
     return {
       now: this.currentTime,
       runwayVacated: new Map(),
-      runwayClear: (runway) => this.isRunwayClear(runway),
+      runwayClear: (runway, aircraftId) => this.isRunwayClear(runway, aircraftId),
       runwayFor: (runwayId) => this.runwayFor(runwayId),
     };
   }

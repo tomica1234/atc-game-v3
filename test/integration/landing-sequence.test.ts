@@ -404,6 +404,18 @@ describe('landing coordinator', () => {
     expect(result.ok).toBe(true);
   });
 
+  it('prefers a forward exit to a closer exit already passed', () => {
+    const result = coordinator.assignGateRoute(
+      makeApproach({
+        phase: 'TAXI_IN',
+        stoppedOnRunway: true,
+        position: { x: 700, y: 0 },
+      }),
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.assignment.routeNodeIds[0]).toBe('RWY27_EXIT_B');
+  });
+
   it('produces a route ending at the gate', () => {
     // Position past exit A so nearestExitAfterRollout finds a passed exit.
     const result = coordinator.assignGateRoute(

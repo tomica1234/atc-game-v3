@@ -309,9 +309,13 @@ function checkExternalConditions(
 
   // A takeoff clearance needs the runway clear of everything else.
   if (command.type === 'CLEAR_TAKEOFF' || command.type === 'LINE_UP_AND_WAIT') {
-    const occupantId = context.runwayController.occupant(command.runway);
+    const occupantId = context.runwayController.blockingAircraft(
+      command.runway,
+      context.manager.getAll(),
+      command.aircraftId,
+    );
 
-    if (occupantId && occupantId !== command.aircraftId) {
+    if (occupantId) {
       // The controller returns an id; the message needs a callsign the player recognises.
       const occupant = context.manager.get(occupantId);
       const who = occupant?.callsign ?? occupantId;

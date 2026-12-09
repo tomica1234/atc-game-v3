@@ -445,16 +445,45 @@ describe('runway: occupancy release on exit', () => {
     expect(events).toContainEqual({ type: 'RUNWAY_VACATED', runway: 'RWY27', aircraftId: 'AC1' });
   });
 
-  it('does not treat an aircraft flagged as vacated as an occupant', () => {
+  it('retains occupancy despite a stale vacated flag while still on the pavement', () => {
     const controller = new RunwayController({ airport: SAKURA_AIRPORT });
 
-    // Position still projects onto the surface, but the state says it is clear.
     controller.updateOccupancy(
       [makeAircraft({ phase: 'LANDING_ROLL', vacatedRunway: true })],
       seconds(0),
     );
 
-    expect(controller.getOccupancy('RWY27').isOccupied).toBe(false);
+    expect(controller.getOccupancy('RWY27').isOccupied).toBe(true);
+  });
+
+  it('keeps an arrival occupying the runway during taxi-in until it is geometrically clear', () => {
+    const controller = new RunwayController({ airport: SAKURA_AIRPORT });
+    const arrival = makeAircraft({ phase: 'TAXI_IN', vacatedRunway: true });
+
+    controller.updateOccupancy([arrival], seconds(0));
+    expect(controller.occupant()).toBe(arrival.id);
+
+    controller.updateOccupancy([{ ...arrival, position: position(0, 100) }], seconds(1));
+    expect(controller.isRunwayClear()).toBe(true);
+  });
+
+  it('reserves the runway for an entering aircraft and excludes only the requester', () => {
+    const controller = new RunwayController({ airport: SAKURA_AIRPORT });
+    const entering = makeAircraft({
+      id: 'ENTRY',
+      phase: 'ENTERING_RUNWAY',
+      position: position(0, 100),
+    });
+    expect(controller.blockingAircraft('RWY27', [entering], 'OTHER')).toBe('ENTRY');
+    expect(controller.blockingAircraft('RWY27', [entering], 'ENTRY')).toBeNull();
+
+    const linedUp = { ...entering, phase: 'LINED_UP' as const, position: position(0, 0) };
+    controller.updateOccupancy([linedUp], seconds(1));
+    expect(controller.occupant()).toBe('ENTRY');
+    expect(controller.blockingAircraft('RWY27', [linedUp], 'ENTRY')).toBeNull();
+
+    const arrival = makeAircraft({ id: 'ARR', phase: 'TAXI_IN' });
+    expect(controller.blockingAircraft('RWY27', [linedUp, arrival], 'ENTRY')).toBe('ARR');
   });
 
   it('lets a following aircraft be cleared once the runway is clear', () => {

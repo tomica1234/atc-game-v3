@@ -23,7 +23,7 @@ export interface TransitionContext {
   /** Aircraft that have already left the runway, by runway id. */
   readonly runwayVacated: ReadonlyMap<RunwayId, boolean>;
   /** Whether the runway ahead is clear for this aircraft. */
-  readonly runwayClear: (runway: RunwayId) => boolean;
+  readonly runwayClear: (runway: RunwayId, aircraftId?: AircraftId) => boolean;
   /** Look up runway geometry by id, for geometric transition guards (§3). */
   readonly runwayFor: (runwayId: RunwayId) => RunwayData | null;
 }
@@ -120,7 +120,7 @@ export const PHASE_TRANSITIONS: readonly PhaseTransition[] = [
     condition: (ac, ctx) =>
       (ac.clearance?.type === 'TAKEOFF' || ac.clearance?.type === 'LINE_UP') &&
       ac.assignedRunway !== null &&
-      ctx.runwayClear(ac.assignedRunway),
+      ctx.runwayClear(ac.assignedRunway, ac.id),
   },
 
   // ENTERING_RUNWAY → LINING_UP: aircraft has reached the runway surface and can begin alignment.
@@ -164,7 +164,7 @@ export const PHASE_TRANSITIONS: readonly PhaseTransition[] = [
     condition: (ac, ctx) => {
       if (ac.clearance?.type !== 'TAKEOFF') return false;
       if (ac.assignedRunway === null) return false;
-      if (!ctx.runwayClear(ac.assignedRunway)) return false;
+      if (!ctx.runwayClear(ac.assignedRunway, ac.id)) return false;
       if (!ac.position || ac.heading === undefined) return false;
       const runway = ctx.runwayFor(ac.assignedRunway);
       if (!runway) return false;

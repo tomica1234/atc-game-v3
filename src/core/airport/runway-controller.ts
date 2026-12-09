@@ -10,7 +10,6 @@
  */
 
 import type { AircraftId, AircraftState, RunwayId } from '../domain/aircraft-types';
-import { isGroundPhase } from '../domain/aircraft-types';
 import type { Seconds } from '../units/time';
 import type { AirportData, RunwayData } from './airport-data';
 import { getActiveRunway, getRunway } from './airport-data';
@@ -173,46 +172,51 @@ export class RunwayController {
     this.refreshQueues(aircraft);
   }
 
-  /** Find the aircraft occupying a runway, if any. */
+  /**
+   * Find an aircraft physically occupying a runway. Geometry is authoritative:
+   * routing an arrival to its gate is not the same as clearing the pavement.
+   */
   private findOccupant(aircraft: readonly AircraftState[], runway: RunwayData): AircraftId | null {
-    // An aircraft in a runway operation phase occupies the runway only while it is actually on the
-    // paved surface. The phase alone is not enough: an aircraft that has rolled out through an exit
-    // and is taxiing clear of the pavement is still in LANDING_ROLL for a tick or two, and holding
-    // the runway open behind it would block every following movement for no reason. Geometry is the
-    // authority on whether pavement is taken.
     for (const ac of aircraft) {
       if (!RUNWAY_OPERATION_PHASES.includes(ac.phase)) continue;
       if (ac.assignedRunway !== runway.id) continue;
-
-      // An aircraft that has been flagged as clear of the runway has vacated by definition, even
-      // if a stale position still projects onto the surface.
-      if (ac.vacatedRunway) continue;
-
-      if (!isPositionOverRunway(ac.position, runway)) continue;
-
-      return ac.id;
+      if (isPositionOverRunway(ac.position, runway)) return ac.id;
     }
 
-    // Otherwise fall back to geometry, but only for aircraft actually committed to
-    // the runway. An aircraft parked at a gate is not an occupant even when its
-    // position happens to overlap the paved surface — which matters because the
-    // airport reference point sits on the centreline, so any test fixture placed at
-    // the origin would otherwise read as a runway incursion.
     for (const ac of aircraft) {
-      if (!isGroundPhase(ac.phase)) continue;
-      if (RUNWAY_OPERATION_PHASES.includes(ac.phase)) continue;
-
-      // Only an aircraft moving toward or holding on the runway can occupy it.
-      const isCommitted = ac.phase === 'TAXI_OUT' || ac.phase === 'WAITING_BEFORE_RUNWAY';
-      if (!isCommitted) continue;
-
-      // And only once it has actually reached the surface, not while taxiing to it.
-      if (!isPositionOverRunway(ac.position, runway)) continue;
-
-      return ac.id;
+      const isCommitted =
+        ac.phase === 'TAXI_OUT' ||
+        ac.phase === 'WAITING_BEFORE_RUNWAY' ||
+        ac.phase === 'ENTERING_RUNWAY' ||
+        ac.phase === 'LINING_UP' ||
+        ac.phase === 'LINED_UP' ||
+        ac.phase === 'TAXI_IN';
+      if (isCommitted && isPositionOverRunway(ac.position, runway)) return ac.id;
     }
-
     return null;
+  }
+
+  /**
+   * Check live traffic instead of relying on last tick's primary occupant.
+   * An aircraft already entering or lining up reserves its assigned runway.
+   * The requesting aircraft is excluded, but all other aircraft are checked.
+   */
+  blockingAircraft(
+    runwayId: RunwayId,
+    aircraft: readonly AircraftState[],
+    requesterId?: AircraftId,
+  ): AircraftId | null {
+    const runway = this.airport.runways.find((r) => r.id === runwayId);
+    if (!runway) return null;
+    const others = aircraft.filter((ac) => ac.id !== requesterId);
+    const occupant = this.findOccupant(others, runway);
+    if (occupant !== null) return occupant;
+    const reserved = others.find(
+      (ac) =>
+        ac.assignedRunway === runwayId &&
+        (ac.phase === 'ENTERING_RUNWAY' || ac.phase === 'LINING_UP' || ac.phase === 'LINED_UP'),
+    );
+    return reserved?.id ?? null;
   }
 
   /** Rebuild the landing sequence and departure queue from aircraft state. */
