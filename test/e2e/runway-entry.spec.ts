@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('runway entry state machine (UI)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('.');
+    await page.goto('test/e2e/legacy.html');
     // Select tutorial stage and GND duty for ground control.
     await page.locator('.atc-stage').first().click();
     await expect(page.locator('.atc-duty')).toHaveCount(5);
@@ -92,7 +92,7 @@ test.describe('runway entry state machine (UI)', () => {
 
   test('duty buttons allow switching between sectors', async ({ page }) => {
     // Navigate fresh to see the duty picker.
-    await page.goto('.');
+    await page.goto('test/e2e/legacy.html');
     await page.locator('.atc-stage').first().click();
 
     // Verify all 5 duty buttons are present on the duty picker screen.

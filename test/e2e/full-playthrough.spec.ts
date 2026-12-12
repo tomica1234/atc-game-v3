@@ -14,7 +14,7 @@ test.describe('full tutorial playthrough (UI-only)', () => {
     // sim time even at x10. Set a generous overall timeout.
     test.setTimeout(300_000);
     // Navigate to the app
-    await page.goto('.');
+    await page.goto('test/e2e/legacy.html');
 
     // Step 1: Title screen — verify and select tutorial stage
     await expect(page.locator('.atc-title h1')).toHaveText('航空管制官');
@@ -30,7 +30,7 @@ test.describe('full tutorial playthrough (UI-only)', () => {
     await expect(page.locator('.strip').first()).toBeVisible();
 
     // Speed up simulation: click the speed button until it shows x10.
-    const speedBtn = page.locator('button:has-text("速度")');
+    const speedBtn = page.locator('button[data-action="timescale"]');
     for (let i = 0; i < 5; i++) {
       const text = await speedBtn.textContent();
       if (text?.includes('x10')) break;
@@ -67,9 +67,9 @@ test.describe('full tutorial playthrough (UI-only)', () => {
     await expect(page.locator('[data-command="CLEAR_TAKEOFF"]')).toBeVisible({ timeout: 180_000 });
     await page.locator('[data-command="CLEAR_TAKEOFF"]').click();
 
-    // Step 8: Wait for readback confirmation in the status line or radio log
-    await expect(page.locator('.status-line, .radio-log').first()).toContainText(
-      /takeoff|cleared/i,
+    // The pilot repeats the runway and takeoff clearance on the same frequency.
+    await expect(page.locator('.radio-row').filter({ hasText: '復唱 · 滑走路' })).toContainText(
+      /cleared for takeoff, JAL123/i,
       { timeout: 30_000 },
     );
 
@@ -101,7 +101,7 @@ test.describe('full tutorial playthrough (UI-only)', () => {
   });
 
   test('camera controls work during active gameplay', async ({ page }) => {
-    await page.goto('.');
+    await page.goto('test/e2e/legacy.html');
     await page.locator('.atc-stage').first().click();
     await page.locator('.atc-duty').nth(2).click(); // TWR duty
 
@@ -126,7 +126,7 @@ test.describe('full tutorial playthrough (UI-only)', () => {
   });
 
   test('strip list shows aircraft information', async ({ page }) => {
-    await page.goto('.');
+    await page.goto('test/e2e/legacy.html');
     await page.locator('.atc-stage').first().click();
     await page.locator('.atc-duty').nth(1).click();
 

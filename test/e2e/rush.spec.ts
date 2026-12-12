@@ -1,0 +1,31 @@
+import { test, expect } from '@playwright/test';
+test('runway rush perfect first shift, next shift and retry', async ({ page }) => {
+  await page.clock.install({ time: '2026-01-01T12:00:00Z' });
+  await page.goto('test/e2e/legacy.html');
+  await page.locator('.atc-rush').click();
+  await page.clock.pauseAt('2026-01-01T12:01:00Z');
+  const click = async (selector: string) => page.locator(selector).dispatchEvent('click');
+  await page.getByText('管制開始').dispatchEvent('click');
+  await click('#mute');
+  await page.locator('#arr button').nth(1).dispatchEvent('click');
+  const issue = async (id: string) =>
+    page.locator('.rush-card').filter({ hasText: id }).locator('.issue').dispatchEvent('click');
+  await issue('JAL117');
+  await page.clock.fastForward(6000);
+  await issue('JAL103');
+  await page.clock.fastForward(8000);
+  await issue('ANA212');
+  await page.clock.fastForward(11000);
+  await issue('JAL131');
+  await page.clock.fastForward(2000);
+  await issue('ANA234');
+  await page.clock.fastForward(11000);
+  await expect(page.locator('article h2')).toContainText('★★★');
+  await page.getByText('次のステージへ').dispatchEvent('click');
+  await expect(page.locator('article h2')).toContainText('点検前');
+  await page.getByText('管制開始').dispatchEvent('click');
+  await page.clock.fastForward(1000);
+  await click('#pause');
+  await page.getByText('やり直す').dispatchEvent('click');
+  await expect(page.locator('#clock')).toContainText('65');
+});

@@ -160,7 +160,8 @@ body {
 .top-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   padding: 8px 14px;
   background: var(--panel);
   border-bottom: 1px solid var(--panel-border);
@@ -232,11 +233,175 @@ body {
   flex-direction: column;
 }
 
-.map {
+.map-viewport {
+  position: relative;
   flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: #101a21;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  cursor: crosshair;
+  height: 100%;
+}
+
+.map-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.map-label {
+  position: absolute;
+  left: var(--map-x);
+  top: var(--map-y);
+  transform: translate(-50%, -50%);
+  padding: 2px 5px;
+  color: #e7f0f6;
+  border-radius: 3px;
+  background: #12232de8;
+  white-space: nowrap;
+  font: 600 10px/1.3 var(--font-data);
+}
+
+.map-label--runway {
+  transform: translate(-50%, -100%);
+  border: 1px solid #e0ebea9c;
+  font-size: 14px;
+}
+
+.map-label--runway.active-runway {
+  color: #f8e1a1;
+  border-color: #f4cb65;
+}
+
+.map-label--taxiway {
+  color: #ffdc86;
+}
+
+.map-label--stand {
+  color: #d9e6df;
+  background: #243641d9;
+}
+
+.map-label--aircraft {
+  z-index: 1;
+  transform: translate(10px, calc(-100% - 8px));
+  border-left: 2px solid #a0f0b1;
+  box-shadow: 0 1px 4px #101a21aa;
+  font-size: 11px;
+}
+
+.map-label--aircraft.arrival {
+  border-left-color: #60c7ff;
+}
+
+.map-label--aircraft.pending {
+  outline: 1px solid #efbd59;
+}
+
+.map-label--aircraft.selected {
+  z-index: 2;
+  color: #101a21;
+  background: #ffe2a1;
+}
+
+
+.camera-bar:not([hidden]) {
+  position:absolute; bottom:10px; left:10px; right:10px; z-index:3;
+  display:flex; gap:3px; overflow-x:auto; width:fit-content; max-width:calc(100% - 20px);
+  padding:4px; background:#112330ea; border:1px solid #ffffff33; border-radius:7px;
+}
+.camera-bar .btn{white-space:nowrap;font-size:12px;padding:7px 10px}
+.camera-bar .btn[aria-pressed=true]{background:#9ce4ed;color:#102737}
+.next-request {margin:4px 8px;flex-shrink:0}
+.next-request:enabled{background:#ffcf78;color:#241b11;font-weight:bold}
+.map-viewport .map-mode {bottom:58px;}
+.map-mode {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 6px 9px;
+  background: #12232dec;
+  border: 1px solid #73858b75;
+  border-radius: 4px;
+  color: #eef4f7;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.map-runways {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.map-runways span {
+  padding: 5px 7px;
+  border: 1px solid #779394;
+  border-radius: 4px;
+  background: #12232dec;
+  color: #ebf6f1;
+  font: 600 11px var(--font-data);
+}
+
+.map-runways .runway-occupied {
+  border-color: #e5a648;
+  color: #ffdc93;
+}
+
+.top-bar [aria-pressed="true"], .btn.btn-pending-request {
+  background: #223846;
+  border-color: #769fb3;
+  color: #e8f6ff;
+}
+
+.command-flight {
+  padding: 5px 12px 0;
+  font: 600 12px var(--font-data);
+  color: #eff5fa;
+}
+
+.radio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.btn.radio-action {
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+@media (max-width: 920px) {
+  .panel-left { max-width: 24%; }
+  .panel-right { max-width: 29%; }
+}
+
+@media (max-width: 640px) {
+  .main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(140px, 1.35fr) minmax(85px, 1fr);
+  }
+  .main .center { grid-area: 1 / 1 / 2 / 3; }
+  .main .panel-left, .main .panel-right { width: auto; max-width: none; }
+  .main .panel-left { grid-area: 2 / 1; }
+  .main .panel-right { grid-area: 2 / 2; }
+  .top-bar { gap: 5px 8px; padding: 6px 8px; }
+  .top-bar .spacer { display: none; }
+  .shell { height: 100dvh; }
 }
 
 .status-line {
@@ -261,6 +426,10 @@ body {
 }
 
 .strip {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   display: flex;
   gap: 6px;
   padding: 6px 8px;
@@ -316,17 +485,20 @@ body {
 }
 
 .strip-line2 {
+  display: block;
   font-family: var(--font-data);
   font-size: 11px;
   color: var(--text-dim);
 }
 
 .strip-line4 {
+  display: block;
   font-size: 10px;
   color: var(--text-faint);
 }
 
 .strip-line3 {
+  display: block;
   font-size: 11px;
   color: var(--text-faint);
 }

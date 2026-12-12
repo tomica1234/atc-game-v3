@@ -267,6 +267,7 @@ export class SimulationEngine {
 
   /** The airport this scenario runs at. Re-resolved from the scenario's airportId. */
   private airport: AirportData;
+  private radioRunways: ReadonlyMap<string, RunwayData>;
   private readonly safetyEnabled: boolean;
   private readonly runwayController: RunwayController;
   private readonly safetyChecker: SafetyChecker;
@@ -305,6 +306,7 @@ export class SimulationEngine {
 
   /** Changes validated this tick, applied at the next tick boundary. */
   private readonly pendingChanges: PendingChange[] = [];
+  private readonly transmittedClearances = new WeakSet<PendingChange>();
 
   /** The running scenario, when one has been loaded. */
   private scenarioManager: ScenarioManager | null = null;
@@ -332,6 +334,7 @@ export class SimulationEngine {
     }
 
     this.airport = options.airport ?? SAKURA_AIRPORT;
+    this.radioRunways = new Map(this.airport.runways.map((runway) => [runway.id, runway]));
     this.airportPinned = options.airport !== undefined;
     this.safetyEnabled = options.safetyEnabled ?? true;
     this.validationMode = options.validationMode ?? 'GAME';
@@ -410,7 +413,8 @@ export class SimulationEngine {
     this.scoreTracker = new ScoreTracker();
 
     this.radioSystem = new RadioSystem({
-      airportName: this.airport.name,
+      airportName: this.airport.frequencies.tower.name.replace(/ Tower$/i, ''),
+      frequencies: this.airport.frequencies,
       random: this.rng,
       ...(options.speech !== undefined ? { speech: options.speech } : {}),
     });
@@ -447,6 +451,25 @@ export class SimulationEngine {
    * which keeps every state change on a tick edge and replays reproducible.
    */
   issueCommand(command: ATCCommand): CommandResult {
+    if (
+      command.type === 'CONTINUE_APPROACH' &&
+      (this.awaitingReadback.some(
+        (change) =>
+          change.aircraftId === command.aircraftId && change.clearance?.type === 'LANDING',
+      ) ||
+        this.pendingChanges.some(
+          (change) => change.aircraftId === command.aircraftId && change.awaitingLandingClearance,
+        ))
+    ) {
+      return {
+        accepted: false,
+        rejection: {
+          code: 'DUPLICATE_COMMAND',
+          title: 'Instruction already queued',
+          detail: '進入継続または着陸許可を伝達済みです。',
+        },
+      };
+    }
     const bus = this.getCommandBus();
     const issued = bus.issue(command);
 
@@ -474,6 +497,12 @@ export class SimulationEngine {
       : { accepted: true as const, phraseology };
   }
 
+  requestRadioRepeat(aircraftId: AircraftId, messageId: string): boolean {
+    const aircraft = this.manager.get(aircraftId);
+    if (!aircraft || isTerminalPhase(aircraft.phase)) return false;
+    return this.radioSystem.requestRepeat(aircraftId, messageId, this.clock.getTime());
+  }
+
   /**
    * Transmit a controller instruction over the radio without applying it yet.
    *
@@ -494,16 +523,16 @@ export class SimulationEngine {
       change.phraseology,
       now,
       aircraftId,
-      aircraft.controlSection,
+      'TOWER',
+      change.radioSummaryJa,
     );
 
     this.radioSystem.enqueue(message);
-    this.pendingEvents.push({ type: 'RADIO_MESSAGE', message });
-    this.readbackTransmitted.add(aircraftId);
+    this.transmittedClearances.add(change);
 
     // Register the expectation so a response can be matched against it. Only takeoff and landing
     // clearances produce one; expectReadback returns null for everything else.
-    if (change.clearance !== null) {
+    if (change.clearance) {
       // Look the runway up on the clearance itself rather than on the aircraft. The two agree only
       // after the clearance has been applied, and a takeoff or landing readback is registered at the
       // moment the instruction is transmitted — before that happens. Reading the stale field left
@@ -558,7 +587,19 @@ export class SimulationEngine {
           const result = simulator.processResponse(aircraftId, text, now);
 
           if (result.correct) {
-            this.pendingChanges.push(change);
+            const aircraft = this.manager.get(aircraftId);
+            if (aircraft && aircraft.phase !== 'GO_AROUND') {
+              this.radioSystem.enqueue(
+                this.radioSystem.buildPilotReadback(
+                  aircraft,
+                  text,
+                  now,
+                  change.radioSummaryJa,
+                  'TOWER',
+                ),
+              );
+              this.pendingChanges.push(change);
+            }
             continue;
           }
         }
@@ -570,15 +611,6 @@ export class SimulationEngine {
     this.awaitingReadback.length = 0;
     this.awaitingReadback.push(...stillWaiting);
   }
-
-  /**
-   * Aircraft whose clearance was transmitted before execution rather than after.
-   *
-   * A readback-gated clearance goes on the air when it is issued, so the pilot can hear and confirm
-   * it. Without this marker applyPendingChanges would transmit the same instruction a second time
-   * once the readback arrived.
-   */
-  private readonly readbackTransmitted = new Set<AircraftId>();
 
   /** Changes awaiting pilot confirmation, for the UI and tests. */
   getAwaitingReadbackCount(): number {
@@ -601,6 +633,12 @@ export class SimulationEngine {
     for (const change of changes) {
       const aircraft = this.manager.get(change.aircraftId);
       if (!aircraft) continue; // Aircraft despawned between issue and execution.
+      if (
+        change.awaitingLandingClearance &&
+        (aircraft.clearance?.type === 'LANDING' ||
+          (aircraft.phase !== 'APPROACH' && aircraft.phase !== 'FINAL_APPROACH'))
+      )
+        continue;
 
       const now = this.clock.getTime();
 
@@ -608,6 +646,11 @@ export class SimulationEngine {
         ...aircraft,
         clearance: change.clearance !== undefined ? change.clearance : aircraft.clearance,
         phase: change.phase !== undefined ? change.phase : aircraft.phase,
+        ...(change.clearance?.type === 'GO_AROUND' || change.clearance?.type === 'LANDING'
+          ? { awaitingLandingClearance: false }
+          : change.awaitingLandingClearance
+            ? { awaitingLandingClearance: true }
+            : {}),
         approachCleared:
           change.approachCleared !== undefined ? change.approachCleared : aircraft.approachCleared,
         stabilisedOnFinal:
@@ -656,27 +699,38 @@ export class SimulationEngine {
       // longer outstanding. Without this the entry stayed in the radio system's pending list forever:
       // the aircraft kept its "waiting" marker on screen and the pilot re-asked every retry window for
       // the rest of the scenario, which reads as a controller who never responded.
-      this.radioSystem.resolveRequest(change.aircraftId);
+      if (change.deferPilotRequest) this.radioSystem.deferPilotRequest(change.aircraftId, now);
+      else this.radioSystem.resolveRequest(change.aircraftId);
 
-      // Transmit the controller's phraseology once the change has landed, so radio order
-      // matches state order. buildInstruction allocates the message id and timestamp.
-      //
-      // Changes that needed a readback were already transmitted when the instruction was issued,
-      // because the pilot has to hear it before confirming. Transmitting again here would put the
-      // same clearance on the air twice.
-      const alreadyTransmitted = this.readbackTransmitted.delete(change.aircraftId);
-
-      if (change.phraseology !== undefined && !alreadyTransmitted) {
-        const message = this.radioSystem.buildInstruction(
+      // Takeoff and landing were already transmitted and confirmed in processReadbacks.
+      if (change.phraseology === undefined || this.transmittedClearances.has(change)) continue;
+      const section =
+        change.awaitingLandingClearance ||
+        change.clearance?.type === 'LINE_UP' ||
+        aircraft.phase === 'FINAL_APPROACH' ||
+        aircraft.phase === 'WAITING_BEFORE_RUNWAY'
+          ? 'TOWER'
+          : aircraft.controlSection;
+      this.radioSystem.enqueue(
+        this.radioSystem.buildInstruction(
           aircraft.callsign,
           change.phraseology,
           now,
-          change.aircraftId,
-          aircraft.controlSection,
+          aircraft.id,
+          section,
+          change.radioSummaryJa,
+        ),
+      );
+      if (change.radioReadback) {
+        this.radioSystem.enqueue(
+          this.radioSystem.buildPilotReadback(
+            aircraft,
+            change.radioReadback,
+            now,
+            change.radioSummaryJa,
+            section,
+          ),
         );
-
-        this.radioSystem.enqueue(message);
-        this.pendingEvents.push({ type: 'RADIO_MESSAGE', message });
       }
     }
   }
@@ -848,7 +902,11 @@ export class SimulationEngine {
     this.taxiExecutor.reconfigureGraph(this.taxiwayGraph);
     this.landingCoordinator.reconfigure({ graph: this.taxiwayGraph, airport });
     this.commandBus?.reconfigure({ airport, taxiwayGraph: this.taxiwayGraph });
-    this.radioSystem.setAirportName(airport.name);
+    this.radioRunways = new Map(airport.runways.map((runway) => [runway.id, runway]));
+    this.radioSystem.setAirportName(
+      airport.frequencies.tower.name.replace(/ Tower$/i, ''),
+      airport.frequencies,
+    );
   }
 
   loadScenario(definition: ScenarioDefinition): void {
@@ -1303,7 +1361,12 @@ export class SimulationEngine {
     const now = this.clock.getTime();
     const runway = this.getActiveRunwayOrNull();
 
-    const result: RadioTickResult = this.radioSystem.tick(this.manager.getAll(), runway, now);
+    const result: RadioTickResult = this.radioSystem.tick(
+      this.manager.getAll(),
+      runway,
+      now,
+      this.radioRunways,
+    );
 
     // Deliver everything queued during the tick so the log stays current.
     const delivered: readonly RadioMessage[] = this.radioSystem.drainQueue();
@@ -1457,6 +1520,13 @@ export class SimulationEngine {
       runway: event.runway,
       aircraftId: event.aircraftId,
     });
+
+    if (event.type !== 'RUNWAY_VACATED') return;
+    const aircraft = this.manager.get(event.aircraftId);
+    const runway = this.radioRunways.get(event.runway);
+    if (aircraft?.phase === 'TAXI_IN' && aircraft.assignedRunway === event.runway && runway) {
+      this.radioSystem.announceRunwayVacated(aircraft, runway, this.clock.getTime());
+    }
   }
 
   /** Step 7: flush buffered events to subscribers. */
@@ -1578,6 +1648,15 @@ export class SimulationEngine {
   private applySectorHandoff(record: PhaseChangeRecord): void {
     const aircraft = this.manager.get(record.aircraftId);
     if (aircraft === undefined) return;
+
+    if (record.pilotInitiated) {
+      this.radioSystem.getReadbackSimulator().cancel(aircraft.id);
+      const pending = this.awaitingReadback.findIndex(
+        (change) => change.aircraftId === aircraft.id,
+      );
+      if (pending >= 0) this.awaitingReadback.splice(pending, 1);
+      this.radioSystem.announceMissedApproach(aircraft, record.atSeconds);
+    }
 
     const next = sectorForPhase(record.to, aircraft.operation);
     if (next === aircraft.controlSection) return;

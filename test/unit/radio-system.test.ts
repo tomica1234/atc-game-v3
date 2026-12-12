@@ -435,7 +435,7 @@ describe('radio: request generator', () => {
 
     expect(request).not.toBeNull();
     expect(request?.kind).toBe('PUSHBACK');
-    expect(request?.message.text).toContain('requesting pushback');
+    expect(request?.message.text).toContain('request pushback');
   });
 
   it('asks for taxi after pushback completes', () => {
@@ -444,7 +444,7 @@ describe('radio: request generator', () => {
     const request = gen.considerAircraft(makeAircraft({ phase: 'PUSHBACK' }), runway, seconds(0));
 
     expect(request?.kind).toBe('TAXI');
-    expect(request?.message.text).toContain('requesting taxi');
+    expect(request?.message.text).toContain('request taxi');
   });
 
   it('says it is ready when lined up on the runway', () => {
@@ -580,7 +580,7 @@ describe('radio: request generator', () => {
 
     const message = gen.buildVacatedReport(makeAircraft(), runway, seconds(0));
 
-    expect(message?.text).toContain('vacated Runway two seven');
+    expect(message?.text).toContain('runway two seven vacated');
     expect(message?.type).toBe('PILOT_REPORT');
   });
 
@@ -589,7 +589,7 @@ describe('radio: request generator', () => {
 
     const message = gen.buildFinalReport(makeAircraft(), runway, seconds(0));
 
-    expect(message?.text).toContain('short final');
+    expect(message?.text).toContain('final runway two seven');
   });
 
   it('returns null for reports when the runway is unknown', () => {

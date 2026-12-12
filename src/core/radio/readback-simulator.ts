@@ -206,6 +206,10 @@ export class ReadbackSimulator {
     return nowSeconds >= pending.responseDueAtSeconds;
   }
 
+  cancel(aircraftId: AircraftId): void {
+    this.pending.delete(aircraftId);
+  }
+
   /** Generate the readback text a correct pilot would say. */
   generateCorrectReadback(aircraftId: AircraftId): string | null {
     return this.pending.get(aircraftId)?.expectedText ?? null;

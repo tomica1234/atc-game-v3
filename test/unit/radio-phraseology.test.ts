@@ -113,7 +113,7 @@ describe('radio: controller phrases', () => {
   const phrases = createInstructionPhrases();
 
   it('builds a pushback instruction', () => {
-    expect(phrases.pushback('JAL123', 'LEFT')).toBe('JAL123, pushback approved, turn left');
+    expect(phrases.pushback('JAL123')).toBe('JAL123, pushback approved');
   });
 
   it('builds a taxi instruction with a route', () => {
@@ -162,7 +162,7 @@ describe('radio: controller phrases', () => {
     // Every instruction must name who it is for; an unaddressed clearance is a real
     // hazard when two aircraft are on frequency.
     const texts = [
-      phrases.pushback('JAL123', 'LEFT'),
+      phrases.pushback('JAL123'),
       phrases.taxi('JAL123', 'holding point', runway, []),
       phrases.holdShort('JAL123', runway),
       phrases.takeoff('JAL123', runway, 270, 10),
@@ -180,14 +180,14 @@ describe('radio: pilot request phrases', () => {
 
   it('builds a pushback request naming the position', () => {
     expect(phrases.pushbackRequest('Sakura Ground', 'JAL123')).toBe(
-      'Sakura Ground, JAL123 requesting pushback',
+      'Sakura Ground, JAL123, request pushback',
     );
   });
 
   it('builds a taxi request', () => {
-    const text = phrases.taxiRequest('Sakura Ground', 'JAL123', 'holding point', runway);
+    const text = phrases.taxiRequest('Sakura Ground', 'JAL123', '2', runway);
     expect(text).toContain('JAL123');
-    expect(text).toContain('requesting taxi');
+    expect(text).toContain('request taxi');
   });
 
   it('names the runway when no destination label is given', () => {
@@ -196,7 +196,7 @@ describe('radio: pilot request phrases', () => {
   });
 
   it('builds a ready-for-departure call', () => {
-    expect(phrases.readyForDeparture('JAL123')).toBe('JAL123 ready for departure');
+    expect(phrases.readyForDeparture('JAL123')).toBe('JAL123, ready for departure');
   });
 
   it('builds an information request', () => {
@@ -205,8 +205,8 @@ describe('radio: pilot request phrases', () => {
   });
 
   it('builds position reports', () => {
-    expect(phrases.vacatedRunway('JAL123', runway)).toContain('vacated Runway two seven');
-    expect(phrases.reachingFinal('JAL123', runway)).toContain('short final');
+    expect(phrases.vacatedRunway('JAL123', runway)).toContain('runway two seven vacated');
+    expect(phrases.reachingFinal('JAL123', runway)).toContain('final runway two seven');
   });
 });
 
@@ -244,7 +244,7 @@ describe('radio: readback expectations', () => {
       phrases,
     );
 
-    expect(text).toBe('JAL123, cleared for takeoff Runway two seven');
+    expect(text).toBe('Runway two seven, cleared for takeoff, JAL123');
   });
 
   it('expects a readback for landing clearance', () => {
@@ -255,7 +255,7 @@ describe('radio: readback expectations', () => {
       phrases,
     );
 
-    expect(text).toBe('ANA456, cleared to land Runway two seven');
+    expect(text).toBe('Runway two seven, cleared to land, ANA456');
   });
 
   it('expects no readback for a taxi clearance', () => {
@@ -409,15 +409,15 @@ describe('radio: message queue ordering', () => {
     expect(queue.getPending()).toEqual([]);
   });
 
-  it('breaks same-priority ties on id when timestamps match', () => {
+  it('preserves transmission order when timestamps and priorities match', () => {
     const queue = new RadioMessageQueue();
 
     // Identical timestamps: order must still be deterministic.
-    queue.enqueue(makeMessage('B', 'NORMAL', 5));
-    queue.enqueue(makeMessage('A', 'NORMAL', 5));
+    queue.enqueue(makeMessage('MSG_9', 'NORMAL', 5));
+    queue.enqueue(makeMessage('MSG_10', 'NORMAL', 5));
 
-    expect(queue.dequeue()?.id).toBe('A');
-    expect(queue.dequeue()?.id).toBe('B');
+    expect(queue.dequeue()?.id).toBe('MSG_9');
+    expect(queue.dequeue()?.id).toBe('MSG_10');
   });
 });
 

@@ -96,6 +96,18 @@ export interface ClearToLandCommand {
   readonly runway: RunwayId;
 }
 
+/** Allow an aircraft to keep approaching while awaiting a landing decision. */
+export interface ContinueApproachCommand {
+  readonly type: 'CONTINUE_APPROACH';
+  readonly aircraftId: AircraftId;
+}
+
+/** Ask the aircraft to wait for a reply to its pending radio request. */
+export interface StandByCommand {
+  readonly type: 'STAND_BY';
+  readonly aircraftId: AircraftId;
+}
+
 /** Instruct an aircraft to abort the approach and climb away. */
 export interface GoAroundCommand {
   readonly type: 'GO_AROUND';
@@ -151,6 +163,8 @@ export type ATCCommand =
   | LineUpAndWaitCommand
   | ClearApproachCommand
   | ClearToLandCommand
+  | ContinueApproachCommand
+  | StandByCommand
   | GoAroundCommand
   | ChangeHeadingCommand
   | ChangeAltitudeCommand

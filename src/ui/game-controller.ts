@@ -8,8 +8,8 @@
  */
 
 import { SimulationEngine } from '../core/engine/simulation-engine';
-import type { SpeechSynthesisLike, UtteranceFactory } from '../core/radio/speech-output';
-import { BrowserRadioSpeech } from '../rendering/audio/browser-speech';
+import { createRadioSpeech } from '../rendering/audio/browser-speech';
+import type { BrowserRadioSpeech } from '../rendering/audio/browser-speech';
 import { getActiveRunway } from '../core/airport/airport-data';
 import { getAirport } from '../core/airport/airport-registry';
 import {
@@ -22,6 +22,7 @@ import type { HeadingDegrees } from '../core/units/angle';
 import type { WorldPosition } from '../core/math/vector2d';
 import { knots } from '../core/units/speed';
 import {
+  isGroundPhase,
   isTerminalPhase,
   type AircraftState,
   type ControlSection,
@@ -40,6 +41,8 @@ const DUTY_LABELS_JA: Record<string, string> = {
 };
 import tutorialRaw from '../core/scenario/definitions/tutorial-01.json';
 import { CanvasRenderer } from '../rendering/2d/canvas-renderer';
+import type { AirportRenderer } from '../rendering/3d/airport-renderer';
+import type { AirportData } from '../core/airport/airport-data';
 import {
   createDefaultProgressStorage,
   recordResult,
@@ -54,6 +57,8 @@ import {
   updateDetailPanel,
   updateRadioLog,
   updateStrips,
+  setRadioSectionFilter,
+  setStripSectionFilter,
   updateTopBar,
   type TopBarContext,
   updateWarningsPanel,
@@ -73,7 +78,16 @@ export class GameController {
   private readonly engine: SimulationEngine;
   private readonly progressStorage: ProgressStorage;
   private currentStageId: string | null = null;
-  private readonly renderer: CanvasRenderer;
+  private readonly radar: CanvasRenderer;
+  private airportView: AirportRenderer | null = null;
+  private loadingAirportView = true;
+  private disposed = false;
+  private readonly airportCanvas = document.createElement('canvas');
+  private readonly resizeObserver: ResizeObserver;
+  private viewMode: 'airport' | 'radar' = 'airport';
+  private get renderer(): CanvasRenderer | AirportRenderer {
+    return this.viewMode === 'airport' && this.airportView ? this.airportView : this.radar;
+  }
   private readonly ui: UiElements;
   private instructionPanel: InstructionPanel | null = null;
   private runwaySelectionPanel: RunwaySelectionPanel | null = null;
@@ -92,6 +106,67 @@ export class GameController {
 
   /** Whether the camera follows the selected aircraft. */
   private followSelected = false;
+  private shot = 'overview';
+  private readonly cameraBar = document.createElement('div');
+  private readonly nextRequest = document.createElement('button');
+
+  private chooseShot(shot: string): void {
+    this.shot = shot;
+    this.airportView?.setShot(shot);
+    this.followSelected = false;
+    const follow = this.ui.topBar.querySelector('[data-action="toggle-follow"]');
+    if (follow) follow.textContent = '追尾: 切';
+    this.updateMapButtons();
+  }
+
+  private setupShots(): void {
+    this.cameraBar.className = 'camera-bar';
+    const active = this.scenarioForRetry.activeRunways;
+    const runways = this.engine
+      .getAirport()
+      .runways.filter((r) =>
+        active.length
+          ? active.includes(r.id)
+          : r.id === this.engine.getRunwayController().activeRunway.id,
+      );
+    for (const [id, title] of [
+      ['overview', '全景'],
+      ...runways.map((r) => [r.designation, '滑走路 ' + r.designation]),
+      ['chase', '機体カメラ'],
+    ] as [string, string][]) {
+      const button = document.createElement('button');
+      button.className = 'btn';
+      button.dataset.shot = id;
+      button.textContent = title;
+      button.onclick = () => this.chooseShot(id);
+      this.cameraBar.append(button);
+    }
+    this.cameraBar.onpointerdown = (e) => e.stopPropagation();
+    this.cameraBar.onclick = (e) => e.stopPropagation();
+    this.ui.mapViewport.append(this.cameraBar);
+    this.nextRequest.className = 'btn next-request';
+    this.nextRequest.onclick = () => {
+      const waiting = this.engine
+        .getAircraftManager()
+        .getAll()
+        .filter(
+          (a) =>
+            a.hasPendingRequest &&
+            !isTerminalPhase(a.phase) &&
+            (!this.duty || a.controlSection === this.duty),
+        );
+      const next =
+        waiting[(waiting.findIndex((a) => a.id === this.selectedId) + 1) % waiting.length];
+      if (next) {
+        if (this.shot !== 'overview' && this.shot !== 'chase') this.chooseShot('overview');
+        this.selectAircraft(next.id);
+        if (!this.ui.stripList.querySelector('.strip-selected'))
+          this.ui.stripList.querySelector<HTMLButtonElement>('[data-strip-section="ALL"]')?.click();
+        this.ui.stripList.scrollTop = 0;
+      }
+    };
+    this.ui.stripList.before(this.nextRequest);
+  }
 
   /** Whether the result overlay has already been shown this shift. */
   private resultShown = false;
@@ -100,6 +175,7 @@ export class GameController {
 
   /** Drag state, null when the mouse is not down on the map. */
   private dragFrom: { x: number; y: number } | null = null;
+  private dragged = false;
 
   /**
    * Last rendered content of each panel, so a frame that changes nothing leaves the DOM alone.
@@ -107,6 +183,8 @@ export class GameController {
    */
   private lastStripSignature = '';
   private lastDetailSignature = '';
+  private lastCommandSignature = '';
+  private lastRunwaySignature = '';
   private lastLogSignature = '';
   private lastWarningSignature = '';
 
@@ -133,10 +211,21 @@ export class GameController {
       seed: 42,
       ...(this.radioSpeech !== null ? { speech: this.radioSpeech } : {}),
     });
-    this.renderer = new CanvasRenderer(airport);
+    this.radar = new CanvasRenderer(airport);
     const dutyLabel =
       duty === null || duty === undefined ? '' : `担当: ${DUTY_LABELS_JA[duty] ?? duty}`;
     this.ui = buildUi(root, airport, dutyLabel);
+    this.airportCanvas.className = 'map';
+    this.resizeObserver = new ResizeObserver(() => this.resizeMap());
+    setRadioSectionFilter('ALL');
+    setStripSectionFilter('ALL');
+    const voiceButton = this.ui.topBar.querySelector<HTMLButtonElement>(
+      '[data-action="toggle-voice"]',
+    );
+    if (voiceButton && this.radioSpeech === null) {
+      voiceButton.disabled = true;
+      voiceButton.textContent = '音声なし';
+    }
 
     // Phase B: Create the instruction panel container inside the command panel area.
     const instructionContainer = document.createElement('div');
@@ -144,8 +233,8 @@ export class GameController {
     this.ui.commandPanel.append(instructionContainer);
 
     this.instructionPanel = new InstructionPanel(instructionContainer, {
-      onExecute: (kind, value) => this.executeInstruction(kind, value),
-      onCancel: () => this.closeInstructionPanel(),
+      onExecute: (kind, value, id) => this.executeInstruction(kind, value, id),
+      onCancel: () => {},
     });
 
     // Phase B: Runway selection panel container.
@@ -175,6 +264,7 @@ export class GameController {
 
     this.attachCanvas();
     this.attachControls();
+    void this.loadAirportView(airport);
 
     // Seed the frame clock from the first callback's own timestamp rather than performance.now().
     // requestAnimationFrame passes a time measured from navigation start, while performance.now() is
@@ -188,8 +278,14 @@ export class GameController {
 
   /** Stop the loop. Called when the shell is torn down. */
   dispose(): void {
+    this.disposed = true;
     cancelAnimationFrame(this.frameHandle);
-    this.renderer.detach();
+    this.resizeObserver.disconnect();
+    this.radioSpeech?.cancel();
+    this.radar.dispose();
+    const airportView = this.airportView;
+    this.airportView = null;
+    airportView?.dispose();
   }
 
   // --- Frame loop ----------------------------------------------------------
@@ -234,7 +330,16 @@ export class GameController {
     const aircraft = this.engine.getAircraftManager().get(this.selectedId);
     if (aircraft === undefined) return;
 
-    this.renderer.focusOn(aircraft.position.x, aircraft.position.y);
+    this.focusAircraft(aircraft);
+  }
+
+  private focusAircraft(aircraft: AircraftState): void {
+    if (this.viewMode === 'airport' && this.airportView) {
+      const altitude = isGroundPhase(aircraft.phase) ? undefined : aircraft.altitude;
+      this.airportView.focusOn(aircraft.position.x, aircraft.position.y, altitude);
+    } else {
+      this.radar.focusOn(aircraft.position.x, aircraft.position.y);
+    }
   }
 
   private frame(now: number): void {
@@ -403,7 +508,14 @@ export class GameController {
       });
     }
 
-    this.renderer.render({ aircraft, highlights, taxiRoutes, candidateRoutes, futurePositions });
+    this.renderer.render({
+      aircraft,
+      highlights,
+      taxiRoutes,
+      candidateRoutes,
+      futurePositions,
+      activeRunway: this.engine.getRunwayController().activeRunway.designation,
+    });
   }
 
   /**
@@ -416,12 +528,42 @@ export class GameController {
    */
   private updatePanels(): void {
     const aircraft = this.engine.getAircraftManager().getAll();
+    this.updateRunwayStatus(aircraft);
+    const waiting = aircraft.filter(
+      (a) =>
+        a.hasPendingRequest &&
+        !isTerminalPhase(a.phase) &&
+        (!this.duty || a.controlSection === this.duty),
+    ).length;
+    const caption = waiting ? '次の要応答へ  ' + waiting + ' 件' : '応答待ちなし';
+    if (this.nextRequest.textContent !== caption) {
+      this.nextRequest.textContent = caption;
+      this.nextRequest.disabled = !waiting;
+    }
     const selected =
       this.selectedId === null ? null : (aircraft.find((a) => a.id === this.selectedId) ?? null);
 
     // A selection that has left the fleet clears itself rather than pointing at nothing.
     if (this.selectedId !== null && selected === null) this.selectedId = null;
 
+    const chase = this.cameraBar.querySelector<HTMLButtonElement>('[data-shot="chase"]');
+    if (chase) {
+      const available = selected && !isTerminalPhase(selected.phase);
+      if (chase.disabled === !!available) chase.disabled = !available;
+      if (this.shot === 'chase') {
+        if (!available) this.chooseShot('overview');
+        else {
+          const info =
+            selected.callsign +
+            ' · ' +
+            Math.round(selected.speed) +
+            ' kt · ' +
+            Math.round(selected.altitude) +
+            ' ft · ドラッグで回転';
+          if (this.ui.mapMode.textContent !== info) this.ui.mapMode.textContent = info;
+        }
+      }
+    }
     const score = this.engine.getScoreTracker().score();
     const atSeconds = Number(this.engine.getCurrentTime());
     const scoreText = `${score.grade} ${score.overall.toFixed(0)}`;
@@ -444,7 +586,7 @@ export class GameController {
     const stripSignature = `${this.selectedId}|${aircraft
       .map(
         (a) =>
-          `${a.id}:${a.phase}:${Math.round(a.altitude / 100)}:${Math.round(a.speed / 5)}:${a.hasPendingRequest ? 1 : 0}`,
+          `${a.id}:${a.phase}:${a.controlSection}:${Math.round(a.altitude / 100)}:${Math.round(a.speed / 5)}:${a.hasPendingRequest ? 1 : 0}`,
       )
       .join(',')}`;
 
@@ -465,6 +607,13 @@ export class GameController {
     if (detailSignature !== this.lastDetailSignature) {
       this.lastDetailSignature = detailSignature;
       updateDetailPanel(this.ui.detailPanel, selected);
+    }
+
+    const commandSignature = selected
+      ? `${selected.id}:${selected.phase}:${selected.taxiStopped}:${selected.hasPendingRequest}:${selected.clearance?.type}:${selected.approachCleared}:${selected.awaitingLandingClearance}`
+      : 'none';
+    if (commandSignature !== this.lastCommandSignature) {
+      this.lastCommandSignature = commandSignature;
       updateCommandPanel(this.ui.commandPanel, selected);
     }
 
@@ -495,81 +644,178 @@ export class GameController {
 
     if (logSignature !== this.lastLogSignature) {
       this.lastLogSignature = logSignature;
-      updateRadioLog(this.ui.radioLog, log);
+      updateRadioLog(this.ui.radioLog, log, {
+        selectAircraft: (id) => this.selectAircraft(id),
+        sayAgain: (id, messageId) => {
+          if (!this.engine.requestRadioRepeat(id, messageId)) {
+            setStatusText(this.ui.statusLine, 'この交信は現在再送を求められません。');
+          }
+        },
+        ...(this.radioSpeech && this.voiceEnabled
+          ? { replay: (message) => this.radioSpeech?.replay(message) }
+          : {}),
+      });
     }
+  }
+
+  private updateRunwayStatus(aircraft: readonly AircraftState[]): void {
+    const controller = this.engine.getRunwayController();
+    const active = this.scenarioForRetry.activeRunways;
+    const runways = this.engine
+      .getAirport()
+      .runways.filter((runway) =>
+        active.length ? active.includes(runway.id) : runway.id === controller.activeRunway.id,
+      )
+      .map((runway) => {
+        const occupiedBy = controller.occupant(runway.id);
+        const callsign = aircraft.find((state) => state.id === occupiedBy)?.callsign;
+        return { designation: runway.designation, callsign };
+      });
+    const signature = JSON.stringify(runways);
+    if (signature === this.lastRunwaySignature) return;
+    this.lastRunwaySignature = signature;
+    const rows = runways.map(({ designation, callsign }) => {
+      const item = document.createElement('span');
+      item.className = callsign ? 'runway-occupied' : 'runway-clear';
+      item.textContent = `RWY ${designation} · ${callsign ? `使用中 ${callsign}` : '占有なし'}`;
+      return item;
+    });
+    this.ui.runwayStatus.replaceChildren(...rows);
   }
 
   // --- Canvas sizing and input ---------------------------------------------
 
+  private resizeMap(): void {
+    const rect = this.ui.mapViewport.getBoundingClientRect();
+    this.radar.resize(rect.width, rect.height);
+    this.airportView?.resize(rect.width, rect.height);
+  }
+
+  private async loadAirportView(airport: AirportData): Promise<void> {
+    try {
+      const { AirportRenderer } = await import('../rendering/3d/airport-renderer');
+      if (this.disposed) return;
+      this.airportView = AirportRenderer.create(airport, this.airportCanvas, this.ui.mapLabels);
+    } catch (error) {
+      console.warn('3D airport view could not load', error);
+    } finally {
+      this.loadingAirportView = false;
+      if (!this.disposed) {
+        if (this.viewMode === 'airport') this.showMap('airport');
+        else this.updateMapButtons();
+      }
+    }
+  }
+
+  private showMap(mode: 'airport' | 'radar'): void {
+    if (this.shot !== 'overview') this.chooseShot('overview');
+    this.viewMode = mode;
+    const airport3d = mode === 'airport' && this.airportView !== null;
+    const canvas = airport3d ? this.airportCanvas : this.ui.canvas;
+    if (this.ui.mapViewport.firstElementChild !== canvas) {
+      this.ui.mapViewport.firstElementChild?.replaceWith(canvas);
+    }
+    this.ui.mapLabels.hidden = !airport3d;
+    this.resizeMap();
+    if (mode === 'airport') this.renderer.zoomToAirport();
+    else this.radar.zoomToRadar();
+
+    this.updateMapButtons();
+  }
+
+  private updateMapButtons(): void {
+    const mode = this.viewMode;
+    this.cameraBar.hidden = mode !== 'airport' || !this.airportView;
+    for (const btn of this.cameraBar.querySelectorAll('button'))
+      btn.setAttribute('aria-pressed', String(btn.dataset.shot === this.shot));
+    this.ui.mapMode.textContent =
+      mode === 'radar'
+        ? '広域レーダー'
+        : this.airportView
+          ? this.shot === 'overview'
+            ? '空港 3D · ドラッグで移動 / スクロールで拡大'
+            : this.shot === 'chase'
+              ? '機体カメラ · ドラッグで回転'
+              : 'RWY ' + this.shot + ' · 着陸帯から進入方向'
+          : this.loadingAirportView
+            ? '空港 3D を読み込み中'
+            : '空港 2D · 3D表示は利用できません';
+    for (const option of ['airport', 'radar']) {
+      const button = this.ui.topBar.querySelector(`[data-action="zoom-${option}"]`);
+      button?.setAttribute('aria-pressed', String(option === mode));
+      if (option === 'airport' && button) {
+        button.textContent = this.airportView || this.loadingAirportView ? '空港 3D' : '空港 2D';
+      }
+    }
+  }
+
   private attachCanvas(): void {
-    const canvas = this.ui.canvas;
+    const viewport = this.ui.mapViewport;
+    this.setupShots();
+    this.radar.attach(this.ui.canvas);
+    this.showMap('airport');
+    this.resizeObserver.observe(viewport);
 
-    const resize = (): void => {
-      // The canvas backing store must match its CSS size or everything draws blurred. Device pixel
-      // ratio is honoured so text stays sharp on high-density displays.
-      const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
-
-      const ctx = canvas.getContext('2d');
-      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    resize();
-    window.addEventListener('resize', resize);
-
-    this.renderer.attach(canvas);
-
-    canvas.addEventListener('mousedown', (event) => {
-      const point = this.canvasPoint(event);
-      this.dragFrom = point;
+    viewport.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      this.dragFrom = this.canvasPoint(event);
+      this.dragged = false;
+      viewport.setPointerCapture(event.pointerId);
     });
-
-    canvas.addEventListener('mousemove', (event) => {
+    viewport.addEventListener('pointermove', (event) => {
       if (!this.dragFrom) return;
-
       const point = this.canvasPoint(event);
+      if (!this.dragged && Math.hypot(point.x - this.dragFrom.x, point.y - this.dragFrom.y) < 4)
+        return;
+      this.dragged = true;
       this.renderer.pan(this.dragFrom, point);
       this.dragFrom = point;
     });
-
-    window.addEventListener('mouseup', () => {
+    viewport.addEventListener('pointerup', () => {
       this.dragFrom = null;
     });
-
-    canvas.addEventListener(
+    viewport.addEventListener('pointercancel', () => {
+      this.dragFrom = null;
+    });
+    viewport.addEventListener(
       'wheel',
       (event) => {
         event.preventDefault();
-
-        const rect = canvas.getBoundingClientRect();
+        const rect = viewport.getBoundingClientRect();
         const factor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
-
-        this.renderer.zoomAt(
-          { x: event.clientX - rect.left, y: event.clientY - rect.top },
-          rect.width,
-          rect.height,
-          factor,
-        );
+        this.renderer.zoomAt(this.canvasPoint(event), rect.width, rect.height, factor);
       },
       { passive: false },
     );
-
-    // Click selects; a drag that ends on the same spot is treated as a click rather than a pan.
-    canvas.addEventListener('click', (event) => {
-      const point = this.canvasPoint(event);
-      const hit = this.renderer.pickAircraft(point, this.engine.getAircraftManager().getAll());
-
+    viewport.addEventListener('click', (event) => {
+      if (this.dragged) return;
+      const hit = this.renderer.pickAircraft(
+        this.canvasPoint(event),
+        this.engine.getAircraftManager().getAll(),
+      );
       this.selectedId = hit?.id ?? null;
       this.updatePanels();
+    });
+    this.airportCanvas.addEventListener('webglcontextlost', () => {
+      if (!this.airportView) return;
+      const airportView = this.airportView;
+      this.airportView = null;
+      airportView.dispose();
+      this.showMap(this.viewMode);
     });
   }
 
   private canvasPoint(event: MouseEvent): { x: number; y: number } {
-    const rect = this.ui.canvas.getBoundingClientRect();
+    const rect = this.ui.mapViewport.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  private selectAircraft(id: string): void {
+    const aircraft = this.engine.getAircraftManager().get(id);
+    if (!aircraft || isTerminalPhase(aircraft.phase)) return;
+    this.selectedId = id;
+    this.focusAircraft(aircraft);
+    this.updatePanels();
   }
 
   // --- Controls -------------------------------------------------------------
@@ -589,11 +835,11 @@ export class GameController {
           break;
 
         case 'zoom-airport':
-          this.renderer.zoomToAirport();
+          this.showMap('airport');
           break;
 
         case 'zoom-radar':
-          this.renderer.zoomToRadar();
+          this.showMap('radar');
           break;
 
         case 'toggle-voice':
@@ -601,6 +847,7 @@ export class GameController {
           break;
 
         case 'toggle-follow':
+          if (this.shot !== 'overview') this.chooseShot('overview');
           this.followSelected = !this.followSelected;
           button.textContent = this.followSelected ? '追尾: 入' : '追尾: 切';
           if (this.followSelected && this.selectedId !== null) this.applyFollow();
@@ -613,8 +860,8 @@ export class GameController {
       const strip = (event.target as HTMLElement).closest<HTMLElement>('[data-aircraft-id]');
       if (!strip) return;
 
-      this.selectedId = strip.dataset.aircraftId ?? null;
-      this.updatePanels();
+      const id = strip.dataset.aircraftId;
+      if (id) this.selectAircraft(id);
     });
 
     // Command buttons go through the engine so every action is validated.
@@ -635,10 +882,10 @@ export class GameController {
 
     if (this.radioSpeech !== null) {
       this.radioSpeech.setOptions({ muted: !this.voiceEnabled });
-      if (!this.voiceEnabled) this.radioSpeech.cancel();
     }
 
     button.textContent = this.voiceEnabled ? '音声: 入' : '音声: 切';
+    this.lastLogSignature = '';
   }
 
   private cycleTimeScale(): void {
@@ -744,8 +991,10 @@ export class GameController {
         return { accepted: true, phraseology: '高度設定パネルを開きました' };
       }
 
+      case 'CONTINUE_APPROACH':
+      case 'STAND_BY':
       case 'GO_AROUND':
-        return this.unwrap(this.engine.issueCommand({ type: 'GO_AROUND', aircraftId }));
+        return this.unwrap(this.engine.issueCommand({ type: command, aircraftId }));
 
       case 'SET_SPEED_15':
         return this.unwrap(
@@ -833,9 +1082,7 @@ export class GameController {
   }
 
   /** Phase B: Execute an instruction from the panel. */
-  private executeInstruction(kind: InstructionKind, value: number): void {
-    if (!this.selectedId) return;
-
+  private executeInstruction(kind: InstructionKind, value: number, aircraftId: string): void {
     let result: { accepted: boolean; rejection?: { detail?: string }; phraseology?: string };
 
     switch (kind) {
@@ -843,7 +1090,7 @@ export class GameController {
         result = this.unwrap(
           this.engine.issueCommand({
             type: 'CHANGE_HEADING',
-            aircraftId: this.selectedId,
+            aircraftId,
             heading: value as HeadingDegrees,
           }),
         );
@@ -852,7 +1099,7 @@ export class GameController {
         result = this.unwrap(
           this.engine.issueCommand({
             type: 'CHANGE_ALTITUDE',
-            aircraftId: this.selectedId,
+            aircraftId,
             altitude: altitudeMSL(value),
           }),
         );
@@ -861,14 +1108,12 @@ export class GameController {
         result = this.unwrap(
           this.engine.issueCommand({
             type: 'CHANGE_SPEED',
-            aircraftId: this.selectedId,
+            aircraftId,
             speed: knots(value),
           }),
         );
         break;
     }
-
-    this.closeInstructionPanel();
 
     if (!result.accepted) {
       setStatusText(this.ui.statusLine, `拒否: ${result.rejection?.detail ?? '不明な理由'}`);
@@ -877,24 +1122,15 @@ export class GameController {
     setStatusText(this.ui.statusLine, result.phraseology ?? `${kind} 送信`);
   }
 
-  /** Phase B: Close the instruction panel. */
-  private closeInstructionPanel(): void {
-    // The panel is always visible; closing just resets it. In a future iteration this could hide it.
-  }
-
   /** Phase B: Confirm the runway chosen in the selection panel and issue the pending clearance. */
   private confirmRunwaySelection(runwayId: string): void {
     const aircraftId = this.pendingRunwayAircraftId;
     if (aircraftId === null) return;
     this.pendingRunwayAircraftId = null;
 
-    // Determine which command was pending by checking the aircraft's phase.
     const aircraft = this.engine.getAircraftManager().get(aircraftId);
-    const isArrival =
-      aircraft !== undefined &&
-      (aircraft.phase === 'EN_ROUTE_ARRIVAL' ||
-        aircraft.phase === 'DESCENT' ||
-        aircraft.phase === 'APPROACH');
+    if (!aircraft) return;
+    const isArrival = aircraft.operation === 'ARRIVAL';
 
     const result = isArrival
       ? this.unwrap(
@@ -1010,6 +1246,7 @@ export class GameController {
     // The choice is resolved: drop the pending state so the candidate overlay clears.
     this.taxiChoiceAircraftId = null;
     this.pendingCandidates = null;
+    this.ui.commandPanel.querySelector('.taxi-choice-group')?.remove();
 
     return this.unwrap(
       this.engine.issueCommand({
@@ -1031,7 +1268,7 @@ export class GameController {
   /** Render route-choice buttons under the command panel for the pending taxi. */
   private renderTaxiChoices(aircraftId: string, candidates: readonly TaxiRoute[]): void {
     const host = this.ui.commandPanel;
-    host.querySelectorAll('[data-taxi-route]').forEach((node) => node.remove());
+    host.querySelector('.taxi-choice-group')?.remove();
 
     this.pendingCandidates = candidates.length >= 2 ? candidates : null;
 
@@ -1093,33 +1330,6 @@ function injectStyles(): void {
   style.id = 'atc-ui-styles';
   style.textContent = UI_STYLES;
   document.head.append(style);
-}
-
-/**
- * Build the browser radio voice, or null when speech synthesis is unavailable.
- *
- * Voices load asynchronously in most browsers, so this reads whatever is present at startup and
- * leaves per-utterance selection to BrowserRadioSpeech.configureUtterance, which re-reads the
- * list on every transmission. A missing API yields null and the game stays text-only.
- */
-function createRadioSpeech(): BrowserRadioSpeech | null {
-  const synth = typeof window !== 'undefined' ? (window.speechSynthesis ?? null) : null;
-  if (synth === null) return null;
-
-  const speechSynthesisLike: SpeechSynthesisLike = {
-    speak: (u) => synth.speak(u as SpeechSynthesisUtterance),
-    cancel: () => synth.cancel(),
-    get speaking() {
-      return synth.speaking;
-    },
-  };
-
-  const createUtterance: UtteranceFactory = (text) => new SpeechSynthesisUtterance(text);
-
-  // The voice list is usually empty this early; the getter re-reads it per transmission.
-  const voices: readonly SpeechSynthesisVoice[] = synth.getVoices();
-
-  return new BrowserRadioSpeech(speechSynthesisLike, createUtterance, voices);
 }
 
 /**

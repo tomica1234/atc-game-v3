@@ -211,6 +211,8 @@ export interface AircraftState {
    * could never fire and arrivals could not be sequenced onto a runway.
    */
   readonly approachCleared: boolean;
+  /** An explicit continue-approach instruction without a landing clearance. */
+  readonly awaitingLandingClearance?: boolean;
 
   /**
    * True once the aircraft is aligned with the final approach track and tracking the glide path.

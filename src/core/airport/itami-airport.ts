@@ -18,9 +18,7 @@
  * - airport-data.com: elevation 50 ft, magnetic variation about 7° W.
  *
  * Simplifications for the game, recorded per the plan:
- * - The two runways are placed on a single straight axis through the published
- *   14R/32L ends; the real 14L is offset slightly differently but within ~50 m of
- *   this placement, which the engine's separation model does not resolve.
+ * - Runways share one world origin so their relative spacing agrees with published thresholds.
  * - Exit taxiway spacing is uniform (fractions of the centreline) rather than
  *   surveyed rapid-exit positions.
  * - Holding points sit 30 m off the centreline at a fixed fraction.
@@ -33,7 +31,6 @@ import type { AirportData } from './airport-data';
 import type { HeadingDegrees } from '../units/angle';
 import type { AirportElevationFT } from '../units/altitude';
 import { buildRunway, addRunwayFurniture } from './runway-builder';
-import { projectLatLon } from './geo-projection';
 
 /** Published threshold coordinates for the runways (WGS 84). */
 const GEO = {
@@ -49,20 +46,14 @@ const GEO = {
   rwyMainHighLat: 34.772184,
   rwyMainHighLon: 135.451887,
 
-  // 14L/32R is parallel and shorter. Rather than typing four more coordinates that
-  // could disagree with each other, both ends are placed by offsetting the main
-  // runway's ends perpendicular to its axis (see the OFFSET below), which keeps the
-  // two axes exactly parallel by construction. The published 14L threshold is
-  // roughly 34.7856, 135.4330; our derived placement lands within ~100 m of it,
-  // which the engine's separation model does not resolve.
+  // AIP Japan RJOO AD 2.12, WGS 84 threshold coordinates.
+  rwySecondaryLowLat: 34 + 47 / 60 + 42.97 / 3600,
+  rwySecondaryLowLon: 135 + 25 / 60 + 43.27 / 3600,
+  rwySecondaryHighLat: 34 + 47 / 60 + 1.02 / 3600,
+  rwySecondaryHighLon: 135 + 26 / 60 + 34.11 / 3600,
 } as const;
 
-/**
- * Perpendicular offset (metres, ENU) from the main runway axis to the secondary
- * runway axis, pointing south-west. Magnitude chosen so the two strips sit about
- * 370 m apart centre-to-centre, matching published charts within tolerance.
- */
-const SECONDARY_OFFSET = { x: -260, y: -260 } as const;
+const RUNWAY_ORIGIN = { lat: GEO.rwyMainLowLat, lon: GEO.rwyMainLowLon };
 
 /**
  * Magnetic variation used for runway numbering, degrees (east positive).
@@ -80,50 +71,12 @@ const SECONDARY_OFFSET = { x: -260, y: -260 } as const;
 // the published 32L/32R designation.
 const MAGNETIC_VARIATION = 8.25;
 
-/** Length of the secondary runway as published (14L/32R: 1,828 m). */
-const SECONDARY_LENGTH_M = 1828;
-
-/**
- * Compute the secondary runway's ends in world metres directly.
- *
- * The main runway's axis is projected once; the secondary strip is that axis offset
- * perpendicular and shortened to the published length. Working in metres avoids a
- * lat/lon round trip whose scale factors would not cancel exactly.
- */
-function secondaryEndsWorld(): { low: { x: number; y: number }; high: { x: number; y: number } } {
-  const mainHigh = projectLatLon(
-    GEO.rwyMainHighLat,
-    GEO.rwyMainHighLon,
-    GEO.originLat,
-    GEO.originLon,
-  );
-
-  const length = Math.hypot(mainHigh.x, mainHigh.y);
-  const ux = mainHigh.x / length;
-  const uy = mainHigh.y / length;
-
-  const low = { x: SECONDARY_OFFSET.x, y: SECONDARY_OFFSET.y };
-  const high = { x: low.x + ux * SECONDARY_LENGTH_M, y: low.y + uy * SECONDARY_LENGTH_M };
-
-  return { low, high };
-}
-
-/** Convert a world-metre point back to lat/lon for buildRunway's input. */
-function worldToLatLon(point: { x: number; y: number }): { lat: number; lon: number } {
-  const metresPerDegreeLon = 111_320 * Math.cos((GEO.originLat * Math.PI) / 180);
-
-  return {
-    lat: GEO.originLat + point.y / 111_320,
-    lon: GEO.originLon + point.x / metresPerDegreeLon,
-  };
-}
-
 /** The main runway, 14R/32L: 2,999 m × 61 m concrete. */
 const RWY_MAIN = addRunwayFurniture(
   buildRunway({
     id: 'RWY32L',
     designationSuffix: 'L',
-    lowEnd: { lat: GEO.rwyMainLowLat, lon: GEO.rwyMainLowLon },
+    lowEnd: RUNWAY_ORIGIN,
     highEnd: { lat: GEO.rwyMainHighLat, lon: GEO.rwyMainHighLon },
     widthMeters: 61,
     magneticVariation: MAGNETIC_VARIATION,
@@ -147,10 +100,9 @@ const RWY_SECONDARY = addRunwayFurniture(
   buildRunway({
     id: 'RWY32R',
     designationSuffix: 'R',
-    // Both ends come from secondaryEndsWorld(): perpendicular offset plus axis
-    // advance, so parallelism and the published length follow from construction.
-    lowEnd: worldToLatLon(secondaryEndsWorld().low),
-    highEnd: worldToLatLon(secondaryEndsWorld().high),
+    origin: RUNWAY_ORIGIN,
+    lowEnd: { lat: GEO.rwySecondaryLowLat, lon: GEO.rwySecondaryLowLon },
+    highEnd: { lat: GEO.rwySecondaryHighLat, lon: GEO.rwySecondaryHighLon },
     widthMeters: 46,
     magneticVariation: MAGNETIC_VARIATION,
     ilsFrequency: 109.7,
@@ -502,7 +454,10 @@ export const ITAMI_AIRPORT: AirportData = {
   ],
 
   frequencies: {
-    ground: { name: 'Itami Ground', frequency: 121.9 },
-    tower: { name: 'Itami Tower', frequency: 118.1 },
+    ground: { name: 'Osaka Ground', frequency: 121.7 },
+    tower: { name: 'Osaka Tower', frequency: 118.1 },
+    approach: { name: 'Kansai Approach', frequency: 120.45 },
+    departure: { name: 'Kansai Departure', frequency: 119.5 },
+    delivery: { name: 'Osaka Delivery', frequency: 118.8 },
   },
 };

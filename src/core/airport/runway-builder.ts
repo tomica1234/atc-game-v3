@@ -34,6 +34,8 @@ export interface RunwayBuildInput {
   readonly highEnd: RunwayEndGeo;
 
   readonly widthMeters: number;
+  /** Shared world-coordinate origin when several runways use the same layout. */
+  readonly origin?: RunwayEndGeo;
 
   /** Magnetic variation at the airport, degrees (west negative). */
   readonly magneticVariation: number;
@@ -60,9 +62,9 @@ export interface RunwayBuildInput {
  * disagree.
  */
 export function buildRunway(input: RunwayBuildInput): RunwayData {
-  const origin = input.lowEnd;
+  const origin = input.origin ?? input.lowEnd;
 
-  // Project both ends into local ENU metres relative to the low end.
+  // Project both ends into the airport's shared ENU coordinates.
   const lowLocal = projectLatLon(input.lowEnd.lat, input.lowEnd.lon, origin.lat, origin.lon);
   const highLocal = projectLatLon(input.highEnd.lat, input.highEnd.lon, origin.lat, origin.lon);
 

@@ -24,6 +24,9 @@ const ALL_PHASES = [
   'PUSHBACK',
   'TAXI_OUT',
   'WAITING_BEFORE_RUNWAY',
+  'ENTERING_RUNWAY',
+  'LINING_UP',
+  'LINED_UP',
   'TAKEOFF_ROLL',
   'INITIAL_CLIMB',
   'EN_ROUTE_DEPARTURE',
@@ -138,8 +141,10 @@ describe('ui: command availability', () => {
     expect(commands.map((c) => c.command)).toContain('CLEAR_TAKEOFF');
   });
 
-  it('offers landing clearance in descent but not takeoff', () => {
-    const commands = availableCommands(makeAircraft({ phase: 'DESCENT', operation: 'ARRIVAL' }));
+  it('offers landing clearance in descent after the approach is cleared', () => {
+    const commands = availableCommands(
+      makeAircraft({ phase: 'DESCENT', operation: 'ARRIVAL', approachCleared: true }),
+    );
 
     expect(commands.map((c) => c.command)).toContain('CLEAR_TO_LAND');
     expect(commands.map((c) => c.command)).not.toContain('CLEAR_TAKEOFF');
@@ -198,7 +203,16 @@ describe('ui: extended commands (spec section 4)', () => {
     );
 
     expect(commands.map((c) => c.command)).toContain('HOLD_SHORT');
-    expect(commands.map((c) => c.command)).toContain('CANCEL_HOLD_SHORT');
+    expect(commands.map((c) => c.command)).not.toContain('CANCEL_HOLD_SHORT');
+
+    const holding = availableCommands(
+      makeAircraft({
+        phase: 'WAITING_BEFORE_RUNWAY',
+        clearance: { type: 'HOLD_SHORT', runway: 'RWY27', issuedAt: seconds(0) },
+      }),
+    );
+    expect(holding.map((c) => c.command)).toContain('CANCEL_HOLD_SHORT');
+    expect(holding.map((c) => c.command)).not.toContain('CLEAR_TAKEOFF');
   });
 
   it('offers speed control on arrival', () => {

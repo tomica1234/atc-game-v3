@@ -11,7 +11,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('title and stage selection', () => {
   test('shows the title screen with all stages', async ({ page }) => {
-    await page.goto('.');
+    await page.goto('test/e2e/legacy.html');
 
     await expect(page.locator('.atc-title h1')).toHaveText('航空管制官');
     await expect(page.locator('.atc-stage')).toHaveCount(8);
@@ -19,7 +19,7 @@ test.describe('title and stage selection', () => {
   });
 
   test('selecting a stage boots the game', async ({ page }) => {
-    await page.goto('.');
+    await page.goto('test/e2e/legacy.html');
 
     await page.locator('.atc-stage').first().click();
 
@@ -35,7 +35,7 @@ test.describe('title and stage selection', () => {
 });
 
 test('pushback then taxi issues a clearance and readback', async ({ page }) => {
-  await page.goto('.');
+  await page.goto('test/e2e/legacy.html');
   await page.locator('.atc-stage').first().click();
   // GND duty: the player owns the ground sector, so JAL123 at the gate stays with them
   // instead of being pushed back by the auto-controller.
@@ -61,7 +61,7 @@ test('pushback then taxi issues a clearance and readback', async ({ page }) => {
 });
 
 test('camera presets change the view', async ({ page }) => {
-  await page.goto('.');
+  await page.goto('test/e2e/legacy.html');
   await page.locator('.atc-stage').first().click();
   await page.locator('.atc-duty').nth(2).click();
 

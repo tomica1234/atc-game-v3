@@ -7,7 +7,12 @@
  */
 
 import type { AircraftState, ControlSection } from '../core/domain/aircraft-types';
-import type { LoggedMessage } from '../core/radio/radio-message';
+import {
+  isPilotTransmission,
+  type LoggedMessage,
+  type RadioMessage,
+} from '../core/radio/radio-message';
+import { isPhaseValid } from '../core/commands/command-validator';
 import { el } from './layout';
 
 /**
@@ -85,19 +90,22 @@ const PHASE_DELAY_ESTIMATE_ARRIVAL: Record<string, number> = {
 export const PHASE_LABELS: Record<string, string> = {
   AT_GATE: '搭乗口',
   PUSHBACK: 'プッシュバック',
-  TAXI_OUT: 'タクシー出',
-  WAITING_BEFORE_RUNWAY: '滑走路待ち',
+  TAXI_OUT: '離陸前の地上走行',
+  WAITING_BEFORE_RUNWAY: '滑走路手前で待機',
+  ENTERING_RUNWAY: '滑走路に進入中',
+  LINING_UP: '滑走路上で整列中',
+  LINED_UP: '滑走路上で待機',
   TAKEOFF_ROLL: '離陸滑走',
   INITIAL_CLIMB: '上昇',
-  EN_ROUTE_DEPARTURE: ' departure 領域',
+  EN_ROUTE_DEPARTURE: '出発空域',
   EXITED_AIRSPACE: '管制圏外',
-  EN_ROUTE_ARRIVAL: '到着旅程',
+  EN_ROUTE_ARRIVAL: '到着空域',
   DESCENT: '降下',
   APPROACH: 'アプローチ',
   FINAL_APPROACH: '最終進入',
   TOUCHDOWN: '接地',
-  LANDING_ROLL: '着走',
-  TAXI_IN: 'タクシー入',
+  LANDING_ROLL: '着陸滑走',
+  TAXI_IN: '到着後の地上走行',
   AT_GATE_COMPLETED: '完了',
   GO_AROUND: 'ゴーアラウンド',
   HOLDING: 'ホールド',
@@ -190,75 +198,96 @@ export function updateStrips(
   aircraft: readonly AircraftState[],
   selectedId: string | null,
 ): void {
-  container.innerHTML = '';
-
-  // Section tabs filter the strip list by control section, mirroring the radio tabs.
-  const tabBar = el('div', 'strip-section-tabs');
-  for (const tab of STRIP_SECTION_TABS) {
-    const button = el(
-      'button',
-      `btn btn-radio-tab${tab.id === stripSectionFilter ? ' btn-selected' : ''}`,
-      tab.label,
-    ) as HTMLButtonElement;
-    button.type = 'button';
-    button.dataset.stripSection = tab.id;
-    button.addEventListener('click', () => {
-      setStripSectionFilter(tab.id);
-      updateStrips(container, aircraft, selectedId);
-    });
-    tabBar.append(button);
+  // Keep each strip mounted while its altitude and speed change.
+  let tabBar = container.querySelector('.strip-section-tabs');
+  if (!tabBar) {
+    tabBar = el('div', 'strip-section-tabs');
+    for (const tab of STRIP_SECTION_TABS) {
+      const button = el('button', 'btn btn-radio-tab', tab.label) as HTMLButtonElement;
+      button.type = 'button';
+      button.dataset.stripSection = tab.id;
+      tabBar.append(button);
+    }
+    container.prepend(tabBar);
   }
-  container.append(tabBar);
+  for (const button of tabBar.querySelectorAll<HTMLButtonElement>('[data-strip-section]')) {
+    button.classList.toggle('btn-selected', button.dataset.stripSection === stripSectionFilter);
+    button.onclick = () => {
+      const tab = STRIP_SECTION_TABS.find((item) => item.id === button.dataset.stripSection);
+      if (tab) setStripSectionFilter(tab.id);
+      updateStrips(container, aircraft, selectedId);
+    };
+  }
 
   const visible =
     stripSectionFilter === 'ALL'
       ? aircraft
       : aircraft.filter((state) => state.controlSection === stripSectionFilter);
-
+  const scheduledAt = (state: AircraftState): number =>
+    state.operation === 'DEPARTURE' ? state.scheduledDeparture : state.scheduledArrival;
   const ordered = [...visible].sort((a, b) => {
     if (a.id === selectedId) return -1;
     if (b.id === selectedId) return 1;
-    return a.scheduledDeparture - b.scheduledDeparture;
+    return (
+      Number(b.hasPendingRequest) - Number(a.hasPendingRequest) || scheduledAt(a) - scheduledAt(b)
+    );
   });
 
-  if (ordered.length === 0) {
-    container.append(el('p', 'hint', '航空機いません'));
-    return;
+  const existing = new Map(
+    [...container.querySelectorAll<HTMLElement>('.strip[data-aircraft-id]')].map(
+      (strip) => [strip.dataset.aircraftId, strip] as const,
+    ),
+  );
+  let empty = container.querySelector('.strip-empty');
+  if (!empty && !ordered.length) {
+    empty = el('p', 'hint strip-empty', '航空機なし');
+    container.append(empty);
   }
+  if (empty && ordered.length) empty.remove();
 
+  let next = tabBar.nextElementSibling;
   for (const state of ordered) {
-    const strip = el('div', `strip ${state.id === selectedId ? 'strip-selected' : ''}`);
-    strip.dataset.aircraftId = state.id;
+    const strip = existing.get(state.id) ?? buildStrip(state);
+    existing.delete(state.id);
+    if (strip !== next) container.insertBefore(strip, next);
+    next = strip.nextElementSibling;
 
-    // Shape coding alongside colour: a pending request gets a marker that is not just a hue change.
-    if (state.hasPendingRequest) strip.append(el('span', 'strip-alert', '●'));
-
-    const body = el('div', 'strip-body');
-
-    const line1 = el('div', 'strip-line1');
-    line1.append(
-      el('span', `callsign ${state.operation === 'DEPARTURE' ? 'dep' : 'arr'}`, state.callsign),
-      el('span', 'strip-type', state.type),
-    );
-
-    const line2 = el('div', 'strip-line2');
-    line2.textContent = `${Math.round(state.altitude)}ft  ${Math.round(state.speed)}kt`;
-
-    // Scheduled time and delay indicator.
-    const scheduledSeconds =
-      state.operation === 'DEPARTURE' ? state.scheduledDeparture : state.scheduledArrival;
-    const line3 = el('div', 'strip-line3');
-    line3.textContent = `${formatClock(scheduledSeconds)}  ${formatDelay(state, scheduledSeconds)}`;
-
-    // Controller section: which unit owns the aircraft right now.
-    const line4 = el('div', 'strip-line4');
-    line4.textContent = SECTION_LABELS[state.controlSection] ?? state.controlSection;
-
-    body.append(line1, line2, line3, line4);
-    strip.append(body);
-
-    container.append(strip);
+    strip.classList.toggle('strip-selected', state.id === selectedId);
+    strip.setAttribute('aria-pressed', String(state.id === selectedId));
+    strip.querySelector<HTMLElement>('.strip-alert')!.hidden = !state.hasPendingRequest;
+    const scheduledSeconds = scheduledAt(state);
+    const section = SECTION_LABELS[state.controlSection] ?? state.controlSection;
+    const parts: Record<string, string> = {
+      '.strip-line2': `${Math.round(state.altitude)}ft  ${Math.round(state.speed)}kt`,
+      '.strip-line3': `${formatClock(scheduledSeconds)}  ${formatDelay(state, scheduledSeconds)}`,
+      '.strip-line4': `${section} · ${PHASE_LABELS[state.phase] ?? state.phase}${state.hasPendingRequest ? ' · 要応答' : ''}`,
+    };
+    for (const [selector, value] of Object.entries(parts)) {
+      const node = strip.querySelector(selector)!;
+      if (node.textContent !== value) node.textContent = value;
+    }
   }
+  for (const strip of existing.values()) strip.remove();
+}
+
+function buildStrip(state: AircraftState): HTMLButtonElement {
+  const strip = el('button', 'strip') as HTMLButtonElement;
+  strip.type = 'button';
+  strip.dataset.aircraftId = state.id;
+  const body = el('span', 'strip-body');
+  const line1 = el('span', 'strip-line1');
+  line1.append(
+    el('span', `callsign ${state.operation === 'DEPARTURE' ? 'dep' : 'arr'}`, state.callsign),
+    el('span', 'strip-type', state.type),
+  );
+  body.append(
+    line1,
+    el('span', 'strip-line2'),
+    el('span', 'strip-line3'),
+    el('span', 'strip-line4'),
+  );
+  strip.append(el('span', 'strip-alert', '●'), body);
+  return strip;
 }
 
 /** Rebuild the radio log, newest last. */
@@ -280,8 +309,21 @@ export function setRadioSectionFilter(section: string): void {
   radioSectionFilter = section;
 }
 
-export function updateRadioLog(container: HTMLElement, log: readonly LoggedMessage[]): void {
-  container.innerHTML = '';
+interface RadioLogActions {
+  readonly selectAircraft?: (id: string) => void;
+  readonly replay?: (message: RadioMessage) => void;
+  readonly sayAgain?: (aircraftId: string, messageId: string) => void;
+}
+
+export function updateRadioLog(
+  container: HTMLElement,
+  log: readonly LoggedMessage[],
+  actions: RadioLogActions = {},
+  jumpToLatest = false,
+): void {
+  const previousTop = container.scrollTop;
+  const atBottom = container.scrollHeight - previousTop - container.clientHeight < 80;
+  container.replaceChildren();
 
   // Filter by the selected section. Messages without a section (system broadcasts)
   // only show under ALL, so a filtered view never hides traffic it cannot attribute.
@@ -303,7 +345,7 @@ export function updateRadioLog(container: HTMLElement, log: readonly LoggedMessa
     button.dataset.radioSection = tab.id;
     button.addEventListener('click', () => {
       setRadioSectionFilter(tab.id);
-      updateRadioLog(container, log);
+      updateRadioLog(container, log, actions, true);
     });
     tabBar.append(button);
   }
@@ -317,6 +359,12 @@ export function updateRadioLog(container: HTMLElement, log: readonly LoggedMessa
   // Only the tail is rendered. A long shift would otherwise grow the DOM without bound, and the
   // player reads recent traffic, not the whole hour.
   const tail = filtered.slice(-60);
+  const latestPilotMessage = new Map<string, string>();
+  for (const { message } of log) {
+    if (message.aircraftId && isPilotTransmission(message)) {
+      latestPilotMessage.set(message.aircraftId, message.id);
+    }
+  }
 
   for (const entry of tail) {
     const message = entry.message;
@@ -324,24 +372,52 @@ export function updateRadioLog(container: HTMLElement, log: readonly LoggedMessa
     const row = el('div', `radio-row radio-${message.priority.toLowerCase()}`);
     if (!entry.acknowledged) row.classList.add('radio-unacked');
 
-    const at = Math.floor(message.atSeconds / 60);
-    row.append(el('span', 'radio-time', `${String(at).padStart(2, '0')}:00`));
+    const total = Math.floor(message.atSeconds);
+    const minutes = String(Math.floor(total / 60)).padStart(2, '0');
+    const seconds = String(total % 60).padStart(2, '0');
+    row.append(el('span', 'radio-time', `${minutes}:${seconds}`));
 
     const body = el('div', 'radio-body');
-    body.append(el('div', 'radio-from', message.from));
-    body.append(el('div', 'radio-text', message.text));
+    body.append(el('div', 'radio-from', `${message.from} → ${message.to}`));
+    const transcript = el('div', 'radio-text', message.text);
+    transcript.lang = 'en';
+    body.append(transcript);
 
     // The Japanese gloss is shown when the simulator provides one, as a help rather than a
     // replacement: the phraseology is what the aircraft actually heard.
     if (message.textJa) body.append(el('div', 'radio-ja', message.textJa));
 
+    const controls = el('div', 'radio-actions');
+    const select = actions.selectAircraft;
+    const id = message.aircraftId;
+    if (select && id) {
+      const button = el('button', 'btn radio-action', '機体へ') as HTMLButtonElement;
+      button.type = 'button';
+      button.addEventListener('click', () => select(id));
+      controls.append(button);
+    }
+    const sayAgain = actions.sayAgain;
+    if (sayAgain && id && latestPilotMessage.get(id) === message.id) {
+      const button = el('button', 'btn radio-action', '再送を求める') as HTMLButtonElement;
+      button.type = 'button';
+      button.dataset.radioAction = 'say-again';
+      button.title = 'Say again';
+      button.addEventListener('click', () => sayAgain(id, message.id));
+      controls.append(button);
+    }
+    const replay = actions.replay;
+    if (replay) {
+      const button = el('button', 'btn radio-action', '聞き直す') as HTMLButtonElement;
+      button.type = 'button';
+      button.addEventListener('click', () => replay(message));
+      controls.append(button);
+    }
+    if (controls.childElementCount) body.append(controls);
     row.append(body);
     container.append(row);
   }
 
-  // Keep the newest message in view without stealing scroll from the player.
-  const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 80;
-  if (nearBottom) container.scrollTop = container.scrollHeight;
+  container.scrollTop = atBottom || jumpToLatest ? container.scrollHeight : previousTop;
 }
 
 /** Rebuild the selected-aircraft detail panel. */
@@ -388,7 +464,11 @@ export function updateCommandPanel(container: HTMLElement, selected: AircraftSta
   // speed changes; without this it was deleted every time the panel refreshed.
   const preserved = new Set<HTMLElement>();
   for (const child of [...container.children]) {
-    if (child instanceof HTMLElement && child.querySelector('[data-taxi-route]')) {
+    if (
+      child instanceof HTMLElement &&
+      (child.matches('.instruction-container, .runway-selection-container') ||
+        child.querySelector('[data-taxi-route]'))
+    ) {
       preserved.add(child);
     }
   }
@@ -402,10 +482,18 @@ export function updateCommandPanel(container: HTMLElement, selected: AircraftSta
   }
 
   if (!selected) {
-    container.append(el('p', 'hint', '指令を出す航空機を選択してください'));
+    container.append(
+      el('p', 'hint', '機体またはフライトストリップを選択すると、出せる指示が表示されます。'),
+    );
     return;
   }
 
+  const header = el(
+    'div',
+    'command-flight',
+    `${selected.callsign} · ${selected.awaitingLandingClearance ? '進入継続中・着陸許可待ち' : (PHASE_LABELS[selected.phase] ?? selected.phase)}`,
+  );
+  container.append(header);
   const group = el('div', 'command-group');
 
   // Which commands are offered depends on phase, because most are invalid otherwise. Rather than
@@ -416,8 +504,14 @@ export function updateCommandPanel(container: HTMLElement, selected: AircraftSta
     group.append(el('p', 'hint', 'この状態では指令できません'));
   }
 
-  for (const entry of commands) {
-    const button = el('button', 'btn btn-command', entry.label);
+  for (const [index, entry] of commands.entries()) {
+    const pending = index === 0 && selected.hasPendingRequest;
+    const button = el(
+      'button',
+      `btn btn-command${pending ? ' btn-pending-request' : ''}`,
+      entry.label,
+    );
+    if (pending) button.title = 'この機体から無線が入っています';
     button.dataset.command = entry.command;
     button.dataset.aircraftId = selected.id;
     group.append(button);
@@ -435,6 +529,11 @@ export function availableCommands(
   switch (state.phase) {
     case 'AT_GATE':
       commands.push({ label: 'プッシュバック承認', command: 'PUSHBACK_APPROVED' });
+      break;
+
+    case 'PUSHBACK':
+      if (state.clearance === null)
+        commands.push({ label: '地上走行を許可（待機点へ）', command: 'TAXI_CLEARANCE' });
       break;
 
     case 'TAXI_OUT': {
@@ -457,7 +556,7 @@ export function availableCommands(
 
       // Crossing clearance is separate from taxi clearance per P0-2.3. An aircraft that needs
       // to cross an active runway while taxiing requires explicit authorization.
-      commands.push({ label: '滑走路.crossing', command: 'CROSS_RUNWAY' });
+      commands.push({ label: '滑走路横断', command: 'CROSS_RUNWAY' });
       break;
     }
 
@@ -472,15 +571,20 @@ export function availableCommands(
     }
 
     case 'WAITING_BEFORE_RUNWAY': {
-      commands.push({ label: '離陸許可', command: 'CLEAR_TAKEOFF' });
-      commands.push({ label: '滑走路進入・待機', command: 'LINE_UP_AND_WAIT' });
-
-      // Hold short is the standard instruction when another aircraft has the runway; cancelling it
-      // releases the aircraft to line up again. Both are engine features that were UI-invisible.
-      commands.push({ label: 'ホールドショート', command: 'HOLD_SHORT' });
-      commands.push({ label: 'ホールド解除', command: 'CANCEL_HOLD_SHORT' });
+      if (state.clearance?.type === 'HOLD_SHORT') {
+        commands.push({ label: '手前待機を解除', command: 'CANCEL_HOLD_SHORT' });
+      } else {
+        commands.push({ label: '離陸許可', command: 'CLEAR_TAKEOFF' });
+        commands.push({ label: '滑走路進入・待機', command: 'LINE_UP_AND_WAIT' });
+        commands.push({ label: '滑走路の手前で待機', command: 'HOLD_SHORT' });
+      }
       break;
     }
+
+    case 'LINED_UP':
+      if (state.clearance?.type !== 'TAKEOFF')
+        commands.push({ label: '離陸許可', command: 'CLEAR_TAKEOFF' });
+      break;
 
     // An arrival in EN_ROUTE_ARRIVAL cannot be cleared to land yet: the validator accepts that
     // clearance only from DESCENT onward, and EN_ROUTE_ARRIVAL -> DESCENT happens when an altitude is
@@ -502,8 +606,11 @@ export function availableCommands(
     }
 
     case 'DESCENT': {
-      commands.push({ label: '着陸許可', command: 'CLEAR_TO_LAND' });
-      commands.push({ label: 'アプローチ許可', command: 'CLEAR_APPROACH' });
+      if (!state.approachCleared) {
+        commands.push({ label: '進入許可', command: 'CLEAR_APPROACH' });
+      } else if (state.clearance?.type !== 'LANDING') {
+        commands.push({ label: '着陸許可', command: 'CLEAR_TO_LAND' });
+      }
       commands.push({ label: '高度設定...', command: 'CHANGE_ALTITUDE_PROMPT' });
       commands.push({ label: '速度 180 kt', command: 'SET_SPEED_180' });
       commands.push({ label: '速度設定...', command: 'SET_SPEED_PROMPT' });
@@ -513,6 +620,12 @@ export function availableCommands(
 
     case 'APPROACH':
     case 'FINAL_APPROACH':
+      if (state.clearance?.type !== 'LANDING') {
+        commands.push({ label: '着陸許可', command: 'CLEAR_TO_LAND' });
+        if (state.approachCleared && !state.awaitingLandingClearance) {
+          commands.push({ label: '進入継続', command: 'CONTINUE_APPROACH' });
+        }
+      }
       commands.push({ label: 'ゴーアラウンド', command: 'GO_AROUND' });
       commands.push({ label: '高度設定...', command: 'CHANGE_ALTITUDE_PROMPT' });
       commands.push({ label: '速度設定...', command: 'SET_SPEED_PROMPT' });
@@ -523,6 +636,9 @@ export function availableCommands(
       break;
   }
 
+  if (state.hasPendingRequest && isPhaseValid('STAND_BY', state.phase)) {
+    commands.push({ label: '応答を保留', command: 'STAND_BY' });
+  }
   return commands;
 }
 

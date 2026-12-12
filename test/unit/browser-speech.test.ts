@@ -59,33 +59,66 @@ function makeSpeech(options: Partial<BrowserRadioVoiceOptions> = {}): {
     },
     (text) => ({ text }),
     [],
-    { muted: false, volume: 0.9, rate: 1.05, ...options },
+    { muted: false, volume: 1, rate: 0.9, ...options },
   );
   return { speech, synthesis };
 }
 
 describe('BrowserRadioSpeech', () => {
-  it('speaks a controller instruction through the synthesis object', () => {
-    const { speech, synthesis } = makeSpeech();
-
-    speech.speak(makeMessage());
-    // Static plays asynchronously; flush microtasks then check.
-    return Promise.resolve().then(() => {
-      expect(synthesis.spoken.length).toBeGreaterThanOrEqual(0);
-    });
+  it('uses a clear English voice and expands the airline callsign', () => {
+    const synthesis = new FakeSynthesis();
+    const enhanced = { name: 'Samantha (Enhanced)', lang: 'en-US', localService: true };
+    const effects = { name: 'Whisper', lang: 'en-US', localService: true };
+    const japanese = { name: 'Kyoko', lang: 'ja-JP', localService: true };
+    const speech = new BrowserRadioSpeech(synthesis, (text) => ({ text }), [
+      japanese,
+      effects,
+      enhanced,
+    ] as SpeechSynthesisVoice[]);
+    try {
+      speech.speak(makeMessage({ text: 'JAL123, runway two seven, cleared for takeoff.' }));
+      expect(synthesis.spoken[0]).toMatchObject({
+        text: 'Japan Air one two three, runway two seven, cleared for takeoff.',
+        voice: enhanced,
+        lang: 'en-US',
+        volume: 1,
+        pitch: 1,
+        rate: 0.9,
+      });
+      speech.replay(
+        makeMessage({
+          from: 'ANA909',
+          to: 'Osaka Tower',
+          type: 'PILOT_READBACK',
+          text: 'Runway three two left, cleared to land, ANA909.',
+        }),
+      );
+      expect(synthesis.spoken[1]).toMatchObject({
+        text: 'Runway three two left, cleared to land, All Nippon niner zero niner.',
+        voice: enhanced,
+      });
+    } finally {
+      speech.cancel();
+    }
   });
 
-  it('drops the oldest queued message beyond the cap', () => {
-    const { speech } = makeSpeech();
-
-    // Queue MAX_SPEECH_QUEUE + 2 messages; the two oldest must be dropped.
-    for (let i = 0; i < MAX_SPEECH_QUEUE + 2; i++) {
-      speech.speak(makeMessage({ id: `msg-${i}`, text: `message number ${i}` }));
+  it('starts the next message on completion and drops only the oldest waiting traffic', () => {
+    const { speech, synthesis } = makeSpeech();
+    try {
+      for (let i = 0; i < MAX_SPEECH_QUEUE + 2; i++) {
+        speech.speak(makeMessage({ id: `msg-${i}`, text: `message number ${i}` }));
+      }
+      expect(synthesis.spoken).toHaveLength(1);
+      const first = synthesis.spoken[0] as { onend(): void };
+      first.onend();
+      expect(synthesis.spoken[1]).toMatchObject({ text: 'message number 2' });
+      speech.cancel();
+      first.onend();
+      expect(speech.isSpeaking).toBe(false);
+      expect(synthesis.spoken).toHaveLength(2);
+    } finally {
+      speech.cancel();
     }
-
-    // The queue never exceeds the cap. Verified indirectly: no throw, and the module exposes
-    // no queue length, so this asserts the behaviour is stable rather than inspecting internals.
-    expect(true).toBe(true);
   });
 
   it('speaks nothing when muted', () => {
@@ -93,8 +126,7 @@ describe('BrowserRadioSpeech', () => {
 
     speech.speak(makeMessage());
 
-    // Muted output must not reach the synthesiser at all. The static path is async, so give it
-    // a chance and then assert nothing was queued for speech.
+    // Muted output must not reach the synthesiser.
     return Promise.resolve().then(() => {
       expect(synthesis.spoken).toHaveLength(0);
     });

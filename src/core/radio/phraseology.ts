@@ -96,6 +96,7 @@ export function speakSpeed(knotsValue: number): string {
 
 /** Read a wind direction and speed together. */
 export function speakWind(headingDegrees: number, speedKnots: number): string {
+  if (Math.round(speedKnots) === 0) return 'wind calm';
   return `wind ${speakHeading(headingDegrees)} at ${speakSpeed(speedKnots)}`;
 }
 
@@ -138,7 +139,34 @@ export function speakTaxiway(name: string): string {
     return `${letter} ${speakRunwayDesignation(match[2]!)}`;
   }
 
-  return TAXIWAY_WORDS[name.toUpperCase()] ?? name;
+  if (/^[A-Z0-9-]+$/.test(name)) {
+    return [...name]
+      .filter((character) => character !== '-')
+      .map((character) => TAXIWAY_WORDS[character] ?? speakRunwayDesignation(character))
+      .join(' ');
+  }
+  return name;
+}
+
+const AIRLINE_TELEPHONY: Record<string, string> = {
+  JAL: 'Japan Air',
+  ANA: 'All Nippon',
+  ADO: 'Air Do',
+  AIRDO: 'Air Do',
+  SKY: 'Skymark',
+};
+
+export function speakCallsign(callsign: string): string {
+  const match = /^([A-Z]+)(\d+)([A-Z]?)$/.exec(callsign);
+  if (!match) return callsign;
+  const [, airline = '', digits = '', suffix = ''] = match;
+  return [
+    AIRLINE_TELEPHONY[airline] ?? speakTaxiway(airline),
+    speakRunwayDesignation(digits),
+    suffix && speakTaxiway(suffix),
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** Speak a sequence of taxiways: ['A','B'] → "Alpha, Bravo". */
@@ -148,12 +176,14 @@ export function speakTaxiwayRoute(names: readonly string[]): string {
 
 /** Controller instruction phraseology. */
 export interface InstructionPhrases {
-  pushback(callsign: string, direction: 'LEFT' | 'RIGHT'): string;
+  pushback(callsign: string): string;
   taxi(callsign: string, destination: string, runway: RunwayData, via: readonly string[]): string;
   holdShort(callsign: string, runway: RunwayData): string;
   takeoff(callsign: string, runway: RunwayData, windHeading: number, windSpeed: number): string;
   landing(callsign: string, runway: RunwayData, windHeading: number, windSpeed: number): string;
   goAround(callsign: string): string;
+  continueApproach(callsign: string): string;
+  standBy(callsign: string): string;
   heading(callsign: string, heading: number): string;
   altitude(callsign: string, altitudeFeet: number, direction: 'climb' | 'descend'): string;
   speed(callsign: string, knotsValue: number, direction: 'reduce' | 'increase'): string;
@@ -171,8 +201,8 @@ export interface InstructionPhrases {
  */
 export function createInstructionPhrases(): InstructionPhrases {
   return {
-    pushback(callsign, direction) {
-      return `${callsign}, pushback approved, turn ${direction.toLowerCase()}`;
+    pushback(callsign) {
+      return `${callsign}, pushback approved`;
     },
 
     taxi(callsign, destination, runway, via) {
@@ -196,6 +226,14 @@ export function createInstructionPhrases(): InstructionPhrases {
       return `${callsign}, ${speakWind(windHeading, windSpeed)}, Runway ${speakRunway(
         runway,
       )}, cleared to land`;
+    },
+
+    continueApproach(callsign) {
+      return `${callsign}, continue approach`;
+    },
+
+    standBy(callsign) {
+      return `${callsign}, stand by`;
     },
 
     goAround(callsign) {
@@ -230,30 +268,34 @@ export function createInstructionPhrases(): InstructionPhrases {
 
 /** Pilot request phraseology. */
 export interface RequestPhrases {
-  pushbackRequest(position: string, callsign: string): string;
+  pushbackRequest(position: string, callsign: string, stand?: string): string;
   taxiRequest(position: string, callsign: string, destination: string, runway: RunwayData): string;
-  readyForDeparture(callsign: string): string;
+  readyForDeparture(callsign: string, position?: string, runway?: RunwayData): string;
   informationRequest(position: string, callsign: string, information: string): string;
   vacatedRunway(callsign: string, runway: RunwayData): string;
-  reachingFinal(callsign: string, runway: RunwayData): string;
+  reachingFinal(callsign: string, runway: RunwayData, position?: string): string;
 }
 
 /** Build the standard pilot request phrases. */
 export function createRequestPhrases(): RequestPhrases {
   return {
-    pushbackRequest(position, callsign) {
-      return `${position}, ${callsign} requesting pushback`;
+    pushbackRequest(position, callsign, stand) {
+      return `${position}, ${callsign}${stand ? `, stand ${speakTaxiway(stand)}` : ''}, request pushback`;
     },
 
     taxiRequest(position, callsign, destination, runway) {
       // The pilot names what they want: a runway for departure, or a gate for arrival.
       const target =
-        destination.length > 0 ? `${destination} via taxi` : `Runway ${speakRunway(runway)}`;
-      return `${position}, ${callsign} requesting taxi to ${target}`;
+        destination.length > 0
+          ? `stand ${speakTaxiway(destination)}`
+          : `Runway ${speakRunway(runway)}`;
+      return `${position}, ${callsign}, request taxi to ${target}`;
     },
 
-    readyForDeparture(callsign) {
-      return `${callsign} ready for departure`;
+    readyForDeparture(callsign, position, runway) {
+      const prefix = position ? `${position}, ` : '';
+      const location = runway ? `, holding short of runway ${speakRunway(runway)}` : '';
+      return `${prefix}${callsign}${location}, ready for departure`;
     },
 
     informationRequest(position, callsign, information) {
@@ -261,11 +303,12 @@ export function createRequestPhrases(): RequestPhrases {
     },
 
     vacatedRunway(callsign, runway) {
-      return `${callsign} has vacated Runway ${speakRunway(runway)}`;
+      return `${callsign}, runway ${speakRunway(runway)} vacated`;
     },
 
-    reachingFinal(callsign, runway) {
-      return `${callsign} is on short final for Runway ${speakRunway(runway)}`;
+    reachingFinal(callsign, runway, position) {
+      const prefix = position ? `${position}, ` : '';
+      return `${prefix}${callsign}, final runway ${speakRunway(runway)}`;
     },
   };
 }
@@ -280,11 +323,11 @@ export interface ReadbackPhrases {
 export function createReadbackPhrases(): ReadbackPhrases {
   return {
     takeoffClearance(callsign, runway) {
-      return `${callsign}, cleared for takeoff Runway ${speakRunway(runway)}`;
+      return `Runway ${speakRunway(runway)}, cleared for takeoff, ${callsign}`;
     },
 
     landingClearance(callsign, runway) {
-      return `${callsign}, cleared to land Runway ${speakRunway(runway)}`;
+      return `Runway ${speakRunway(runway)}, cleared to land, ${callsign}`;
     },
   };
 }

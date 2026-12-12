@@ -452,7 +452,7 @@ describe('command bus: issuing', () => {
     expect(result.change?.phraseology).toContain('pushback approved');
   });
 
-  it('reads the pushback direction into the phraseology', () => {
+  it('keeps the pushback direction in the clearance and transmits the approval', () => {
     const engine = engineWith('AT_GATE');
     const bus = new CommandBus({
       manager: engine.getAircraftManager(),
@@ -465,8 +465,10 @@ describe('command bus: issuing', () => {
     const left = bus.issue({ type: 'PUSHBACK_APPROVED', aircraftId: 'AC1', direction: 'LEFT' });
     const right = bus.issue({ type: 'PUSHBACK_APPROVED', aircraftId: 'AC1', direction: 'RIGHT' });
 
-    expect(left.change?.phraseology).toContain('left');
-    expect(right.change?.phraseology).toContain('right');
+    expect(left.change?.clearance).toMatchObject({ direction: 'LEFT' });
+    expect(right.change?.clearance).toMatchObject({ direction: 'RIGHT' });
+    expect(left.change?.phraseology).toBe('TEST01, pushback approved.');
+    expect(right.change?.phraseology).toBe('TEST01, pushback approved.');
   });
 
   it('rejects an invalid command without queueing a change', () => {
@@ -588,7 +590,7 @@ describe('command bus: phraseology', () => {
     expect(result.change?.phraseology).toContain('TEST01');
   });
 
-  it('reads a heading assignment as three digits', () => {
+  it('reads the assigned heading in three magnetic digits', () => {
     const engine = engineWith('EN_ROUTE_DEPARTURE');
 
     const result = makeBus(engine).issue({
@@ -599,7 +601,7 @@ describe('command bus: phraseology', () => {
 
     expect(result.accepted).toBe(true);
     // 90 must read as "zero niner zero".
-    expect(result.change?.phraseology).toContain('zero niner zero');
+    expect(result.change?.phraseology).toContain('zero eight five');
   });
 
   it('reads a speed assignment', () => {

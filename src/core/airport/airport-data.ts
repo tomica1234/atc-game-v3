@@ -140,6 +140,9 @@ export interface AirportData {
   readonly frequencies: {
     readonly ground: FrequencyData;
     readonly tower: FrequencyData;
+    readonly approach?: FrequencyData;
+    readonly departure?: FrequencyData;
+    readonly delivery?: FrequencyData;
   };
 }
 

@@ -12,6 +12,7 @@ import { isGroundPhase, isTerminalPhase } from './aircraft-types';
 import { getPerformanceProfile, type AircraftPerformanceProfile } from './performance-profile';
 import {
   findNextTransition,
+  GO_AROUND_TARGET_ALTITUDE_FT,
   transitionsFrom,
   type AircraftLike,
   type PhaseTransition,
@@ -53,6 +54,7 @@ export interface PhaseChangeRecord {
   readonly to: FlightPhase;
   readonly reason: string;
   readonly atTick: number;
+  readonly pilotInitiated?: true;
   readonly atSeconds: Seconds;
 }
 
@@ -288,7 +290,7 @@ export class AircraftManager {
         return state;
       }
 
-      return { ...state, phase: 'EN_ROUTE_DEPARTURE', climbOutComplete: true };
+      return { ...state, climbOutComplete: true };
     }
 
     // Past the controlled airspace boundary the flight is gone. The radius matches the arrival entry
@@ -316,6 +318,21 @@ export class AircraftManager {
     const alongAxis =
       (state.position.x - threshold.x) * Math.sin(axisRadians) +
       (state.position.y - threshold.y) * Math.cos(axisRadians);
+
+    if (
+      state.phase === 'FINAL_APPROACH' &&
+      state.awaitingLandingClearance &&
+      state.clearance?.type !== 'LANDING' &&
+      alongAxis >= 0
+    ) {
+      return {
+        ...state,
+        awaitingLandingClearance: false,
+        clearance: { type: 'GO_AROUND', issuedAt: this.currentTime },
+        targetAltitude: altitudeMSL(GO_AROUND_TARGET_ALTITUDE_FT),
+        stabilisedOnFinal: false,
+      };
+    }
 
     const needsProcedureTurn = state.phase === 'APPROACH' && alongAxis > -PROCEDURE_TURN_EXIT_M;
 
@@ -477,7 +494,11 @@ export class AircraftManager {
       this.aircraft.set(id, transitioned.state);
 
       if (transitioned.record) {
-        this.onPhaseChange?.(transitioned.record);
+        const pilotInitiated =
+          state.awaitingLandingClearance && transitioned.record.to === 'GO_AROUND';
+        this.onPhaseChange?.(
+          pilotInitiated ? { ...transitioned.record, pilotInitiated: true } : transitioned.record,
+        );
       }
     }
 

@@ -1,0 +1,256 @@
+.rush {
+  position: fixed;
+  inset: 0;
+  background: #091722;
+  color: #edf6fe;
+  overflow: auto;
+  font:
+    15px system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  padding: 12px max(12px, calc(50vw - 540px));
+}
+.rush * {
+  box-sizing: border-box;
+}
+.rush [hidden] {
+  display: none !important;
+}
+.rush header,
+.rush-stats,
+.rush-card,
+.rush .scale {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.rush header b {
+  margin-right: auto;
+}
+.rush button {
+  background: #203749;
+  border: 1px solid #39576b;
+  border-radius: 7px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  padding: 8px 12px;
+  font-weight: 650;
+}
+.rush button:hover:enabled {
+  filter: brightness(1.2);
+}
+.rush button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.rush-stats {
+  padding: 12px 0;
+  font-size: 20px;
+}
+.rush #clock,
+.rush #combo,
+.rush article small {
+  color: #68f3d8;
+}
+.rush-view {
+  height: clamp(140px, 32vh, 360px);
+  background: linear-gradient(#6898ab, #385965);
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.rush canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.rush #busy,
+.rush #notice:not(:empty) {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 7px 12px;
+  background: #071721db;
+  border-radius: 6px;
+}
+.rush #notice:not(:empty) {
+  top: auto;
+  bottom: 10px;
+  color: #fff1ad;
+}
+.rush-line {
+  margin-top: 12px;
+}
+.rush #track {
+  height: 39px;
+  overflow: hidden;
+  position: relative;
+  border-left: 3px solid #fff;
+  background: repeating-linear-gradient(
+    90deg,
+    #1b3546 0,
+    #1b3546 calc(25% - 2px),
+    #406378 calc(25% - 2px),
+    #406378 25%
+  );
+}
+.rush #track div {
+  position: absolute;
+  height: 100%;
+  background: #71c6fa;
+  color: #082031;
+  font-weight: 700;
+  text-align: center;
+  line-height: 35px;
+  border: 2px solid #102231;
+  border-radius: 5px;
+}
+.rush #track .out,
+.rush #dep .issue:enabled {
+  background: #ffc279;
+  color: #281909;
+}
+.rush #track .reserved {
+  border: 3px solid #42ffaf;
+}
+.rush #track .check {
+  background: #ec8590;
+}
+.rush .scale,
+.rush small,
+.rush h3 span,
+.rush-card span {
+  font-size: 13px;
+  font-weight: 400;
+  color: #adbfcc;
+}
+.rush #comms {
+  padding: 9px 0;
+  color: #abe1ec;
+}
+.rush-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.rush h3 {
+  margin: 4px 0 8px;
+}
+.rush-card {
+  background: #152a39;
+  border: 1px solid #284459;
+  padding: 9px 10px;
+  border-radius: 9px;
+  margin-bottom: 5px;
+}
+.rush-card > div {
+  margin-right: auto;
+}
+.rush-card.urgent {
+  border-color: #ffb455;
+}
+.rush-card.urgent span {
+  color: #ffbd73;
+}
+.rush #arr .issue:enabled {
+  background: #71c6fa;
+  color: #082031;
+}
+.rush aside {
+  position: fixed;
+  inset: 0;
+  background: #03111dad;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 12px;
+}
+.rush article {
+  width: min(490px, 100%);
+  background: #102635;
+  border: 1px solid #3e677c;
+  padding: 26px;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px #0006;
+}
+.rush article p {
+  line-height: 1.9;
+  color: #d0e3ee;
+}
+.rush article button {
+  margin: 3px;
+}
+.rush article button:first-of-type {
+  background: #65efd5;
+  color: #092234;
+}
+@media (max-width: 760px) {
+  .rush {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .rush button {
+    padding: 7px 5px;
+  }
+  .rush header {
+    flex-wrap: wrap;
+  }
+  .rush-stats {
+    font-size: 14px;
+  }
+  .rush-board {
+    gap: 5px;
+  }
+  .rush-card {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 5px;
+  }
+  .rush-card > div {
+    width: 100%;
+  }
+  .rush .scale,
+  .rush small,
+  .rush h3 span,
+  .rush-card span {
+    font-size: 11px;
+  }
+  .rush-view {
+    height: 16vh;
+  }
+  .rush h3 span {
+    display: block;
+  }
+  .rush article {
+    padding: 16px;
+    font-size: 14px;
+  }
+}
+.rush #dep .issue.risk:enabled {
+  background: #ff9981;
+}
+.rush .rush-nav {
+  display: flex;
+  margin-bottom: 14px;
+}
+.rush .rush-nav button:disabled {
+  opacity: 1;
+  border: 2px solid #65efd5;
+}
+.rush article .rush-nav button:first-of-type {
+  background: #203749;
+  color: white;
+}
+@media (max-height: 800px) and (min-width: 761px) {
+  .rush-view {
+    height: 20vh;
+  }
+  .rush-card {
+    padding: 5px 8px;
+  }
+  .rush-stats {
+    padding: 5px 0;
+  }
+}

@@ -50,6 +50,8 @@ export const COMMAND_PHASE_MATRIX: ReadonlyMap<ATCCommand['type'], readonly Flig
     ['CLEAR_APPROACH', ['EN_ROUTE_ARRIVAL', 'DESCENT']],
     ['CLEAR_TO_LAND', ['DESCENT', 'APPROACH', 'FINAL_APPROACH']],
     ['GO_AROUND', ['APPROACH', 'FINAL_APPROACH']],
+    ['CONTINUE_APPROACH', ['APPROACH', 'FINAL_APPROACH']],
+    ['STAND_BY', ['AT_GATE', 'PUSHBACK', 'TAXI_OUT', 'WAITING_BEFORE_RUNWAY', 'FINAL_APPROACH']],
 
     // Flight control is legal whenever the aircraft is airborne and controllable.
     [
@@ -216,6 +218,10 @@ function describeCommand(type: ATCCommand['type']): string {
       return 'clear to land';
     case 'GO_AROUND':
       return 'order a go-around';
+    case 'CONTINUE_APPROACH':
+      return 'continue the approach';
+    case 'STAND_BY':
+      return 'ask to stand by';
     case 'CHANGE_HEADING':
       return 'assign a heading';
     case 'CHANGE_ALTITUDE':
@@ -232,6 +238,26 @@ function checkClearanceDependencies(
 ): ValidationResult {
   const aircraft = context.manager.get(command.aircraftId);
   if (!aircraft) return { valid: true };
+
+  if (command.type === 'STAND_BY' && !aircraft.hasPendingRequest) {
+    return reject('INVALID_PHASE', 'No pending radio call', '応答を待っている交信がありません。');
+  }
+  if (command.type === 'CONTINUE_APPROACH') {
+    if (aircraft.clearance?.type === 'LANDING' || aircraft.awaitingLandingClearance) {
+      return reject(
+        'DUPLICATE_COMMAND',
+        'Approach instruction already issued',
+        '進入継続または着陸許可を伝達済みです。',
+      );
+    }
+    if (aircraft.operation !== 'ARRIVAL' || !aircraft.approachCleared) {
+      return reject(
+        'MISSING_CLEARANCE',
+        'Approach not cleared',
+        '進入許可を受けた到着機に出せる指示です。',
+      );
+    }
+  }
 
   // An aircraft cannot be cleared for takeoff while still holding short of the runway.
   // Checked first: an aircraft holding short usually does have a taxi clearance, so the

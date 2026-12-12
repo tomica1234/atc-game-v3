@@ -3,9 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ATC Simulation</title>
+    <title>SKYPORT | 海風空港 管制室</title>
     <style>
-      /* Dark theme per REQUIREMENTS.md; the renderer paints over this later. */
       :root {
         color-scheme: dark;
       }
@@ -23,17 +22,9 @@
           'Noto Sans JP',
           sans-serif;
       }
-
-      /* Layout comes from src/ui/styles.ts, injected at startup. */
     </style>
   </head>
   <body>
-    <!--
-      Phase 1 ships the simulation core only. The UI shell (canvas, radio log,
-      command panel) arrives in later phases; this placeholder confirms that the
-      Vite pipeline and module graph resolve correctly.
-    -->
-    <!-- The UI shell is built by src/ui/layout.ts at startup. -->
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

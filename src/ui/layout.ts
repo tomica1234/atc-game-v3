@@ -12,6 +12,10 @@ import { getAirport } from '../core/airport/airport-registry';
 /** Identifiers for the elements the UI code needs to reach. */
 export interface UiElements {
   readonly canvas: HTMLCanvasElement;
+  readonly mapViewport: HTMLElement;
+  readonly mapLabels: HTMLElement;
+  readonly mapMode: HTMLElement;
+  readonly runwayStatus: HTMLElement;
   readonly topBar: HTMLElement;
   readonly stripList: HTMLElement;
   readonly radioLog: HTMLElement;
@@ -47,8 +51,8 @@ export function buildUi(
     el('span', 'spacer'),
     el('button', 'btn', '速度 x1', { dataset: { action: 'timescale' } }),
     el('button', 'btn', '一時停止', { dataset: { action: 'pause' } }),
-    el('button', 'btn', '空港表示', { dataset: { action: 'zoom-airport' } }),
-    el('button', 'btn', 'レーダー表示', { dataset: { action: 'zoom-radar' } }),
+    el('button', 'btn', '空港 3D', { dataset: { action: 'zoom-airport' } }),
+    el('button', 'btn', '広域レーダー', { dataset: { action: 'zoom-radar' } }),
     el('button', 'btn', '音声: 入', { dataset: { action: 'toggle-voice' } }),
     el('button', 'btn', '追尾: 切', { dataset: { action: 'toggle-follow' } }),
   );
@@ -75,7 +79,15 @@ export function buildUi(
   const center = el('div', 'center');
   const canvas = document.createElement('canvas');
   canvas.className = 'map';
-  center.append(canvas);
+  const mapViewport = el('div', 'map-viewport');
+  mapViewport.setAttribute('aria-label', '航空機の位置と空港の地図');
+  const mapLabels = el('div', 'map-labels');
+  mapLabels.setAttribute('aria-hidden', 'true');
+  const mapMode = el('div', 'map-mode');
+  const runwayStatus = el('div', 'map-runways');
+  runwayStatus.setAttribute('aria-label', '滑走路の占有状況');
+  mapViewport.append(canvas, mapLabels, mapMode, runwayStatus);
+  center.append(mapViewport);
 
   const statusLine = el('div', 'status-line', '');
 
@@ -98,6 +110,10 @@ export function buildUi(
 
   return {
     canvas,
+    mapViewport,
+    mapLabels,
+    mapMode,
+    runwayStatus,
     topBar,
     stripList,
     radioLog,

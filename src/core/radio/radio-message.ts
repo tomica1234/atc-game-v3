@@ -57,6 +57,14 @@ export interface RadioMessage {
   readonly acknowledged: boolean;
 }
 
+export function isPilotTransmission(message: RadioMessage): boolean {
+  return (
+    message.type === 'PILOT_REQUEST' ||
+    message.type === 'PILOT_READBACK' ||
+    message.type === 'PILOT_REPORT'
+  );
+}
+
 /** A message with mutable acknowledgement state, held in the log. */
 export interface LoggedMessage {
   readonly message: RadioMessage;
@@ -126,10 +134,8 @@ export class RadioMessageQueue {
       const rankDiff = PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority];
       if (rankDiff !== 0) return rankDiff;
 
-      // Same band: earlier message first. Ties break on id so the order is
-      // deterministic even when two messages share a timestamp.
-      if (a.atSeconds !== b.atSeconds) return a.atSeconds - b.atSeconds;
-      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+      // Stable sort preserves transmission order for events in the same tick.
+      return a.atSeconds - b.atSeconds;
     });
   }
 }

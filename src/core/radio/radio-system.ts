@@ -17,11 +17,12 @@ import type {
   Clearance,
   ControlSection,
 } from '../domain/aircraft-types';
-import type { RunwayData } from '../airport/airport-data';
+import type { AirportData, RunwayData } from '../airport/airport-data';
 import type { Seconds } from '../units/time';
 import type { SeededRandom } from '../rng/seeded-random';
 import {
   buildMessage,
+  isPilotTransmission,
   MessageIdGenerator,
   RadioMessageQueue,
   type LoggedMessage,
@@ -59,6 +60,7 @@ export interface RadioTickResult {
 /** Radio system options. */
 export interface RadioSystemOptions {
   readonly airportName: string;
+  readonly frequencies?: AirportData['frequencies'];
   readonly random: SeededRandom;
   readonly speech?: SpeechOutput;
   /** Wind for phraseology, in degrees and knots. */
@@ -80,6 +82,7 @@ export class RadioSystem {
 
   /** Every message ever produced, in order. */
   private readonly log: LoggedMessage[] = [];
+  private readonly reportedVacated = new Set<AircraftId>();
 
   /** Requests awaiting a controller response. */
   private readonly pendingRequests = new Map<AircraftId, PilotRequest>();
@@ -97,6 +100,7 @@ export class RadioSystem {
     this.requestPhrases = createRequestPhrases();
     this.readbackPhrases = createReadbackPhrases();
     this.positions = createPositionCallsigns(options.airportName);
+    this.setAirportName(options.airportName, options.frequencies);
 
     this.speech = options.speech ?? new SilentSpeechOutput(DEFAULT_SPEECH_OPTIONS);
 
@@ -148,8 +152,15 @@ export class RadioSystem {
   }
 
   /** Point the radio at a different airport (position callsigns derive from its name). */
-  setAirportName(airportName: string): void {
-    this.positions = createPositionCallsigns(airportName);
+  setAirportName(airportName: string, frequencies?: AirportData['frequencies']): void {
+    const defaults = createPositionCallsigns(airportName);
+    this.positions = {
+      delivery: frequencies?.delivery?.name ?? defaults.delivery,
+      ground: frequencies?.ground.name ?? defaults.ground,
+      tower: frequencies?.tower.name ?? defaults.tower,
+      approach: frequencies?.approach?.name ?? defaults.approach,
+      departure: frequencies?.departure?.name ?? defaults.departure,
+    };
   }
 
   /**
@@ -184,12 +195,17 @@ export class RadioSystem {
     aircraft: readonly AircraftState[],
     runway: RunwayData | null,
     nowSeconds: Seconds,
+    runways?: ReadonlyMap<string, RunwayData>,
   ): RadioTickResult {
     const newRequests: PilotRequest[] = [];
 
     // 1. Generate requests from current state.
     for (const state of aircraft) {
-      const request = this.requests.considerAircraft(state, runway, nowSeconds);
+      const request = this.requests.considerAircraft(
+        state,
+        runways?.get(state.assignedRunway ?? '') ?? runway,
+        nowSeconds,
+      );
       if (!request) continue;
 
       newRequests.push(request);
@@ -300,6 +316,58 @@ export class RadioSystem {
     return request;
   }
 
+  deferPilotRequest(aircraftId: AircraftId, now: Seconds): void {
+    const request = this.pendingRequests.get(aircraftId);
+    if (request) this.requests.deferRetry(request, now);
+  }
+
+  requestRepeat(aircraftId: AircraftId, messageId: string, now: Seconds): boolean {
+    let message: RadioMessage | undefined;
+    for (let index = this.log.length - 1; index >= 0; index--) {
+      const candidate = this.log[index]!.message;
+      if (candidate.aircraftId === aircraftId && isPilotTransmission(candidate)) {
+        message = candidate;
+        break;
+      }
+    }
+    if (message?.id !== messageId) return false;
+    this.enqueue(
+      this.buildInstruction(
+        message.from,
+        `${this.phrases.sayAgain(message.from)}.`,
+        now,
+        aircraftId,
+        message.section,
+        '直前の交信をもう一度送ってください。',
+      ),
+    );
+    this.enqueue(
+      buildMessage(this.ids.take(), {
+        ...message,
+        atSeconds: now,
+        priority: 'NORMAL',
+      }),
+    );
+    return true;
+  }
+
+  announceMissedApproach(aircraft: AircraftState, now: Seconds): void {
+    this.resolveRequest(aircraft.id);
+    this.enqueue(
+      buildMessage(this.ids.take(), {
+        type: 'PILOT_REPORT',
+        from: aircraft.callsign,
+        to: this.positions.tower,
+        section: 'TOWER',
+        aircraftId: aircraft.id,
+        text: `Going around, ${aircraft.callsign}.`,
+        textJa: '着陸許可が間に合わず、着陸をやり直します。',
+        atSeconds: now,
+        priority: 'URGENT',
+      }),
+    );
+  }
+
   /** Build the takeoff clearance phrase, including current wind. */
   buildTakeoffPhrase(callsign: string, runway: RunwayData): string {
     return this.phrases.takeoff(callsign, runway, this.windHeadingDegrees, this.windSpeedKnots);
@@ -325,17 +393,61 @@ export class RadioSystem {
     nowSeconds: Seconds,
     aircraftId?: AircraftId,
     section?: ControlSection,
+    textJa?: string,
   ): RadioMessage {
     return buildMessage(this.ids.take(), {
       type: 'CONTROLLER_INSTRUCTION',
-      from: this.positions.tower,
+      from: this.station(section),
       to,
       text,
+      ...(textJa !== undefined ? { textJa } : {}),
       atSeconds: nowSeconds,
       priority: 'NORMAL',
       ...(aircraftId !== undefined ? { aircraftId } : {}),
       ...(section !== undefined ? { section } : {}),
     });
+  }
+
+  buildPilotReadback(
+    aircraft: AircraftState,
+    text: string,
+    nowSeconds: Seconds,
+    textJa?: string,
+    section = aircraft.controlSection,
+  ): RadioMessage {
+    return buildMessage(this.ids.take(), {
+      type: 'PILOT_READBACK',
+      from: aircraft.callsign,
+      to: this.station(section),
+      section,
+      aircraftId: aircraft.id,
+      text,
+      atSeconds: nowSeconds,
+      textJa: textJa ? `復唱 · ${textJa}` : '指示を復唱。',
+    });
+  }
+
+  announceRunwayVacated(aircraft: AircraftState, runway: RunwayData, now: Seconds): void {
+    if (this.reportedVacated.has(aircraft.id)) return;
+    const report = this.requests.buildVacatedReport(aircraft, runway, now);
+    if (!report) return;
+    this.reportedVacated.add(aircraft.id);
+    this.enqueue(report);
+  }
+
+  private station(section: ControlSection | undefined): string {
+    switch (section) {
+      case 'DELIVERY':
+        return this.positions.delivery;
+      case 'GROUND':
+        return this.positions.ground;
+      case 'APPROACH':
+        return this.positions.approach;
+      case 'DEPARTURE':
+        return this.positions.departure;
+      default:
+        return this.positions.tower;
+    }
   }
 
   /** Speak a message directly, bypassing the queue. */
@@ -351,6 +463,7 @@ export class RadioSystem {
     this.requests.reset();
     this.log.length = 0;
     this.pendingRequests.clear();
+    this.reportedVacated.clear();
 
     if (this.speech instanceof SilentSpeechOutput) {
       this.speech.clear();

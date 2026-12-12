@@ -20,6 +20,7 @@ import type { TaxiwayGraph } from '../airport/taxiway-graph';
 import { holdingPointNodeId } from '../airport/taxiway-graph';
 import type { Seconds } from '../units/time';
 import { altitudeMSL } from '../units/altitude';
+import { trueToMagnetic } from '../units/angle';
 import type { RadioSystem } from '../radio/radio-system';
 import {
   speakRunway,
@@ -28,6 +29,8 @@ import {
   speakSpeed,
   speakWind,
   speakTaxiway,
+  speakTaxiwayRoute,
+  createInstructionPhrases,
 } from '../radio/phraseology';
 import {
   validateCommand,
@@ -56,7 +59,7 @@ export interface CommandBusOptions {
 export interface PendingChange {
   readonly aircraftId: AircraftId;
   /** Clearance to install, or null to remove the existing one. */
-  readonly clearance: Clearance | null;
+  readonly clearance?: Clearance | null;
   /** Phase to move to, when the instruction implies one. */
   readonly phase?: FlightPhase;
   /** Marks the aircraft as cleared for its approach. */
@@ -65,6 +68,12 @@ export interface PendingChange {
   readonly routeNodeIds?: readonly string[];
   /** Radio text to transmit once the change lands. */
   readonly phraseology?: string;
+  readonly radioSummaryJa?: string;
+  /** Spoken acknowledgement for commands that take effect on the next tick. */
+  readonly radioReadback?: string;
+  /** Keep the pilot's request open and restart its radio retry timer. */
+  readonly deferPilotRequest?: true;
+  readonly awaitingLandingClearance?: boolean;
   /** Target speed in knots, when the instruction assigns one. */
   readonly targetSpeedKnots?: number;
   /** Target altitude in feet MSL, when the instruction assigns one. */
@@ -106,6 +115,7 @@ export interface IssuedCommand {
  * separated and makes the whole layer testable without running physics.
  */
 export class CommandBus {
+  private readonly phrases = createInstructionPhrases();
   private readonly manager: AircraftManager;
   private airport: AirportData;
   private taxiwayGraph: TaxiwayGraph;
@@ -214,7 +224,38 @@ export class CommandBus {
 
     this.history.push({ command, result, atSeconds: atSeconds });
 
-    return { accepted: true, change };
+    const radioReadback = this.immediateReadback(command, change.phraseology);
+    return { accepted: true, change: radioReadback ? { ...change, radioReadback } : change };
+  }
+
+  private immediateReadback(
+    command: ATCCommand,
+    instruction: string | undefined,
+  ): string | undefined {
+    const callsign = this.manager.get(command.aircraftId)?.callsign;
+    if (!callsign || !instruction?.startsWith(`${callsign}, `)) return undefined;
+    const clearance = instruction.slice(callsign.length + 2).replace(/\.$/, '');
+    switch (command.type) {
+      case 'HOLD_SHORT':
+        return `${clearance.replace(/^hold short/i, 'holding short')}, ${callsign}.`;
+      case 'STOP_TAXI':
+        return `Holding, ${callsign}.`;
+      case 'GO_AROUND':
+        return `Going around, ${callsign}.`;
+      case 'PUSHBACK_APPROVED':
+      case 'TAXI_CLEARANCE':
+      case 'RESUME_TAXI':
+      case 'CROSS_RUNWAY':
+      case 'LINE_UP_AND_WAIT':
+      case 'CLEAR_APPROACH':
+      case 'CONTINUE_APPROACH':
+      case 'CHANGE_HEADING':
+      case 'CHANGE_ALTITUDE':
+      case 'CHANGE_SPEED':
+        return `${clearance}, ${callsign}.`;
+      default:
+        return undefined;
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -257,6 +298,25 @@ export class CommandBus {
       case 'CLEAR_TO_LAND':
         return this.translateLanding(command, now);
 
+      case 'CONTINUE_APPROACH':
+      case 'STAND_BY': {
+        const aircraft = this.manager.get(command.aircraftId);
+        if (!aircraft) return null;
+        const continuing = command.type === 'CONTINUE_APPROACH';
+        const phrase = continuing
+          ? this.phrases.continueApproach(aircraft.callsign)
+          : this.phrases.standBy(aircraft.callsign);
+        return {
+          aircraftId: aircraft.id,
+          phraseology: `${phrase}.`,
+          radioSummaryJa: continuing
+            ? '進入を続けてください。着陸許可をお待ちください。'
+            : 'こちらから呼ぶまで、無線の応答をお待ちください。',
+          deferPilotRequest: true,
+          ...(continuing ? { awaitingLandingClearance: true } : {}),
+        };
+      }
+
       case 'GO_AROUND':
         return this.translateGoAround(command, now);
 
@@ -266,6 +326,7 @@ export class CommandBus {
           clearance: null,
           targetHeadingDegrees: command.heading,
           phraseology: this.phraseHeading(command),
+          radioSummaryJa: `針路 ${String(Math.round(trueToMagnetic(command.heading, this.airport.magneticVariation))).padStart(3, '0')}°（磁方位）を指示。`,
         };
 
       case 'CHANGE_ALTITUDE':
@@ -281,6 +342,7 @@ export class CommandBus {
           },
           targetAltitudeFT: command.altitude,
           phraseology: this.phraseAltitude(command),
+          radioSummaryJa: `高度 ${Math.round(command.altitude)} フィートを指示。`,
         };
 
       case 'CHANGE_SPEED':
@@ -289,6 +351,7 @@ export class CommandBus {
           clearance: null,
           targetSpeedKnots: command.speed,
           phraseology: this.phraseSpeed(command),
+          radioSummaryJa: `速度 ${Math.round(command.speed)} ノットを指示。`,
         };
     }
   }
@@ -300,8 +363,6 @@ export class CommandBus {
     const aircraft = this.manager.get(command.aircraftId);
     if (!aircraft) return null;
 
-    const directionWord = command.direction === 'LEFT' ? 'left' : 'right';
-
     return {
       aircraftId: command.aircraftId,
       clearance: {
@@ -312,7 +373,8 @@ export class CommandBus {
       // The transition table drives the actual phase change once pushback completes;
       // setting PUSHBACK here only records that the instruction was accepted.
       phase: 'PUSHBACK',
-      phraseology: `${aircraft.callsign}, pushback approved, turn ${directionWord}.`,
+      phraseology: `${this.phrases.pushback(aircraft.callsign)}.`,
+      radioSummaryJa: `プッシュバックを許可。`,
     };
   }
 
@@ -323,18 +385,37 @@ export class CommandBus {
     const aircraft = this.manager.get(command.aircraftId);
     if (!aircraft) return null;
 
-    // The first node is where the aircraft already is, and the last is the destination. Naming either
-    // inside "via" reads as an instruction to go somewhere the aircraft has not been — a departure was
-    // told to taxi "via gate 1", its own stand. Only the nodes in between are worth saying.
-    const intermediate = command.routeNodeIds.length > 2 ? command.routeNodeIds.slice(1, -1) : [];
-
-    const route = intermediate
-      .map((nodeId) => this.describeNode(nodeId))
-      .filter((name): name is string => name !== null);
-
-    const destinationName = this.describeNode(command.destination) ?? command.destination;
-
-    const viaPhrase = route.length > 0 ? ` via ${route.join(', ')}` : '';
+    // Read the designators of the taxiways actually traversed by the route.
+    const route: string[] = [];
+    for (const [index, from] of command.routeNodeIds.slice(0, -1).entries()) {
+      const to = command.routeNodeIds[index + 1];
+      const edge = this.taxiwayGraph
+        .getEdgesFrom(from)
+        .find((candidate) => candidate.toNode === to);
+      const name = edge?.taxiwayName;
+      if (
+        name &&
+        this.airport.taxiways.some((taxiway) => taxiway.name === name) &&
+        name !== route.at(-1)
+      )
+        route.push(name);
+    }
+    const stand = /^GATE_(.+)_EXIT$/.exec(command.destination)?.[1];
+    const holding = /^(.+)_HOLDING_(LEFT|RIGHT)$/.exec(command.destination);
+    const runway = this.airport.runways.find((item) => item.id === holding?.[1]);
+    const hold = runway?.holdingPositions.find((point) => point.side === holding?.[2]);
+    const taxiway = this.taxiwayGraph.getNode(command.destination)?.taxiwayName;
+    const destination = stand
+      ? `stand ${speakTaxiway(stand)}`
+      : runway && hold
+        ? `holding point ${speakTaxiway(hold.name)}, runway ${speakRunway(runway)}`
+        : `taxiway ${speakTaxiway(taxiway ?? command.destination)}`;
+    const destinationJa = stand
+      ? `スポット ${stand}`
+      : runway
+        ? `滑走路 ${runway.designation} の手前`
+        : `誘導路 ${taxiway ?? ''}`;
+    const via = route.length ? ` via ${speakTaxiwayRoute(route)}` : '';
 
     // A taxi clearance is what releases the aircraft. Leaving it in AT_GATE would store the
     // route but never move anything, because only ground phases follow one. An aircraft already
@@ -350,7 +431,8 @@ export class CommandBus {
         issuedAt: now,
       },
       routeNodeIds: command.routeNodeIds,
-      phraseology: `${aircraft.callsign}, taxi to ${destinationName}${viaPhrase}.`,
+      phraseology: `${aircraft.callsign}, taxi to ${destination}${via}.`,
+      radioSummaryJa: `${destinationJa} まで地上走行を許可。${route.length ? ` 経由 ${route.join(' → ')}` : ''}`,
     };
 
     // Set only when there is something to set: exactOptionalPropertyTypes forbids an explicit
@@ -371,6 +453,7 @@ export class CommandBus {
       clearance: aircraft.clearance,
       taxiStopped: true,
       phraseology: `${aircraft.callsign}, hold position.`,
+      radioSummaryJa: `その場で停止。`,
     };
   }
 
@@ -387,6 +470,7 @@ export class CommandBus {
       clearance: aircraft.clearance,
       taxiStopped: false,
       phraseology: `${aircraft.callsign}, resume taxi.`,
+      radioSummaryJa: `地上走行を再開。`,
     };
   }
 
@@ -403,6 +487,7 @@ export class CommandBus {
       aircraftId: command.aircraftId,
       clearance: { type: 'HOLD_SHORT', runway: command.runway, issuedAt: now },
       phraseology: `${aircraft.callsign}, hold short of ${runwayName}.`,
+      radioSummaryJa: `滑走路 ${this.runwayLabel(command.runway)} の手前で待機。`,
     };
   }
 
@@ -419,7 +504,8 @@ export class CommandBus {
     return {
       aircraftId: command.aircraftId,
       clearance: null,
-      phraseology: `${aircraft.callsign}, delete hold-short instruction.`,
+      phraseology: `${aircraft.callsign}, cancel hold short instruction.`,
+      radioSummaryJa: `滑走路手前での待機指示を取り消し。`,
     };
   }
 
@@ -436,6 +522,7 @@ export class CommandBus {
       aircraftId: command.aircraftId,
       clearance: { type: 'CROSS_RUNWAY', runway: command.runway, issuedAt: now },
       phraseology: `${aircraft.callsign}, cross ${runwayName}.`,
+      radioSummaryJa: `滑走路 ${this.runwayLabel(command.runway)} の横断を許可。`,
     };
   }
 
@@ -460,6 +547,7 @@ export class CommandBus {
       // windPhrase() returns the complete phrase including the word "wind"; prefixing it again
       // produced "wind wind two seven zero".
       phraseology: `${aircraft.callsign}, ${this.windPhrase()}, ${runwayName}, cleared for takeoff.`,
+      radioSummaryJa: `滑走路 ${this.runwayLabel(command.runway)} からの離陸を許可。`,
     };
   }
 
@@ -476,7 +564,8 @@ export class CommandBus {
       aircraftId: command.aircraftId,
       clearance: { type: 'LINE_UP', runway: command.runway, issuedAt: now },
       assignedRunway: command.runway,
-      phraseology: `${aircraft.callsign}, line up on ${runwayName} and wait.`,
+      phraseology: `${aircraft.callsign}, ${runwayName}, line up and wait.`,
+      radioSummaryJa: `滑走路 ${this.runwayLabel(command.runway)} に進入し、滑走路上で待機。`,
     };
   }
 
@@ -491,7 +580,10 @@ export class CommandBus {
       aircraftId: command.aircraftId,
       clearance: { type: 'APPROACH', issuedAt: now },
       approachCleared: true,
-      phraseology: `${aircraft.callsign}, ${this.windPhrase()}, approach approved.`,
+      phraseology: aircraft.assignedRunway
+        ? `${aircraft.callsign}, cleared straight-in approach, ${this.runwayPhrase(aircraft.assignedRunway)}.`
+        : `${aircraft.callsign}, cleared approach.`,
+      radioSummaryJa: `進入を許可。`,
     };
   }
 
@@ -511,6 +603,7 @@ export class CommandBus {
       clearance: { type: 'LANDING', runway: command.runway, issuedAt: now },
       assignedRunway: command.runway,
       phraseology: `${aircraft.callsign}, ${this.windPhrase()}, ${runwayName}, cleared to land.`,
+      radioSummaryJa: `滑走路 ${this.runwayLabel(command.runway)} への着陸を許可。`,
     };
   }
 
@@ -533,6 +626,7 @@ export class CommandBus {
       // the glide path rather than transitioning to FINAL_APPROACH immediately on stale state.
       stabilisedOnFinal: false,
       phraseology: `${aircraft.callsign}, go around.`,
+      radioSummaryJa: `着陸をやり直すため上昇。`,
     };
   }
 
@@ -542,7 +636,7 @@ export class CommandBus {
 
   /** Wind as a controller would say it, read from the radio system when available. */
   private windPhrase(): string {
-    if (!this.radio) return 'calm';
+    if (!this.radio) return 'wind calm';
 
     const wind = this.radio.wind;
 
@@ -560,48 +654,15 @@ export class CommandBus {
     return `Runway ${speakRunway(runway)}`;
   }
 
-  /** A taxiway node as a name the pilot recognises. */
-  private describeNode(nodeId: string): string | null {
-    const node = this.taxiwayGraph.getNode(nodeId);
-    if (!node) return null;
-
-    // Holding points read as "the right holding point for runway two seven".
-    if (nodeId.includes('HOLDING')) {
-      // The node id is `RWY27_HOLDING_RIGHT`, so the runway *id* is everything before `_HOLDING`.
-      // Matching only the digits and looking them up against runway ids never resolves — ids carry the
-      // RWY prefix — and the raw fragment leaked into the spoken clearance.
-      const separator = nodeId.indexOf('_HOLDING');
-
-      if (separator > 0) {
-        const runwayId = nodeId.slice(0, separator);
-        const side = nodeId.endsWith('LEFT') ? 'left' : 'right';
-
-        return `the ${side} holding point for runway ${this.runwayDigits(runwayId)}`;
-      }
-    }
-
-    // Gate exits read as "gate three".
-    const gateMatch = /^GATE_(\d+)_EXIT$/.exec(nodeId);
-    if (gateMatch) {
-      return `gate ${gateMatch[1]}`;
-    }
-
-    return node.taxiwayName ? `taxiway ${speakTaxiway(node.taxiwayName)}` : nodeId;
-  }
-
-  /** A runway id spoken the ICAO way. */
-  private runwayDigits(runwayId: string): string {
-    const runway = this.airport.runways.find((r) => r.id === runwayId);
-    if (!runway) return runwayId;
-
-    return speakRunway(runway);
+  private runwayLabel(runwayId: RunwayId): string {
+    return this.airport.runways.find((runway) => runway.id === runwayId)?.designation ?? runwayId;
   }
 
   private phraseHeading(command: Extract<ATCCommand, { type: 'CHANGE_HEADING' }>): string {
     const aircraft = this.manager.get(command.aircraftId);
     if (!aircraft) return '';
 
-    return `${aircraft.callsign}, fly heading ${speakHeading(command.heading)} degrees.`;
+    return `${aircraft.callsign}, fly heading ${speakHeading(trueToMagnetic(command.heading, this.airport.magneticVariation))}.`;
   }
 
   private phraseAltitude(command: Extract<ATCCommand, { type: 'CHANGE_ALTITUDE' }>): string {

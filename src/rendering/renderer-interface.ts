@@ -20,6 +20,7 @@ import type { AircraftHighlight } from './2d/draw-aircraft';
  */
 export interface RenderFrame {
   readonly aircraft: readonly AircraftState[];
+  readonly activeRunway?: string;
   readonly highlights?: readonly AircraftHighlight[];
 
   /** Issued taxi routes as world-space polylines, keyed by aircraft id. */

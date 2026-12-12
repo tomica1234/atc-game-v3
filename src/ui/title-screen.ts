@@ -24,7 +24,8 @@ const TITLE_STYLES = `
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: safe center;
+    overflow-y:auto;
     gap: 28px;
     background: #0a0e14;
     color: #e2e8f0;
@@ -102,7 +103,8 @@ const TITLE_STYLES = `
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: safe center;
+    overflow-y:auto;
     gap: 10px;
     z-index: 10;
   }
@@ -278,6 +280,19 @@ export function buildTitleScreen(root: HTMLElement, onSelect: StageSelectedCallb
     list.append(button);
   }
 
+  const rush = document.createElement('button');
+  rush.className = 'atc-rush';
+  rush.style.cssText =
+    'background:linear-gradient(110deg,#124459,#145760);color:white;font:inherit;border:1px solid #5adccb;border-radius:10px;padding:16px;text-align:left;cursor:pointer';
+  rush.innerHTML =
+    '<small style="color:#84ffe2">TIME ATTACK　 /　全3面</small><br><strong style="font-size:21px">滑走路ラッシュ　▶</strong><br>到着機の合間に出発便を通そう。1プレイ約1分';
+  rush.onclick = () => {
+    void import('./rush-screen').then(({ startRush }) => {
+      screen.remove();
+      startRush(root, 0);
+    });
+  };
+  list.prepend(rush);
   screen.append(list);
 
   const hint = document.createElement('div');

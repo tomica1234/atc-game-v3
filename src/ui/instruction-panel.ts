@@ -34,7 +34,7 @@ export interface InstructionState {
 }
 
 export interface InstructionPanelCallbacks {
-  onExecute(kind: InstructionKind, value: number): void;
+  onExecute(kind: InstructionKind, value: number, aircraftId: string): void;
   onCancel(): void;
 }
 
@@ -123,7 +123,7 @@ export class InstructionPanel {
   constructor(container: HTMLElement, callbacks: InstructionPanelCallbacks) {
     this.container = container;
     this.callbacks = callbacks;
-    this.render();
+    this.container.hidden = true;
   }
 
   /** Update the panel with current aircraft state. Called on selection change or frame update. */
@@ -145,6 +145,8 @@ export class InstructionPanel {
 
   /** Show the panel for a specific instruction kind. */
   open(kind: InstructionKind, aircraft: AircraftState | null, airport: AirportData | null): void {
+    if (!aircraft) return;
+    this.container.hidden = false;
     this.kind = kind;
     this.aircraftRef = aircraft;
     this.airportRef = airport;
@@ -168,8 +170,8 @@ export class InstructionPanel {
 
   /** Close/hide the panel. */
   close(): void {
+    this.container.hidden = true;
     this.callbacks.onCancel();
-    this.render();
   }
 
   // -------------------------------------------------------------------------
@@ -228,7 +230,10 @@ export class InstructionPanel {
         break;
     }
 
-    this.callbacks.onExecute(this.kind, value);
+    if (!this.aircraftRef) return;
+    const id = this.aircraftRef.id;
+    this.container.hidden = true;
+    this.callbacks.onExecute(this.kind, value, id);
   }
 
   private displayHeading(): string {

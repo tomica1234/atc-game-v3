@@ -60,6 +60,7 @@ export class CanvasRenderer implements RendererBackend {
   private camera: CameraState = DEFAULT_CAMERA;
   private _followTarget: string | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
+  private viewport = { width: 1, height: 1 };
 
   constructor(private readonly airport: AirportData) {}
 
@@ -151,8 +152,7 @@ export class CanvasRenderer implements RendererBackend {
     const ctx = this.ctx;
     if (!ctx) return;
 
-    const width = ctx.canvas.width;
-    const height = ctx.canvas.height;
+    const { width, height } = this.viewport;
 
     const transformer = new CoordinateTransformer(this.camera, { width, height });
 
@@ -177,10 +177,7 @@ export class CanvasRenderer implements RendererBackend {
     aircraft: readonly AircraftState[],
     hitRadiusPx = 16,
   ): AircraftState | null {
-    const transformer = new CoordinateTransformer(this.camera, {
-      width: this.ctx?.canvas.width ?? 0,
-      height: this.ctx?.canvas.height ?? 0,
-    });
+    const transformer = new CoordinateTransformer(this.camera, this.viewport);
 
     let best: AircraftState | null = null;
     let bestDistance = hitRadiusPx;
@@ -207,9 +204,17 @@ export class CanvasRenderer implements RendererBackend {
   }
 
   resize(width: number, height: number): void {
-    // The canvas element's size is managed by the DOM; this updates internal viewport tracking.
-    void width;
-    void height;
+    if (!this.ctx || width < 1 || height < 1) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const canvas = this.ctx.canvas;
+    const pixelWidth = Math.round(width * dpr);
+    const pixelHeight = Math.round(height * dpr);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    this.viewport = { width, height };
+    this.ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
   }
 
   setViewPreset(preset: 'airport' | 'radar' | 'tower'): void {

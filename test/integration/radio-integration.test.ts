@@ -83,12 +83,12 @@ describe('radio integration: engine wiring', () => {
     expect(engine.getRadioSystem().messageLog).toEqual([]);
   });
 
-  it('uses the airport name for position callsigns', () => {
+  it('uses the published station names for position callsigns', () => {
     const engine = new SimulationEngine({ seed: 1 });
     const positions = engine.getRadioSystem().positionCallsigns;
 
-    expect(positions.tower).toContain(SAKURA_AIRPORT.name);
-    expect(positions.ground).toContain(SAKURA_AIRPORT.name);
+    expect(positions.tower).toBe(SAKURA_AIRPORT.frequencies.tower.name);
+    expect(positions.ground).toBe(SAKURA_AIRPORT.frequencies.ground.name);
   });
 });
 
@@ -106,7 +106,7 @@ describe('radio integration: request generation during ticks', () => {
     const first = requests[0];
     if (first && first.type === 'PILOT_REQUEST') {
       expect(first.request.kind).toBe('PUSHBACK');
-      expect(first.request.message.text).toContain('requesting pushback');
+      expect(first.request.message.text).toContain('request pushback');
     }
   });
 
@@ -427,6 +427,25 @@ describe('radio integration: message log', () => {
     expect(engine.getRadioSystem().acknowledge('NOPE')).toBe(false);
   });
 
+  it('pairs a vector with its pilot readback on the same frequency', () => {
+    const engine = new SimulationEngine({ seed: 1 });
+    engine.spawn(
+      makeAircraft({ phase: 'EN_ROUTE_ARRIVAL', operation: 'ARRIVAL', controlSection: 'APPROACH' }),
+    );
+    const result = engine.issueCommand({
+      type: 'CHANGE_SPEED',
+      aircraftId: 'AC1',
+      speed: knots(180),
+    });
+    expect(result.accepted).toBe(true);
+    engine.step();
+    const messages = engine.getRadioSystem().messageLog.map(({ message }) => message);
+    expect(messages).toMatchObject([
+      { from: 'Sakura Approach', to: 'JAL123', text: 'JAL123, maintain one eight zero knots.' },
+      { from: 'JAL123', to: 'Sakura Approach', text: 'maintain one eight zero knots, JAL123.' },
+    ]);
+  });
+
   it('drains the pending queue into the log', () => {
     const engine = new SimulationEngine({ seed: 1 });
 
@@ -436,6 +455,120 @@ describe('radio integration: message log', () => {
     // After a tick everything queued should have been delivered.
     expect(engine.getRadioSystem().pendingCount).toBe(0);
     expect(engine.getRadioSystem().messageLog.length).toBeGreaterThan(0);
+  });
+});
+
+describe('radio instructions while a decision is pending', () => {
+  it('continues the approach and reports a go-around at the threshold without a landing clearance', () => {
+    const engine = new SimulationEngine({ seed: 1 });
+    engine.spawn(
+      makeAircraft({
+        phase: 'FINAL_APPROACH',
+        controlSection: 'APPROACH',
+        operation: 'ARRIVAL',
+        approachCleared: true,
+        stabilisedOnFinal: true,
+        clearance: { type: 'APPROACH', issuedAt: seconds(0) },
+        position: position(1800, 0),
+        heading: normalizeHeading(270),
+        speed: knots(140),
+        altitude: altitudeMSL(180),
+      }),
+    );
+    engine.step();
+    expect(engine.issueCommand({ type: 'CONTINUE_APPROACH', aircraftId: 'AC1' }).accepted).toBe(
+      true,
+    );
+    engine.step();
+    expect(engine.getAircraftManager().get('AC1')).toMatchObject({
+      phase: 'FINAL_APPROACH',
+      clearance: { type: 'APPROACH' },
+      awaitingLandingClearance: true,
+      hasPendingRequest: true,
+    });
+    expect(
+      engine
+        .getRadioSystem()
+        .messageLog.slice(-2)
+        .map(({ message }) => message),
+    ).toMatchObject([
+      { from: 'Sakura Tower', text: 'JAL123, continue approach.' },
+      { to: 'Sakura Tower', text: 'continue approach, JAL123.' },
+    ]);
+    engine.runTicks(ticksFor(5));
+    expect(engine.getAircraftManager().get('AC1')).toMatchObject({
+      phase: 'GO_AROUND',
+      awaitingLandingClearance: false,
+      hasPendingRequest: false,
+    });
+    expect(engine.getRadioSystem().messageLog.at(-1)?.message).toMatchObject({
+      type: 'PILOT_REPORT',
+      text: 'Going around, JAL123.',
+    });
+  });
+
+  it('replaces the wait with a confirmed landing clearance in time', () => {
+    const engine = new SimulationEngine({ seed: 1 });
+    engine.spawn(
+      makeAircraft({
+        phase: 'FINAL_APPROACH',
+        operation: 'ARRIVAL',
+        approachCleared: true,
+        stabilisedOnFinal: true,
+        clearance: { type: 'APPROACH', issuedAt: seconds(0) },
+        position: position(5000, 0),
+        heading: normalizeHeading(270),
+        speed: knots(140),
+        altitude: altitudeMSL(800),
+      }),
+    );
+    expect(engine.issueCommand({ type: 'CONTINUE_APPROACH', aircraftId: 'AC1' }).accepted).toBe(
+      true,
+    );
+    engine.step();
+    expect(
+      engine.issueCommand({ type: 'CLEAR_TO_LAND', aircraftId: 'AC1', runway: 'RWY27' }).accepted,
+    ).toBe(true);
+    engine.runTicks(ticksFor(4));
+    expect(engine.getAircraftManager().get('AC1')).toMatchObject({
+      phase: 'FINAL_APPROACH',
+      clearance: { type: 'LANDING' },
+      awaitingLandingClearance: false,
+    });
+  });
+
+  it('keeps the ground request open but delays a second call when told to stand by', () => {
+    const engine = new SimulationEngine({ seed: 1 });
+    engine.spawn(makeAircraft());
+    engine.runTicks(ticksFor(20));
+    const request = engine.getRadioSystem().pendingRequestsList[0]!;
+    expect(engine.issueCommand({ type: 'STAND_BY', aircraftId: 'AC1' }).accepted).toBe(true);
+    engine.runTicks(ticksFor(15));
+    expect(engine.getRadioSystem().pendingRequestsList[0]?.id).toBe(request.id);
+    expect(engine.getRadioSystem().messageLog.at(-1)?.message.text).toBe('JAL123, stand by.');
+    expect(engine.getAircraftManager().get('AC1')?.phase).toBe('AT_GATE');
+    engine.runTicks(ticksFor(17));
+    expect(engine.getRadioSystem().pendingRequestsList[0]?.id).not.toBe(request.id);
+  });
+
+  it('asks for the latest pilot transmission again and leaves its request open', () => {
+    const engine = new SimulationEngine({ seed: 1 });
+    engine.spawn(makeAircraft());
+    engine.step();
+    const request = engine.getRadioSystem().pendingRequestsList[0]!;
+    expect(engine.requestRadioRepeat('AC1', request.id)).toBe(true);
+    engine.step();
+    expect(
+      engine
+        .getRadioSystem()
+        .messageLog.slice(-2)
+        .map(({ message }) => message),
+    ).toMatchObject([
+      { type: 'CONTROLLER_INSTRUCTION', text: 'JAL123, say again.' },
+      { type: 'PILOT_REQUEST', text: request.message.text },
+    ]);
+    expect(engine.requestRadioRepeat('AC1', request.id)).toBe(false);
+    expect(engine.getRadioSystem().pendingRequestsList[0]?.id).toBe(request.id);
   });
 });
 

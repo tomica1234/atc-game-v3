@@ -68,6 +68,18 @@ describe('Itami runway geometric consistency', () => {
     expect(Math.min(diff, 360 - diff)).toBeLessThan(3);
   });
 
+  it('places 32R about 300 metres to the right of 32L', () => {
+    const left = getRunway(ITAMI_AIRPORT, 'RWY32L');
+    const right = getRunway(ITAMI_AIRPORT, 'RWY32R');
+    const axisX = left.departureEndPosition.x - left.thresholdPosition.x;
+    const axisY = left.departureEndPosition.y - left.thresholdPosition.y;
+    const deltaX = right.thresholdPosition.x - left.thresholdPosition.x;
+    const deltaY = right.thresholdPosition.y - left.thresholdPosition.y;
+    const separation = (deltaX * axisY - deltaY * axisX) / left.lengthMeters;
+    expect(separation).toBeGreaterThan(280);
+    expect(separation).toBeLessThan(350);
+  });
+
   it('holding positions sit outside the runway surface', () => {
     for (const rwy of ITAMI_AIRPORT.runways) {
       const t = rwy.thresholdPosition;

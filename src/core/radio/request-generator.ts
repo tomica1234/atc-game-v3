@@ -102,9 +102,10 @@ export class RequestGenerator {
     runway: RunwayData | null,
     nowSeconds: Seconds,
   ): PilotRequest | null {
-    // An aircraft with a pending clearance is not asking for anything; it is waiting
-    // on the controller.
-    if (aircraft.clearance !== null) return null;
+    const clearance = aircraft.clearance?.type;
+    const waitingOnApproach = aircraft.phase === 'FINAL_APPROACH' && clearance === 'APPROACH';
+    const waitingAtRunway = aircraft.phase === 'WAITING_BEFORE_RUNWAY' && clearance === 'TAXI';
+    if (clearance && !waitingOnApproach && !waitingAtRunway) return null;
 
     const candidate = this.deriveRequest(aircraft, runway, nowSeconds);
     if (!candidate) return null;
@@ -148,7 +149,11 @@ export class RequestGenerator {
     if (aircraft.phase !== 'WAITING_BEFORE_RUNWAY') return null;
     if (!runway) return null;
 
-    const text = this.phrases.readyForDeparture(aircraft.callsign);
+    const text = this.phrases.readyForDeparture(
+      aircraft.callsign,
+      this.positionName('TOWER'),
+      runway,
+    );
 
     // One id for both the request and its message, so a UI can correlate them.
     const requestId = this.ids.take();
@@ -166,6 +171,7 @@ export class RequestGenerator {
         to: this.positionName('TOWER'),
         section: 'TOWER',
         text,
+        textJa: `滑走路 ${runway.designation} 手前で待機中。出発準備完了。`,
         atSeconds: nowSeconds,
         priority: 'URGENT',
         aircraftId: aircraft.id,
@@ -177,7 +183,12 @@ export class RequestGenerator {
   private tryPushback(aircraft: AircraftState, nowSeconds: Seconds): PilotRequest | null {
     if (aircraft.phase !== 'AT_GATE') return null;
 
-    const text = this.phrases.pushbackRequest(this.positionName('GROUND'), aircraft.callsign);
+    const stand = aircraft.assignedGate?.replace(/^GATE_/, '');
+    const text = this.phrases.pushbackRequest(
+      this.positionName('GROUND'),
+      aircraft.callsign,
+      stand,
+    );
 
     // One id for both the request and its message, so a UI can correlate them.
     const requestId = this.ids.take();
@@ -195,6 +206,7 @@ export class RequestGenerator {
         to: this.positionName('GROUND'),
         section: 'GROUND',
         text,
+        textJa: `${stand ? `スポット ${stand} から` : ''}プッシュバックを要求。`,
         atSeconds: nowSeconds,
         priority: 'NORMAL',
         aircraftId: aircraft.id,
@@ -208,13 +220,14 @@ export class RequestGenerator {
     runway: RunwayData | null,
     nowSeconds: Seconds,
   ): PilotRequest | null {
-    if (aircraft.phase !== 'PUSHBACK') return null;
+    if (aircraft.phase !== 'PUSHBACK' && aircraft.phase !== 'TAXI_OUT') return null;
+    if (aircraft.taxiRouteNodeIds?.length) return null;
     if (!runway) return null;
 
     const text = this.phrases.taxiRequest(
       this.positionName('GROUND'),
       aircraft.callsign,
-      'holding point',
+      '',
       runway,
     );
 
@@ -234,6 +247,7 @@ export class RequestGenerator {
         to: this.positionName('GROUND'),
         section: 'GROUND',
         text,
+        textJa: `滑走路 ${runway.designation} への地上走行を要求。`,
         atSeconds: nowSeconds,
         priority: 'NORMAL',
         aircraftId: aircraft.id,
@@ -250,11 +264,7 @@ export class RequestGenerator {
     if (aircraft.phase !== 'FINAL_APPROACH') return null;
     if (!runway) return null;
 
-    const text = this.phrases.informationRequest(
-      this.positionName('TOWER'),
-      aircraft.callsign,
-      'landing clearance',
-    );
+    const text = this.phrases.reachingFinal(aircraft.callsign, runway, this.positionName('TOWER'));
 
     // One id for both the request and its message, so a UI can correlate them.
     const requestId = this.ids.take();
@@ -272,6 +282,7 @@ export class RequestGenerator {
         to: this.positionName('TOWER'),
         section: 'TOWER',
         text,
+        textJa: `滑走路 ${runway.designation} へ最終進入中。`,
         atSeconds: nowSeconds,
         priority: 'URGENT',
         aircraftId: aircraft.id,
@@ -290,8 +301,10 @@ export class RequestGenerator {
     return buildMessage(this.ids.take(), {
       type: 'PILOT_REPORT',
       from: aircraft.callsign,
-      to: this.getPositions().ground,
+      to: this.getPositions().tower,
+      section: 'TOWER',
       text: this.phrases.vacatedRunway(aircraft.callsign, runway),
+      textJa: `滑走路 ${runway.designation} から離脱。`,
       atSeconds: nowSeconds,
       priority: 'NORMAL',
       aircraftId: aircraft.id,
@@ -311,10 +324,15 @@ export class RequestGenerator {
       from: aircraft.callsign,
       to: this.getPositions().tower,
       text: this.phrases.reachingFinal(aircraft.callsign, runway),
+      textJa: `滑走路 ${runway.designation} へ最終進入中。`,
       atSeconds: nowSeconds,
       priority: 'NORMAL',
       aircraftId: aircraft.id,
     });
+  }
+
+  deferRetry(request: PilotRequest, now: Seconds): void {
+    this.emitted.set(`${request.aircraftId}:${request.kind}`, now);
   }
 
   /** Forget emission history, for a reset. */

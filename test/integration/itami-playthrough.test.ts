@@ -98,21 +98,31 @@ describe('Itami playthrough integration', () => {
     expect(engine.getAirport().icaoCode).toBe('FAKE');
   });
 
-  it('an aircraft can taxi to the Itami holding point and take off', () => {
+  it('logs clearances and the runway vacated report without handoff transmissions', () => {
     const engine = new SimulationEngine({ seed: 7 });
     engine.loadScenario(itamiScenario());
+    engine.setPlayerDuty('DELIVERY');
+    engine.runTicks(120_000);
+    const messages = engine.getRadioSystem().messageLog.map(({ message }) => message);
 
-    // Run long enough for pushback, taxi and a takeoff attempt. The departure is
-    // scheduled at T+60; give it ten minutes of game time at high speed.
-    for (let i = 0; i < 600; i += 1) {
-      engine.advanceRealTime(1);
-    }
+    expect(
+      messages.filter(
+        (message) =>
+          message.aircraftId === 'ITM-DEP' &&
+          (message.text.includes('contact ') || message.text.includes('cleared for takeoff')),
+      ),
+    ).toMatchObject([
+      { from: 'Osaka Tower', to: 'TEST1' },
+      { from: 'TEST1', to: 'Osaka Tower' },
+    ]);
 
-    const aircraft = engine.getAircraftManager().getAll();
-    expect(aircraft.length).toBeGreaterThan(0);
-
-    // At least one aircraft should have left the gate area.
-    const moved = aircraft.some((a) => a.phase !== 'AT_GATE');
-    expect(moved).toBe(true);
-  });
+    const arrivalMessages = messages.filter((message) => message.aircraftId === 'ITM-ARR');
+    expect(
+      arrivalMessages.filter(
+        (message) => message.text.includes('contact ') || message.type === 'PILOT_REPORT',
+      ),
+    ).toMatchObject([
+      { from: 'TEST2', to: 'Osaka Tower', text: 'TEST2, runway three two left vacated' },
+    ]);
+  }, 30_000);
 });
