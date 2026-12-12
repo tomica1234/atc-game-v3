@@ -68,10 +68,12 @@ test.describe('full tutorial playthrough (UI-only)', () => {
     await page.locator('[data-command="CLEAR_TAKEOFF"]').click();
 
     // The pilot repeats the runway and takeoff clearance on the same frequency.
-    await expect(page.locator('.radio-row').filter({ hasText: '復唱 · 滑走路' })).toContainText(
-      /cleared for takeoff, JAL123/i,
-      { timeout: 30_000 },
-    );
+    await expect(
+      page
+        .locator('.radio-row')
+        .filter({ hasText: '復唱 · 滑走路' })
+        .filter({ hasText: /cleared for takeoff, JAL123/i }),
+    ).toContainText(/cleared for takeoff, JAL123/i, { timeout: 30_000 });
 
     // Step 9: Verify the aircraft phase changed (strip should update or disappear)
     // The strip may show a different state or the aircraft moves off the list.
