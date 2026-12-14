@@ -4,6 +4,15 @@ const click = (page: Page, selector: string) => page.locator(selector).dispatchE
 
 /** Exercise actual time and UI transitions without paying for 30 minutes of frame rendering. */
 async function start(page: Page, day = 0, mapOnly = true) {
+  // Browser tests verify transmitted text without playing unexpectedly loud system voices.
+  await page.addInitScript(() => {
+    const synth = window.speechSynthesis;
+    (window as Window & { spoken: string[] }).spoken = [];
+    synth.speak = (utterance) => {
+      (window as Window & { spoken: string[] }).spoken.push(utterance.text);
+      queueMicrotask(() => utterance.onend?.({} as SpeechSynthesisEvent));
+    };
+  });
   if (mapOnly)
     await page.addInitScript(() => {
       const proto = HTMLCanvasElement.prototype;
@@ -388,4 +397,20 @@ test('voice picker supports delayed English voices, preview and persisted select
   await expect(page.locator('#towerVoice')).toHaveValue('Daniel');
   await expect(page.locator('#pilotVoice')).toHaveValue('Allison (Enhanced)');
   await expect(page.locator('#tempo')).toHaveValue('89');
+});
+
+test('radio audio follows the selected aircraft while keeping other traffic in the log', async ({
+  page,
+}) => {
+  const advance = await start(page);
+  await click(page, '#audio');
+  await advance(100);
+  await expect(page.locator('#log')).toContainText('ANA202');
+  expect(
+    await page.evaluate(() => (window as Window & { spoken: string[] }).spoken.join(' ')),
+  ).not.toContain('All Nippon two zero two');
+  await command(page, 'ANA202', 'clear');
+  await expect
+    .poll(() => page.evaluate(() => (window as Window & { spoken: string[] }).spoken.join(' ')))
+    .toContain('All Nippon two zero two');
 });

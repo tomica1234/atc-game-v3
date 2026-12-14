@@ -132,6 +132,7 @@ export function openDesk(
     until = performance.now() + 4600;
   }
   const voice = radio(game, log, options, note);
+  voice.focus(selected?.id);
   const sound = ambience(game, options);
   const updateSound = (): void => {
     voice.configure();
@@ -151,6 +152,7 @@ export function openDesk(
     chosen: () => selected,
     sync: (id) => {
       selected = game.visible.find((p) => p.id === id) ?? priority(game);
+      voice.focus(selected?.id);
       staged = undefined;
       cache = '';
       get('event').hidden = true;
@@ -187,6 +189,7 @@ export function openDesk(
     if (p.phase === 'done' || p.release > game.time) return;
     if (view === 5) setView(0);
     selected = p;
+    voice.focus(p.id);
     staged = undefined;
     field?.reset();
     changed = true;
@@ -413,6 +416,7 @@ export function openDesk(
       !game.visible.some((p) => urgent(p, game));
     if (!selected || (selected.phase === 'done' && !climbing)) {
       selected = priority(game);
+      voice.focus(selected?.id);
       staged = undefined;
       field?.reset();
     }

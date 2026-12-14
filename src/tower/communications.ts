@@ -16,12 +16,14 @@ export function radio(
   speaking: () => boolean;
   rebuild: (restore: () => void) => void;
   stop: () => void | undefined;
+  focus: (callsign: string | undefined) => void;
 } {
   const voice = createRadioSpeech();
   const reports = new Map<Plane, string>(),
     warned = new Set<Plane>();
   const replies: { at: number; p: Plane; text: string; ground: boolean }[] = [];
   let serial = 0;
+  let focused: string | undefined;
   let reconstructing = false;
   function rebuild(restore: () => void): void {
     voice?.cancel();
@@ -84,8 +86,7 @@ export function radio(
     list.prepend(row);
     if (list.children.length > 50) list.lastElementChild?.remove();
     if (reconstructing) return;
-    if (control) voice?.replay(message);
-    else voice?.speak(message);
+    if (p.id === focused) voice?.speak(message);
   }
   function order(p: Plane, o: Order): void {
     const line = game.phrase(p, o);
@@ -155,5 +156,10 @@ export function radio(
     speaking: () => voice?.isSpeaking ?? false,
     rebuild,
     stop: () => voice?.cancel(),
+    focus: (callsign) => {
+      if (focused === callsign) return;
+      focused = callsign;
+      voice?.cancel();
+    },
   };
 }
