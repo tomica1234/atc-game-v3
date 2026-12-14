@@ -25,6 +25,7 @@ import {
 import { rainReport } from './weather';
 import { guide } from './start';
 import { chart } from './map';
+import { runwayConflict } from './collision';
 import { ambience } from './ambience';
 import { radar } from './radar';
 import { timeline } from './timeline';
@@ -58,6 +59,7 @@ export function openDesk(
 ): void {
   const day = days[stage]!;
   const game = new Tower(day);
+  game.collisionCheck = (plane, order) => runwayConflict(game, plane, order);
   root.innerHTML = `<main class="desk">
  <header class="console-bar">
    ${brand}<section class="identity"><b>ITM</b><span>大阪国際空港</span></section>
@@ -221,6 +223,9 @@ export function openDesk(
       'push',
       'taxi',
       'far',
+      'taxiW1',
+      'taxiW2',
+      'taxiC1',
       'cross',
       'depart',
       'lineup',
@@ -549,7 +554,7 @@ export function openDesk(
     review.checkpoint(true);
     open(`<span class="modal-kicker">SCENARIO ${pad(stage + 1)} / ${day.title}</span>
    <h2>一時停止</h2><p>${day.brief}</p>
-   <p>${game.completed} / ${game.planes.length} 便完了 ・ 復行 ${game.misses} ・ 遅延 ${game.delays}</p>
+   <p>${game.accident ? game.accident + '。指示を見直して最初から再挑戦できます。' : ''}${game.completed} / ${game.planes.length} 便完了 ・ 復行 ${game.misses} ・ 遅延 ${game.delays}</p>
    ${mixer(options)}
    <div class="modal-buttons">
    <button class="primary" id="resume">${icon('play')} 管制を再開</button>
@@ -622,10 +627,10 @@ export function openDesk(
     if (high && game.stars) save('record.' + stage, { stars: game.stars, points: game.points });
     const success = game.stars > 0;
     const unlocked = success && stage + 1 < days.length;
-    open(`<span class="modal-kicker">${pad(stage + 1)} ${day.title}</span><h2>${success ? '全便の管制を完了' : '勤務時間終了'}</h2>
+    open(`<span class="modal-kicker">${pad(stage + 1)} ${day.title}</span><h2>${game.accident ? '事故発生　勤務終了' : success ? '全便の管制を完了' : '勤務時間終了'}</h2>
    <div class="outcome"><b>${game.points.toLocaleString('en-US')} pt</b>
    ${[0, 1, 2].map((i) => '<span class="' + (i < game.stars ? 'won' : '') + '">' + icon('star') + '</span>').join('')} ${high && success ? 'BEST' : ''}</div>
-   <p>${game.completed} / ${game.planes.length} 便完了 ・ 復行 ${game.misses} ・ 遅延 ${game.delays}</p>
+   <p>${game.accident ? game.accident + '。指示を見直して最初から再挑戦できます。' : ''}${game.completed} / ${game.planes.length} 便完了 ・ 復行 ${game.misses} ・ 遅延 ${game.delays}</p>
    <div class="modal-buttons"><button class="primary" id="again">${unlocked ? '次のシナリオへ' : 'もう一度挑戦'} ${icon('arrow')}</button>
    <button id="review">リプレイ</button><button id="home">シナリオ選択</button></div>
    <div class="review-tip">便を選ぶと、離着陸や遅延・復行の直前から再生します。</div>

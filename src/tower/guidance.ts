@@ -15,6 +15,7 @@ import {
 export function actionName(p: Plane, o: Order): string {
   if (o === 'cross' && !p.arriving) return 'C1 通過許可';
   if (o === 'taxi' && p.type === 'B738') return 'W2 経由で誘導';
+  if (o === 'change' && !p.arriving) return p.strip === '32L' ? '32R に変更' : '32L に変更';
   if (o === 'change') return p.strip === '32R' ? '32L に変更' : '32R に変更';
   return orders[o];
 }

@@ -77,7 +77,7 @@ describe('Itami arrivals in the shared map and 3D frame', () => {
       expect(p.phase).toBe('land');
     },
   );
-  it('applies the same occupancy interval in both command orders', () => {
+  it('allows tower clearances in either order so route geometry can resolve conflicts', () => {
     for (const issueArrivalFirst of [false, true]) {
       const game = new Tower({ ...days[1]!, incoming: [309] });
       const inbound = game.planes.find((f) => f.arriving)!;
@@ -88,10 +88,10 @@ describe('Itami arrivals in the shared map and 3D frame', () => {
       game.advance(150);
       if (issueArrivalFirst) {
         expect(game.command(inbound, 'clear')).toBe(true);
-        expect(game.command(out, 'depart')).toBe(false);
+        expect(game.command(out, 'depart')).toBe(true);
       } else {
         expect(game.command(out, 'depart')).toBe(true);
-        expect(game.command(inbound, 'clear')).toBe(false);
+        expect(game.command(inbound, 'clear')).toBe(true);
       }
     }
   });

@@ -110,7 +110,9 @@ test('a 787 follows W1 and respects a near-runway arrival', async ({ page }) => 
   await advance(1);
   await command(page, 'JAL103', 'push');
   await advance(92);
-  await expect(page.locator('[data-order="taxi"]')).toBeHidden();
+  await expect(page.locator('[data-order="taxiW1"]')).toBeVisible();
+  await expect(page.locator('[data-order="taxiW2"]')).toBeVisible();
+  await expect(page.locator('[data-order="taxiC1"]')).toBeVisible();
   await command(page, 'JAL103', 'far');
   await advance(249);
   await command(page, 'JAL103', 'cross');

@@ -150,7 +150,7 @@ export class BrowserRadioSpeech implements SpeechOutput {
       );
       if (voice) utterance.voice = voice;
       utterance.lang = voice?.lang ?? 'en-US';
-      utterance.pitch = 1;
+      utterance.pitch = controller ? 0.94 : 1.02;
       utterance.volume = this.options.volume;
       utterance.rate = Math.min(2, Math.max(0.5, this.options.rate + (controller ? 0 : 0.04)));
       utterance.onend = done;

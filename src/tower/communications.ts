@@ -90,7 +90,7 @@ export function radio(
   }
   function order(p: Plane, o: Order): void {
     const line = game.phrase(p, o);
-    const ground = ['push', 'taxi', 'far', 'park'].includes(o);
+    const ground = ['push', 'taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1', 'park'].includes(o);
     say(p, p.id + ', ' + game.instruction(p, o) + '.', ground, 'atc');
     const answer =
       o === 'continue'

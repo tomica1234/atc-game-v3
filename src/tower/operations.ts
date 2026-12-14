@@ -184,6 +184,9 @@ export interface Plane {
 }
 export type Order =
   | 'far'
+  | 'taxiW1'
+  | 'taxiW2'
+  | 'taxiC1'
   | 'cross'
   | 'change'
   | 'lineup'
@@ -197,6 +200,9 @@ export type Order =
   | 'around';
 export const orders: Record<Order, string> = {
   far: 'W1 経由で誘導',
+  taxiW1: 'W1 経由で地上走行',
+  taxiW2: 'W2 経由で地上走行',
+  taxiC1: 'C1 経由で地上走行',
   cross: '32R 横断許可',
   change: '滑走路変更',
   lineup: '進入待機',
@@ -300,6 +306,8 @@ export class Tower {
   chain = 0;
   planes: Plane[];
   events: string[] = [];
+  accident?: string;
+  collisionCheck?: (plane: Plane, order: Order) => Plane | undefined;
   readonly near: Strip = '32R';
   constructor(readonly day: Day) {
     const make =
@@ -341,6 +349,7 @@ export class Tower {
   reset(): void {
     const initial = new Tower(this.day);
     this.time = this.chain = this.points = this.misses = this.delays = 0;
+    delete this.accident;
     this.events.length = 0;
     this.planes.forEach((plane, i) => {
       delete plane.circuitStart;
@@ -357,7 +366,7 @@ export class Tower {
     return this.planes.filter((p) => p.phase === 'done').length;
   }
   get finished(): boolean {
-    return this.time >= this.day.limit || this.completed === this.planes.length;
+    return !!this.accident || this.time >= this.day.limit || this.completed === this.planes.length;
   }
   get stars(): number {
     return this.completed < this.planes.length ? 0 : this.misses ? 1 : this.delays ? 2 : 3;
@@ -393,6 +402,9 @@ export class Tower {
         return 'pushback approved, facing southeast';
       case 'taxi':
       case 'far':
+      case 'taxiW1':
+      case 'taxiW2':
+      case 'taxiC1':
         return p.strip === '32L'
           ? 'taxi via ' + lane + ', Alpha, hold short of Charlie one'
           : 'taxi to holding point runway ' + name + ' via ' + lane + ', Alpha, Charlie one';
@@ -433,11 +445,9 @@ export class Tower {
     return !!c && start < c[1] && start + duration > c[0];
   }
   options(p: Plane): Order[] {
-    if (p.phase === 'ready' && p.type === 'B738') return ['taxi', 'far'];
-    if (p.phase === 'ready' && p.heavy) return ['far'];
-    if (p.phase === 'inbound' && this.day.reassign && p.type === 'B738' && !p.changed)
+    if (p.phase === 'ready') return ['taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1', 'change'];
+    if (p.phase === 'inbound' && !p.changed && p.eta - this.time >= 180)
       return ['clear', 'continue', 'slow', 'change'];
-    if (p.phase === 'inbound' && p.type === 'DH8D') return ['clear', 'continue'];
     return actions[p.phase] ?? [];
   }
   reason(p: Plane, o: Order): string {
@@ -446,7 +456,7 @@ export class Tower {
     if (returning(p, this.time)) return '復行経路を飛行中';
     if (o === 'continue' && p.continued) return '継続指示済み';
     if (o === 'slow' && (p.slowed || left < 100)) return p.slowed ? '減速済み' : '進入終盤';
-    if (o === 'change' && left < 180) return '変更期限を超過';
+    if (o === 'change' && p.arriving && left < 180) return '変更期限を超過';
     // Only one aircraft may be pushed into the common apron taxilane at a time.
     // Spot 14's lead-out intersects the inbound path to the central stands.
     if (o === 'push') {
@@ -465,7 +475,7 @@ export class Tower {
       );
       if (q) return q.id + ' が駐機場付近で待機';
     }
-    if (o === 'taxi' || o === 'far' || o === 'park') {
+    if (['taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1', 'park'].includes(o)) {
       if (this.taxiway) return this.taxiway.id + ' が誘導路Aを使用中';
       if (
         o !== 'park' &&
@@ -479,32 +489,12 @@ export class Tower {
         return 'C1に先行機';
     }
     const strip = o === 'cross' ? this.near : p.strip;
-    const occupied = this.occupied(strip);
-    if (o === 'lineup' && this.planes.some((a) => a.strip === strip && a.phase === 'final'))
-      return '着陸許可済み';
     if (o === 'clear') {
       if (!onFinal(p, this.time)) return '8 NMで進入報告予定';
-      if (
-        this.planes.some(
-          (a) =>
-            a.strip === strip &&
-            ['exit', 'final', 'land', 'returnWait', 'crossIn'].includes(a.phase) &&
-            a !== p,
-        )
-      )
-        return '先行到着機を誘導';
-      if (
-        occupied &&
-        (occupied.end + timing.spacing > p.eta ||
-          occupied.phase === 'lined' ||
-          occupied.phase === 'lineup')
-      )
-        return '滑走路使用中';
       if (strip === this.near && this.inspection(p.eta, timing.land)) return '点検と重複';
     }
     if (o === 'cross' || o === 'depart' || o === 'lineup') {
       const d = runwayDuration(p, o);
-      if (occupied && occupied !== p) return occupied.id + ' 滑走路使用中';
       if (o === 'cross') {
         if (p.arriving && this.planes.some((a) => a.phase === 'exit' || a.phase === 'park'))
           return '出口に先行機';
@@ -515,21 +505,33 @@ export class Tower {
           return 'B誘導路に先行機';
       }
       if (strip === this.near && this.inspection(this.time, d)) return '点検と重複';
-      if (
-        this.planes.some(
-          (a) => a.strip === strip && a.phase === 'final' && a.eta < this.time + d + timing.spacing,
-        )
-      )
-        return '着陸機が接近';
     }
     return '';
   }
   command(p: Plane, o: Order): boolean {
     if (this.reason(p, o)) return false;
+    const crash = this.collisionCheck?.(p, o);
+    if (crash) {
+      this.accident = p.id + ' と ' + crash.id + ' が滑走路上で交錯';
+      this.events.push('事故　' + this.accident + '。勤務終了');
+      return true;
+    }
     switch (o) {
       case 'far':
       case 'taxi':
-        p.entry = o === 'far' ? 'W1' : p.type === 'B738' ? 'W2' : 'C1';
+      case 'taxiW1':
+      case 'taxiW2':
+      case 'taxiC1':
+        p.entry =
+          o === 'far' || o === 'taxiW1'
+            ? 'W1'
+            : o === 'taxiW2'
+              ? 'W2'
+              : o === 'taxiC1'
+                ? 'C1'
+                : p.type === 'B738'
+                  ? 'W2'
+                  : 'C1';
         this.set(p, 'taxi', timing.taxi);
         break;
       case 'change': {

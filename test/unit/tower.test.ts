@@ -95,23 +95,18 @@ test('speed reduction preserves distance and moves the clearance window', () => 
   g.advance(6);
   expect(g.command(p, 'clear')).toBe(true);
 });
-test('crossings are protected from a cleared arrival, landing and inspection', () => {
+test('crossing clearances are evaluated by aircraft position and runway inspection', () => {
   const g = new Tower(days[5]!);
   const p = g.planes[0]!,
     a = g.planes.find((p) => p.arriving)!;
   g.command(p, 'push');
   g.advance(90);
-  expect(g.command(p, 'taxi')).toBe(false);
   g.command(p, 'far');
   g.advance(210);
   expect(g.command(a, 'clear')).toBe(true);
-  expect(g.command(p, 'cross')).toBe(false);
-  g.advance(40);
-  expect(g.command(p, 'cross')).toBe(false);
-  g.advance(400);
-  expect(g.command(p, 'cross')).toBe(false);
-  g.advance(145);
   expect(g.command(p, 'cross')).toBe(true);
+  g.advance(40);
+  expect(p.phase).toBe('bravo');
 });
 test('line up holds the runway until released', () => {
   const g = new Tower(days[1]!);

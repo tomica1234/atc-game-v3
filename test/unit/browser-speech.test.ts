@@ -82,7 +82,7 @@ describe('BrowserRadioSpeech', () => {
         voice: enhanced,
         lang: 'en-US',
         volume: 1,
-        pitch: 1,
+        pitch: 0.94,
         rate: 0.9,
       });
       speech.replay(
@@ -181,7 +181,7 @@ it('keeps explicit controller and pilot voices and falls back gracefully when a 
   try {
     speech.setOptions({ towerVoice: 'Daniel', pilotVoice: 'Samantha (Enhanced)', rate: 0.89 });
     speech.speak(makeMessage({ type: 'CONTROLLER_INSTRUCTION' }));
-    expect(synth.spoken[0]).toMatchObject({ voice: voices[1], rate: 0.89, pitch: 1 });
+    expect(synth.spoken[0]).toMatchObject({ voice: voices[1], rate: 0.89, pitch: 0.94 });
     speech.replay(makeMessage({ type: 'PILOT_READBACK', from: 'ANA202' }));
     expect(synth.spoken[1]).toMatchObject({ voice: voices[2] });
     speech.setOptions({ towerVoice: 'removed', pilotVoice: 'Whisper (English)' });
