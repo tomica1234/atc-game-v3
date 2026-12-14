@@ -542,6 +542,11 @@ function ground(p: Plane, phase: Phase, t: number, duration: number): Pose {
   return out;
 }
 export function pose(p: Plane, t: number): Pose {
+  if (p.phase === 'groundHold' && p.heldPhase) {
+    const total =
+      p.heldPhase === 'park' ? timing.park : p.heldPhase === 'taxiC1' ? timing.taxiC1 : timing.taxi;
+    return ground(p, p.heldPhase, (p.heldProgress ?? 0) * total, total);
+  }
   const elapsed = t - p.start,
     duration = p.end - p.start;
   switch (p.phase) {
@@ -661,6 +666,7 @@ export function routeGuide(p: Plane, preview?: Order): XY[] {
     returnWait: ['crossIn'],
     crossIn: ['crossIn'],
     park: ['park'],
+    groundHold: p.heldPhase ? [p.heldPhase] : [],
     exit: ['park'],
   };
   const path = (planned ?? phases[subject.phase] ?? []).flatMap(

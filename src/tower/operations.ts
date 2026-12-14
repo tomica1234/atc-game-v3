@@ -140,6 +140,7 @@ export type Phase =
   | 'land'
   | 'exit'
   | 'park'
+  | 'groundHold'
   | 'done';
 export const labels: Record<Phase, string> = {
   crossWait: 'C1 手前で待機',
@@ -162,6 +163,7 @@ export const labels: Record<Phase, string> = {
   land: '着陸滑走中',
   exit: '誘導待ち',
   park: '駐機場へ走行中',
+  groundHold: 'その場で待機',
   done: '完了',
 };
 export interface Plane {
@@ -193,6 +195,8 @@ export interface Plane {
   delayReason?: string;
   groundWait: number;
   taxiQueued?: boolean;
+  heldPhase?: Phase;
+  heldProgress?: number;
 }
 export type Order =
   | 'far'
@@ -211,6 +215,8 @@ export type Order =
   | 'slow'
   | 'clear'
   | 'park'
+  | 'groundHold'
+  | 'resumeGround'
   | 'around';
 export const orders: Record<Order, string> = {
   far: 'W1 経由で誘導',
@@ -229,6 +235,8 @@ export const orders: Record<Order, string> = {
   slow: '減速 130 kt',
   clear: '着陸許可',
   park: '駐機場へ誘導',
+  groundHold: 'その場で待機',
+  resumeGround: '走行を再開',
   around: '復行指示',
 };
 const actions: Partial<Record<Phase, Order[]>> = {
@@ -236,13 +244,16 @@ const actions: Partial<Record<Phase, Order[]>> = {
   ready: ['taxi'],
   hold: ['holdShort', 'depart', 'lineup'],
   taxiQueue: [],
-  taxiC1: [],
+  taxiC1: ['groundHold'],
   lined: ['depart'],
   crossWait: ['cross'],
   returnWait: ['cross'],
   inbound: ['clear', 'continue', 'slow'],
   final: ['around'],
   exit: ['park'],
+  taxi: ['groundHold'],
+  park: ['groundHold'],
+  groundHold: ['resumeGround'],
 };
 export const timing = {
   push: 90,
@@ -380,6 +391,8 @@ export class Tower {
       delete plane.circuitStart;
       delete plane.circuitDuration;
       delete plane.taxiQueued;
+      delete plane.heldPhase;
+      delete plane.heldProgress;
       delete plane.pushEndedAt;
       delete plane.award;
       delete plane.delayReason;
@@ -463,6 +476,10 @@ export class Tower {
         return 'runway ' + name + ', cleared to land';
       case 'park':
         return 'taxi to spot ' + digits(p.spot) + ' via Alpha, ' + lane;
+      case 'groundHold':
+        return 'stop immediately, hold position';
+      case 'resumeGround':
+        return 'continue taxiing';
       case 'around':
         return 'go around, I say again, go around';
     }
@@ -527,9 +544,6 @@ export class Tower {
       );
       if (q) return q.id + ' が駐機場付近で待機';
     }
-    if (['taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1', 'park'].includes(o)) {
-      if (this.taxiway) return this.taxiway.id + ' が誘導路Aを使用中';
-    }
     const strip = o === 'cross' ? this.near : p.strip;
     if (o === 'clear') {
       if (!onFinal(p, this.time)) return '8 NMで進入報告予定';
@@ -555,7 +569,9 @@ export class Tower {
   }
   command(p: Plane, o: Order): boolean {
     if (this.reason(p, o)) return false;
-    const crash = this.collisionCheck?.(p, o);
+    const crash = ['groundHold', 'resumeGround'].includes(o)
+      ? undefined
+      : this.collisionCheck?.(p, o);
     if (crash) {
       this.accident = p.id + ' と ' + crash.id + ' が滑走路上で交錯';
       this.events.push('事故　' + this.accident + '。勤務終了');
@@ -635,6 +651,25 @@ export class Tower {
       case 'park':
         this.set(p, 'park', timing.park);
         break;
+      case 'groundHold':
+        p.heldPhase = p.phase;
+        p.heldProgress = Math.max(0, Math.min(1, (this.time - p.start) / (p.end - p.start)));
+        p.phase = 'groundHold';
+        p.start = this.time;
+        p.end = Number.POSITIVE_INFINITY;
+        break;
+      case 'resumeGround': {
+        const phase = p.heldPhase ?? 'taxi';
+        const progress = p.heldProgress ?? 0;
+        const total =
+          phase === 'park' ? timing.park : phase === 'taxiC1' ? timing.taxiC1 : timing.taxi;
+        p.phase = phase;
+        p.start = this.time - total * progress;
+        p.end = this.time + total * (1 - progress);
+        delete p.heldPhase;
+        delete p.heldProgress;
+        break;
+      }
       case 'push':
         this.set(p, 'push', timing.push);
         p.pushEndedAt = p.end;

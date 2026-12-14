@@ -238,6 +238,8 @@ export function openDesk(
       'slow',
       'change',
       'park',
+      'groundHold',
+      'resumeGround',
       'around',
     ] as Order[]
   ).map((o) => {
