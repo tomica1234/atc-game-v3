@@ -26,7 +26,7 @@ import {
 import { rainReport } from './weather';
 import { guide } from './start';
 import { chart } from './map';
-import { runwayConflict } from './collision';
+import { groundConflict, runwayConflict } from './collision';
 import { ambience } from './ambience';
 import { radar } from './radar';
 import { timeline } from './timeline';
@@ -61,6 +61,7 @@ export function openDesk(
   const day = days[stage]!;
   const game = new Tower(day);
   game.collisionCheck = (plane, order) => runwayConflict(game, plane, order);
+  game.groundCollisionAt = (time) => groundConflict(game, time);
   root.innerHTML = `<main class="desk">
  <header class="console-bar">
    ${brand}<section class="identity"><b>ITM</b><span>大阪国際空港</span></section>
@@ -799,7 +800,6 @@ export function openDesk(
             'taxi',
             'taxiQueue',
             'taxiC1',
-            'groundQueue',
             'crossWait',
             'crossOut',
             'bravo',

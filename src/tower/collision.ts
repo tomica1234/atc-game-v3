@@ -67,3 +67,25 @@ export function runwayConflict(game: Tower, plane: Plane, order: Order): Plane |
   }
   return undefined;
 }
+
+/** Detect actual contact between aircraft using or holding on a taxi route. */
+export function groundConflict(game: Tower, time: number): [Plane, Plane] | undefined {
+  const ground = game.planes.filter((p) => {
+    const phase = p.phase === 'groundHold' ? p.heldPhase : p.phase;
+    return p.release <= time && ['taxi', 'taxiQueue', 'taxiC1', 'park'].includes(phase ?? '');
+  });
+  for (let i = 0; i < ground.length; i++) {
+    const a = ground[i]!;
+    const pa = pose(a, time);
+    for (let j = i + 1; j < ground.length; j++) {
+      const b = ground[j]!;
+      const pb = pose(b, time);
+      if (
+        Math.hypot(pa.x - pb.x, pa.z - pb.z, pa.alt - pb.alt) <
+        (spans[a.type] + spans[b.type]) * 0.5
+      )
+        return [a, b];
+    }
+  }
+  return undefined;
+}
