@@ -98,16 +98,27 @@ export function radio(
   }
   function order(p: Plane, o: Order): void {
     const line = game.phrase(p, o);
-    const ground = ['push', 'taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1', 'park'].includes(o);
+    const ground = [
+      'push',
+      'taxi',
+      'far',
+      'taxiW1',
+      'taxiW2',
+      'taxiC1',
+      'park',
+      'holdShort',
+    ].includes(o);
     say(p, p.id + ', ' + game.instruction(p, o) + '.', ground, 'atc');
     const answer =
-      o === 'continue'
-        ? 'continuing approach'
-        : o === 'around'
-          ? 'going around'
-          : o === 'slow'
-            ? 'reducing to one three zero knots'
-            : line;
+      o === 'holdShort'
+        ? 'holding short of runway ' + runway(p.strip)
+        : o === 'continue'
+          ? 'continuing approach'
+          : o === 'around'
+            ? 'going around'
+            : o === 'slow'
+              ? 'reducing to one three zero knots'
+              : line;
     replies.push({ at: game.time + 1.4, p, text: answer + ', ' + p.id + '.', ground });
     if (o === 'continue') note(p.id + ' 進入継続。着陸許可は別に必要です');
     if (o === 'around') reports.set(p, 'around');
@@ -135,9 +146,15 @@ export function radio(
       const line: Partial<Record<typeof phase, string>> = {
         gate: 'request pushback',
         ready: 'ready to taxi',
+        taxiQueue: 'holding short of Charlie one',
+        taxiC1: 'taxiing to Charlie one',
         hold: 'ready for departure, runway ' + runway(p.strip),
         crossWait: 'holding short of Charlie one',
-        returnWait: 'runway three two left vacated, holding short of runway three two right',
+        returnWait:
+          'runway ' +
+          runway(p.strip) +
+          ' vacated, holding short of runway ' +
+          runway(parallel(p.strip)),
         approach: 'eight mile final, runway ' + runway(p.strip),
         exit: 'runway ' + runway(parallel(p.strip)) + ' vacated',
         around: 'going around',

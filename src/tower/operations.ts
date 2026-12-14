@@ -131,6 +131,8 @@ export type Phase =
   | 'push'
   | 'ready'
   | 'taxi'
+  | 'taxiQueue'
+  | 'taxiC1'
   | 'hold'
   | 'depart'
   | 'inbound'
@@ -151,6 +153,8 @@ export const labels: Record<Phase, string> = {
   push: 'プッシュバック中',
   ready: '地上走行待ち',
   taxi: '地上走行中',
+  taxiQueue: 'C1 手前で待機',
+  taxiC1: 'C1 へ進行中',
   hold: '滑走路手前',
   depart: '離陸滑走中',
   inbound: '進入中',
@@ -188,6 +192,7 @@ export interface Plane {
   award?: number;
   delayReason?: string;
   groundWait: number;
+  taxiQueued?: boolean;
 }
 export type Order =
   | 'far'
@@ -198,6 +203,7 @@ export type Order =
   | 'change'
   | 'reverse'
   | 'lineup'
+  | 'holdShort'
   | 'push'
   | 'taxi'
   | 'depart'
@@ -215,6 +221,7 @@ export const orders: Record<Order, string> = {
   change: '滑走路変更',
   reverse: '滑走路の向き変更',
   lineup: '進入待機',
+  holdShort: '滑走路手前で待機',
   push: 'プッシュバック許可',
   taxi: '地上走行許可',
   depart: '離陸許可',
@@ -227,7 +234,9 @@ export const orders: Record<Order, string> = {
 const actions: Partial<Record<Phase, Order[]>> = {
   gate: ['push'],
   ready: ['taxi'],
-  hold: ['depart', 'lineup'],
+  hold: ['holdShort', 'depart', 'lineup'],
+  taxiQueue: [],
+  taxiC1: [],
   lined: ['depart'],
   crossWait: ['cross'],
   returnWait: ['cross'],
@@ -240,6 +249,7 @@ export const timing = {
   retract: 10,
   detach: 8,
   taxi: 150,
+  taxiC1: 18,
   park: 130,
   cross: 35,
   lineup: 20,
@@ -280,6 +290,7 @@ export const groundStop: Phase[] = [
   'crossWait',
   'returnWait',
   'hold',
+  'taxiQueue',
   'lined',
 ];
 export function groundTime(p: Plane, time: number): number {
@@ -368,6 +379,7 @@ export class Tower {
     this.planes.forEach((plane, i) => {
       delete plane.circuitStart;
       delete plane.circuitDuration;
+      delete plane.taxiQueued;
       delete plane.pushEndedAt;
       delete plane.award;
       delete plane.delayReason;
@@ -426,7 +438,7 @@ export class Tower {
       case 'taxiW1':
       case 'taxiW2':
       case 'taxiC1':
-        return physicalStrip(p.strip) === '32L'
+        return physicalStrip(p.strip) === '32L' || p.taxiQueued
           ? 'taxi via ' + lane + ', Alpha, hold short of Charlie one'
           : 'taxi to holding point runway ' + name + ' via ' + lane + ', Alpha, Charlie one';
       case 'cross':
@@ -437,6 +449,8 @@ export class Tower {
         return 'expect runway ' + name;
       case 'reverse':
         return (p.arriving ? 'go around, ' : '') + 'expect runway ' + name;
+      case 'holdShort':
+        return 'hold short of runway ' + name;
       case 'lineup':
         return 'runway ' + name + ', line up and wait';
       case 'depart':
@@ -461,7 +475,19 @@ export class Tower {
       : '';
   }
   get taxiway(): Plane | undefined {
-    return this.planes.find((p) => p.phase === 'taxi' || p.phase === 'park');
+    return this.planes.find((p) => ['taxi', 'taxiQueue', 'taxiC1', 'park'].includes(p.phase));
+  }
+  private c1Occupied(except: Plane): boolean {
+    return this.planes.some(
+      (p) =>
+        p !== except &&
+        (p.phase === 'crossWait' ||
+          p.phase === 'crossOut' ||
+          p.phase === 'taxiQueue' ||
+          p.phase === 'taxiC1' ||
+          (p.phase === 'taxi' && p.taxiQueued) ||
+          (p.phase === 'hold' && p.entry === 'C1')),
+    );
   }
   inspection(start: number, duration: number): boolean {
     const c = this.day.closure;
@@ -469,7 +495,9 @@ export class Tower {
   }
   options(p: Plane): Order[] {
     if (p.phase === 'ready')
-      return ['taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1', 'change', 'reverse'];
+      return physicalStrip(p.strip) === '32R'
+        ? ['taxi', 'taxiC1', 'change', 'reverse']
+        : ['taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1', 'change', 'reverse'];
     if (p.phase === 'inbound' && !p.changed && p.eta - this.time >= 180)
       return ['clear', 'continue', 'slow', 'change', 'reverse'];
     return actions[p.phase] ?? [];
@@ -501,16 +529,6 @@ export class Tower {
     }
     if (['taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1', 'park'].includes(o)) {
       if (this.taxiway) return this.taxiway.id + ' が誘導路Aを使用中';
-      if (
-        o !== 'park' &&
-        this.planes.some(
-          (a) =>
-            a.phase === 'crossWait' ||
-            a.phase === 'crossOut' ||
-            (a.phase === 'hold' && physicalStrip(a.strip) === this.near),
-        )
-      )
-        return 'C1に先行機';
     }
     const strip = o === 'cross' ? this.near : p.strip;
     if (o === 'clear') {
@@ -550,15 +568,18 @@ export class Tower {
       case 'taxiW2':
       case 'taxiC1':
         p.entry =
-          o === 'far' || o === 'taxiW1'
-            ? 'W1'
-            : o === 'taxiW2'
-              ? 'W2'
-              : o === 'taxiC1'
-                ? 'C1'
-                : p.type === 'B738'
-                  ? 'W2'
-                  : 'C1';
+          physicalStrip(p.strip) === '32R'
+            ? 'C1'
+            : o === 'far' || o === 'taxiW1'
+              ? 'W1'
+              : o === 'taxiW2'
+                ? 'W2'
+                : o === 'taxiC1'
+                  ? 'C1'
+                  : p.type === 'B738'
+                    ? 'W2'
+                    : 'C1';
+        p.taxiQueued = this.c1Occupied(p);
         this.set(p, 'taxi', timing.taxi);
         break;
       case 'change': {
@@ -591,6 +612,8 @@ export class Tower {
         p.strip = reciprocal(p.strip);
         p.changed = true;
         p.shiftedAt = this.time;
+        break;
+      case 'holdShort':
         break;
       case 'cross':
         this.set(p, p.arriving ? 'crossIn' : 'crossOut', timing.cross);
@@ -712,6 +735,23 @@ export class Tower {
               this.set(p, 'exit');
               break;
             case 'taxi':
+              if (p.taxiQueued) {
+                if (this.c1Occupied(p)) {
+                  this.set(p, 'taxiQueue');
+                  p.end = this.time + 5;
+                } else {
+                  p.taxiQueued = false;
+                  this.set(p, 'taxiC1', timing.taxiC1);
+                }
+              } else this.set(p, physicalStrip(p.strip) === '32L' ? 'crossWait' : 'hold');
+              break;
+            case 'taxiQueue':
+              if (!this.c1Occupied(p)) {
+                p.taxiQueued = false;
+                this.set(p, 'taxiC1', timing.taxiC1);
+              } else p.end = this.time + 5;
+              break;
+            case 'taxiC1':
               this.set(p, physicalStrip(p.strip) === '32L' ? 'crossWait' : 'hold');
               break;
             case 'depart':

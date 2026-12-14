@@ -11,6 +11,7 @@ import {
   parallel,
   reciprocal,
   physicalStrip,
+  runway,
   type Tower,
   type Plane,
   type Order,
@@ -18,6 +19,7 @@ import {
 
 export function actionName(p: Plane, o: Order): string {
   if (o === 'cross' && !p.arriving) return 'C1 通過許可';
+  if (o === 'cross') return runway(parallel(p.strip)) + ' 横断許可';
   if (o === 'taxi' && p.type === 'B738') return 'W2 経由で誘導';
   if (o === 'change') return parallel(p.strip) + ' に変更';
   if (o === 'reverse') return reciprocal(p.strip) + ' 方向に変更';
@@ -138,16 +140,25 @@ export function hint(p: Plane, g: Tower): string {
     case 'push':
       return '機体が誘導路を向いたら、地上走行を指示できます。';
     case 'taxi':
+    case 'taxiQueue':
+    case 'taxiC1':
       return physicalStrip(p.strip) === '32L'
-        ? 'C1で停止します。32Rの到着機を確認してから通過を許可しましょう。'
-        : 'C1で停止します。点検予定と32Rの空きを確認しましょう。';
+        ? 'C1で停止します。' +
+            runway(parallel(p.strip)) +
+            'の到着機を確認してから通過を許可しましょう。'
+        : 'C1で停止します。点検予定と' + runway(p.strip) + 'の空きを確認しましょう。';
     case 'land':
       return physicalStrip(p.strip) === '32L'
-        ? 'W9から離脱後、C4で32Rの横断許可を待ちます。'
+        ? 'W9から離脱後、C4で' + runway(parallel(p.strip)) + 'の横断許可を待ちます。'
         : 'C6から離脱後、スポット ' + p.spot + ' までの地上走行を指示します。';
     case 'bravo':
     case 'crossOut':
-      return p.entry + 'で停止します。離陸許可は32Lへの進入機との間隔を確かめてから。';
+      return (
+        p.entry +
+        'で停止します。離陸許可は' +
+        runway(p.strip) +
+        'への進入機との間隔を確かめてから。'
+      );
     case 'crossIn':
       return '32Rを渡り切ったら、誘導路Aからスポット ' + p.spot + ' へ案内します。';
     case 'lineup':

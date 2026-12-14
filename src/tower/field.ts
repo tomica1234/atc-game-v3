@@ -9,7 +9,7 @@ import { airfield } from './apron';
 import { terminal } from './terminal';
 import { skyAndTerrain } from './scenery';
 import { fleet } from './fleet';
-import { inspectionPose, lengths, pose, smooth, tower, type Airport } from './itami';
+import { inspectionPose, lengths, pose, smooth, tower, type Airport, type XY } from './itami';
 import type { Plane, Tower } from './operations';
 import { compactTextures, type Quality } from './interface';
 
@@ -17,7 +17,13 @@ export interface SceneView {
   listener: () => Observer;
   reset: () => void;
   zoom: (ratio: number) => void;
-  draw: (view: number, p: Plane | undefined, dt: number, force: boolean) => void;
+  draw: (
+    view: number,
+    p: Plane | undefined,
+    dt: number,
+    force: boolean,
+    routePreview?: readonly XY[],
+  ) => void;
 }
 export function fieldView(
   root: HTMLElement,
@@ -45,6 +51,42 @@ export function fieldView(
   root.append(canvas);
   canvas.addEventListener('webglcontextlost', onLoss);
   const scene = new T.Scene();
+  const routeGroup = new T.Group();
+  scene.add(routeGroup);
+  let routeSignature = '';
+  function setRoutePreview(path?: readonly XY[]): void {
+    const signature = path?.map(([x, z]) => `${x.toFixed(1)},${z.toFixed(1)}`).join(';') ?? '';
+    if (signature === routeSignature) return;
+    routeSignature = signature;
+    for (const item of routeGroup.children) {
+      const mesh = item as T.Mesh;
+      mesh.geometry.dispose();
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => material.dispose());
+    }
+    routeGroup.clear();
+    const points = path?.filter(
+      ([x, z], i) => !i || Math.hypot(x - path[i - 1]![0], z - path[i - 1]![1]) > 0.5,
+    );
+    if (!points || points.length < 2) return;
+    const curve = new T.CatmullRomCurve3(
+      points.map(([x, z]) => new T.Vector3(x, 1.35, z)),
+      false,
+      'centripetal',
+      0.12,
+    );
+    const geometry = new T.TubeGeometry(curve, Math.max(32, points.length * 3), 0.8, 5, false);
+    const material = new T.MeshBasicMaterial({
+      color: '#54e8dc',
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const mesh = new T.Mesh(geometry, material);
+    mesh.renderOrder = 20;
+    routeGroup.add(mesh);
+  }
   const evening = game.day.hour >= 17,
     morning = game.day.hour === 7;
   const camera = new T.PerspectiveCamera(34, 1, 0.55, 62000);
@@ -286,8 +328,15 @@ export function fieldView(
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }
-  function draw(view: number, p: Plane | undefined, dt: number, force: boolean): void {
+  function draw(
+    view: number,
+    p: Plane | undefined,
+    dt: number,
+    force: boolean,
+    routePreview?: readonly XY[],
+  ): void {
     if (!canvas.isConnected) return;
+    setRoutePreview(routePreview);
     if (quality === 'auto' && lastDraw >= 0 && !dirty && dt > 0.117 && scale > 1 && game.time > 4) {
       scale = Math.max(1, scale - 0.09);
       dirty = true;

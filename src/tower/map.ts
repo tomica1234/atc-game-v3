@@ -12,7 +12,7 @@ import {
   type Airport,
   type XY,
 } from './itami';
-import { miles, returning, type Plane, type Tower } from './operations';
+import { miles, returning, type Order, type Plane, type Tower } from './operations';
 
 const jet = new Path2D(
   'M0 -12 Q1.45 -11 1.45 -8 L1.7 -3 10 2 10 4 1.6 2 1 8 4 10 4 11 -4 11 -4 10 -1 8 -1.6 2 -10 4 -10 2 -1.7 -3 -1.45 -8 Q-1.45 -11 0 -12',
@@ -31,7 +31,7 @@ export function chart(
   choose: (p: Plane) => void,
   changed: () => void,
 ): {
-  paint: (selected: Plane | undefined, mini: boolean) => void;
+  paint: (selected: Plane | undefined, mini: boolean, preview?: Order) => void;
   changeZoom: (factor: number, anchorX?: number, anchorY?: number) => void;
 } {
   const base = document.createElement('canvas');
@@ -276,7 +276,7 @@ export function chart(
       if (hit) choose(hit.p);
     },
   });
-  function paint(selected: Plane | undefined, mini: boolean): void {
+  function paint(selected: Plane | undefined, mini: boolean, preview?: Order): void {
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
     if (!width || !height) return;
@@ -316,12 +316,12 @@ export function chart(
         [8, 6],
       );
     }
-    if (selected)
+    if (selected && (preview || routeGuide(selected).length))
       line(
         ctx,
-        routeGuide(selected),
-        selected.arriving ? ice : gold,
-        small ? 1.35 : 2.7,
+        routeGuide(selected, preview),
+        preview ? '#72e9df' : selected.arriving ? ice : gold,
+        small ? 1.9 : preview ? 4.1 : 2.7,
         small ? [] : [7, 4],
       );
     const symbols = game.visible

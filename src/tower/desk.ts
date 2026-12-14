@@ -42,7 +42,7 @@ import {
   nextRequest,
   waiting,
 } from './guidance';
-import { pose, type Airport } from './itami';
+import { pose, routeGuide, type Airport } from './itami';
 import type { SceneView } from './field';
 import { playback, reviewControls } from './playback';
 import { reviewPoint, type Recording } from './recording';
@@ -121,6 +121,7 @@ export function openDesk(
     fallback = false,
     over = false,
     staged: Order | undefined,
+    previewOrder: Order | undefined,
     validUntil = 0;
   let changed = true,
     drawMap = true,
@@ -194,6 +195,7 @@ export function openDesk(
     selected = p;
     voice.focus(p.id);
     staged = undefined;
+    previewOrder = undefined;
     field?.reset();
     changed = true;
     drawMap = true;
@@ -230,6 +232,7 @@ export function openDesk(
       'cross',
       'depart',
       'lineup',
+      'holdShort',
       'clear',
       'continue',
       'slow',
@@ -242,6 +245,22 @@ export function openDesk(
     b.dataset.order = o;
     b.className = 'order';
     b.hidden = true;
+    const showPreview = (): void => {
+      previewOrder = o;
+      drawMap = true;
+      changed = true;
+    };
+    const clearPreview = (): void => {
+      if (previewOrder === o) {
+        previewOrder = undefined;
+        drawMap = true;
+        changed = true;
+      }
+    };
+    b.addEventListener('pointerenter', showPreview);
+    b.addEventListener('pointerleave', clearPreview);
+    b.addEventListener('focus', showPreview);
+    b.addEventListener('blur', clearPreview);
     b.onclick = () => {
       const p = selected;
       if (!p || sheet.open || game.finished || review.active) return;
@@ -260,6 +279,7 @@ export function openDesk(
         return;
       }
       if (!game.command(p, o)) return;
+      previewOrder = undefined;
       review.capture(p, o);
       staged = undefined;
       get('event').hidden = true;
@@ -297,9 +317,12 @@ export function openDesk(
     }
     const msg = p ? hint(p, game) : '次の便が交信するまで時間を進められます。';
     const cue = get('hint');
-    cue.hidden = !options.assist && (!p || !urgent(p, game));
+    cue.hidden = !previewOrder && !options.assist && (!p || !urgent(p, game));
     cue.classList.toggle('urgent', !!p && urgent(p, game));
-    statusText('hint', msg);
+    statusText(
+      'hint',
+      p && previewOrder ? actionName(p, previewOrder) + ' の経路を青緑の破線で表示中' : msg,
+    );
     const possible = p && !returning(p, game.time) ? game.options(p) : [];
     const reverseButton = document.getElementById('reverse-runway') as HTMLButtonElement | null;
     if (reverseButton) {
@@ -309,12 +332,37 @@ export function openDesk(
         const aircraft = selected;
         if (!aircraft || sheet.open || game.finished || review.active) return;
         if (!game.command(aircraft, 'reverse')) return;
+        previewOrder = undefined;
         review.capture(aircraft, 'reverse');
         get('event').hidden = true;
         voice.order(aircraft, 'reverse');
         voice.update();
         refresh();
         paint();
+      };
+      reverseButton.onpointerenter = () => {
+        previewOrder = 'reverse';
+        drawMap = true;
+        changed = true;
+      };
+      reverseButton.onpointerleave = () => {
+        if (previewOrder === 'reverse') {
+          previewOrder = undefined;
+          drawMap = true;
+          changed = true;
+        }
+      };
+      reverseButton.onfocus = () => {
+        previewOrder = 'reverse';
+        drawMap = true;
+        changed = true;
+      };
+      reverseButton.onblur = () => {
+        if (previewOrder === 'reverse') {
+          previewOrder = undefined;
+          drawMap = true;
+          changed = true;
+        }
       };
     }
     const canAct = p && possible.some((o) => !game.reason(p, o) && o !== 'around');
@@ -742,7 +790,24 @@ export function openDesk(
       refresh();
       if (slowedFor) note(slowedFor.id + ' 着陸未許可です。等速に戻しました。');
       if (game.time - lastUi >= 0.18 || over || changed) paint();
-      if (view !== 3 && view !== 4) field?.draw(view, selected, dt, changed);
+      const previewPath = selected
+        ? previewOrder ||
+          [
+            'ready',
+            'taxi',
+            'taxiQueue',
+            'taxiC1',
+            'crossWait',
+            'crossOut',
+            'bravo',
+            'hold',
+            'lineup',
+            'lined',
+          ].includes(selected.phase)
+          ? routeGuide(selected, previewOrder)
+          : undefined
+        : undefined;
+      if (view !== 3 && view !== 4) field?.draw(view, selected, dt, changed, previewPath);
       changed = false;
       if (t >= until) get('event').hidden = true;
     }
@@ -755,7 +820,7 @@ export function openDesk(
     );
     if (drawMap && layout && !sheet.open) {
       if (view === 4) approach?.paint(selected);
-      else layout.paint(selected, view !== 3);
+      else layout.paint(selected, view !== 3, previewOrder);
       drawMap = false;
     }
     requestAnimationFrame(animate);

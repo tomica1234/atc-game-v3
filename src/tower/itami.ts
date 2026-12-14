@@ -6,10 +6,13 @@ import {
   type Aircraft,
   type Entry,
   type Phase,
+  type Order,
   type Plane,
   type Strip,
   type Tower,
   physicalStrip,
+  parallel,
+  reciprocal,
 } from './operations';
 
 // Metres along and to the right of the 32L centreline (northwest, northeast).
@@ -344,7 +347,21 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
     case 'push':
       return pushLine(p);
     case 'taxi':
-      return [pushLine(p).at(-1)!, ...fromApron[lane]!, [1561, 425], [1531, 422], [1514, 408], c];
+      return [
+        pushLine(p).at(-1)!,
+        ...fromApron[lane]!,
+        [1561, 425],
+        [1531, 422],
+        [1514, 408],
+        p.taxiQueued ? [1514, 408] : c,
+      ];
+    case 'taxiQueue':
+      return [
+        [1514, 408],
+        [1514, 408.1],
+      ];
+    case 'taxiC1':
+      return [[1514, 408], c];
     case 'crossOut':
       return [c, [1415, 308], [1320, 213], [1302, 199], crossEnd];
     case 'bravo':
@@ -462,7 +479,7 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
   }
 }
 function curveFor(p: Plane, phase: Phase): Curve {
-  const k = [p.spot, p.type, p.strip, p.entry, phase].join('/');
+  const k = [p.spot, p.type, p.strip, p.entry, p.taxiQueued, phase].join('/');
   const cached = curves.get(k);
   if (cached) return cached;
   const curve = fromPoints(groundPoints(p, phase));
@@ -576,12 +593,63 @@ function departure(p: Plane, seconds: number): Pose {
   a.flaps = 0.44 * (1 - smooth((airborne - 18) / 16));
   return a;
 }
-export function routeGuide(p: Plane): XY[] {
+export function routeGuide(p: Plane, preview?: Order): XY[] {
+  const subject = { ...p };
+  let planned: Phase[] | undefined;
+  if (preview === 'taxi' || preview === 'far' || preview?.startsWith('taxi')) {
+    subject.entry =
+      physicalStrip(subject.strip) === '32R'
+        ? 'C1'
+        : preview === 'far' || preview === 'taxiW1'
+          ? 'W1'
+          : preview === 'taxiW2'
+            ? 'W2'
+            : preview === 'taxiC1'
+              ? 'C1'
+              : subject.type === 'B738'
+                ? 'W2'
+                : 'C1';
+    subject.taxiQueued = false;
+    planned =
+      physicalStrip(subject.strip) === '32L'
+        ? runways[subject.strip].direction === -1
+          ? ['taxi', 'crossOut', 'bravo', 'lineup']
+          : ['taxi', 'crossOut', 'bravo']
+        : runways[subject.strip].direction === -1
+          ? ['taxi', 'lineup']
+          : ['taxi'];
+  } else if (preview === 'cross') {
+    planned = subject.arriving ? ['crossIn'] : ['crossOut', 'bravo'];
+  } else if (preview === 'lineup') {
+    planned = ['lineup'];
+  } else if (preview === 'holdShort') {
+    planned = [];
+  } else if (preview === 'depart') {
+    planned = ['lineup'];
+  } else if (preview === 'clear') {
+    subject.phase = 'final';
+    planned = ['land'];
+  } else if (preview === 'park') {
+    planned = ['park'];
+  } else if (preview === 'change' || preview === 'reverse') {
+    subject.strip = preview === 'change' ? parallel(subject.strip) : reciprocal(subject.strip);
+    planned = subject.arriving
+      ? ['land']
+      : physicalStrip(subject.strip) === '32L'
+        ? runways[subject.strip].direction === -1
+          ? ['taxi', 'crossOut', 'bravo', 'lineup']
+          : ['taxi', 'crossOut', 'bravo']
+        : runways[subject.strip].direction === -1
+          ? ['taxi', 'lineup']
+          : ['taxi'];
+  }
   const phases: Partial<Record<Phase, Phase[]>> = {
     gate: ['push', 'taxi'],
     push: ['push', 'taxi'],
-    ready: ['taxi'],
+    ready: ['taxi', 'crossOut', 'bravo'],
     taxi: ['taxi'],
+    taxiQueue: ['taxiQueue'],
+    taxiC1: ['taxiC1'],
     crossWait: ['crossOut', 'bravo'],
     crossOut: ['crossOut', 'bravo'],
     bravo: ['bravo'],
@@ -595,20 +663,27 @@ export function routeGuide(p: Plane): XY[] {
     park: ['park'],
     exit: ['park'],
   };
-  const path = (phases[p.phase] ?? []).flatMap((phase) => curveFor(p, phase).p);
-  if (['hold', 'lineup', 'lined', 'depart'].includes(p.phase))
+  const path = (planned ?? phases[subject.phase] ?? []).flatMap(
+    (phase) => curveFor(subject, phase).p,
+  );
+  if (!planned && ['hold', 'lineup', 'lined', 'depart'].includes(subject.phase))
     path.push(
-      ...(runways[p.strip].direction === 1
-        ? [line[p.entry]]
-        : [[runways[p.strip].start + runways[p.strip].length - 55, runways[p.strip].z] as XY]),
-      runways[p.strip].direction === 1
-        ? [runways[p.strip].start + runways[p.strip].length, runways[p.strip].z]
-        : [runways[p.strip].start, runways[p.strip].z],
+      ...(runways[subject.strip].direction === 1
+        ? [line[subject.entry]]
+        : [
+            [
+              runways[subject.strip].start + runways[subject.strip].length - 55,
+              runways[subject.strip].z,
+            ] as XY,
+          ]),
+      runways[subject.strip].direction === 1
+        ? [runways[subject.strip].start + runways[subject.strip].length, runways[subject.strip].z]
+        : [runways[subject.strip].start, runways[subject.strip].z],
     );
-  if (['inbound', 'final'].includes(p.phase))
+  if (planned?.includes('land') || ['inbound', 'final'].includes(subject.phase))
     path.unshift([
-      runways[p.strip].touchdown - runways[p.strip].direction * 170,
-      runways[p.strip].z,
+      runways[subject.strip].touchdown - runways[subject.strip].direction * 170,
+      runways[subject.strip].z,
     ]);
   return path;
 }
