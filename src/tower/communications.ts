@@ -1,0 +1,159 @@
+import { createRadioSpeech } from '../rendering/audio/browser-speech';
+import type { RadioMessage } from '../core/radio/radio-message';
+import { seconds } from '../core/units/time';
+import { hhmmss, icon, type Options } from './interface';
+import { onFinal, returning, runway, type Order, type Plane, type Tower } from './operations';
+
+export function radio(
+  game: Tower,
+  list: HTMLElement,
+  options: Options,
+  note: (message: string) => void,
+): {
+  order: (p: Plane, o: Order) => void;
+  update: () => void;
+  configure: () => void;
+  speaking: () => boolean;
+  rebuild: (restore: () => void) => void;
+  stop: () => void | undefined;
+} {
+  const voice = createRadioSpeech();
+  const reports = new Map<Plane, string>(),
+    warned = new Set<Plane>();
+  const replies: { at: number; p: Plane; text: string; ground: boolean }[] = [];
+  let serial = 0;
+  let reconstructing = false;
+  function rebuild(restore: () => void): void {
+    voice?.cancel();
+    reports.clear();
+    warned.clear();
+    replies.length = 0;
+    list.replaceChildren();
+    reconstructing = true;
+    try {
+      restore();
+    } finally {
+      reconstructing = false;
+    }
+  }
+  function configure(): void {
+    voice?.setOptions({
+      muted: options.muted || options.volume <= 0,
+      volume: options.volume,
+      rate: options.tempo,
+      towerVoice: options.towerVoice,
+      pilotVoice: options.pilotVoice,
+    });
+  }
+  configure();
+  function say(
+    p: Plane,
+    text: string,
+    ground: boolean,
+    role: 'atc' | 'pilot' | 'readback' = 'pilot',
+    at = game.time,
+  ): void {
+    const control = role === 'atc',
+      channel = ground ? 'Ground' : 'Tower';
+    const message: RadioMessage = {
+      id: String(++serial),
+      type: control
+        ? 'CONTROLLER_INSTRUCTION'
+        : role === 'readback'
+          ? 'PILOT_READBACK'
+          : 'PILOT_REQUEST',
+      from: control ? channel : p.id,
+      to: control ? p.id : channel,
+      text,
+      acknowledged: role === 'readback',
+      priority: 'NORMAL',
+      atSeconds: seconds(at),
+    };
+    const row = document.createElement('button');
+    row.className = 'call ' + role;
+    row.title = '交信を再生';
+    row.innerHTML = `<span><b>${control ? (ground ? 'GND' : 'TWR') : p.id}</b> ${hhmmss(game.day.hour, at)} ${icon('repeat')}</span><span lang="en"></span>`;
+    row.lastElementChild!.textContent = text;
+    row.onclick = () => {
+      if (!voice || options.muted || options.volume <= 0) {
+        note(!voice ? 'この端末では音声を再生できません' : '無線音声がオフです');
+        return;
+      }
+      voice.replay(message);
+    };
+    list.prepend(row);
+    if (list.children.length > 50) list.lastElementChild?.remove();
+    if (reconstructing) return;
+    if (control) voice?.replay(message);
+    else voice?.speak(message);
+  }
+  function order(p: Plane, o: Order): void {
+    const line = game.phrase(p, o);
+    const ground = ['push', 'taxi', 'far', 'park'].includes(o);
+    say(p, p.id + ', ' + game.instruction(p, o) + '.', ground, 'atc');
+    const answer =
+      o === 'continue'
+        ? 'continuing approach'
+        : o === 'around'
+          ? 'going around'
+          : o === 'slow'
+            ? 'reducing to one three zero knots'
+            : line;
+    replies.push({ at: game.time + 1.4, p, text: answer + ', ' + p.id + '.', ground });
+    if (o === 'continue') note(p.id + ' 進入継続。着陸許可は別に必要です');
+    if (o === 'around') reports.set(p, 'around');
+  }
+  function update(): void {
+    while (replies[0] && replies[0].at <= game.time) {
+      const r = replies.shift()!;
+      say(r.p, r.text, r.ground, 'readback', r.at);
+    }
+    for (const p of game.visible) {
+      const phase = returning(p, game.time)
+        ? 'around'
+        : p.phase === 'inbound' && onFinal(p, game.time)
+          ? 'approach'
+          : p.phase;
+      if (phase === 'approach' && p.eta - game.time <= 60 && !warned.has(p)) {
+        reports.set(p, phase);
+        warned.add(p);
+        note(p.id + ' 未許可。接地15秒前に自動復行します');
+        say(p, p.id + ', confirm cleared to land.', false);
+      }
+      if (phase === 'around') warned.delete(p);
+      if (reports.get(p) === phase) continue;
+      reports.set(p, phase);
+      const line: Partial<Record<typeof phase, string>> = {
+        gate: 'request pushback',
+        ready: 'ready to taxi',
+        hold: 'ready for departure, runway ' + runway(p.strip),
+        crossWait: 'holding short of Charlie one',
+        returnWait: 'runway three two left vacated, holding short of runway three two right',
+        approach: 'eight mile final, runway ' + runway(p.strip),
+        exit: p.strip === '32L' ? 'runway three two right vacated' : 'runway vacated',
+        around: 'going around',
+      };
+      const text = line[phase];
+      const ground = phase === 'gate' || phase === 'ready' || phase === 'exit';
+      if (text)
+        say(
+          p,
+          (phase === 'gate' ? 'Osaka Ground, ' : phase === 'approach' ? 'Osaka Tower, ' : '') +
+            p.id +
+            ', ' +
+            text +
+            '.',
+          ground,
+        );
+      if (phase === 'approach') note(p.id + ' 8 NM　着陸許可を確認');
+    }
+  }
+  return {
+    order,
+    update,
+    configure,
+    speaking: () => voice?.isSpeaking ?? false,
+    rebuild,
+    stop: () => voice?.cancel(),
+  };
+}

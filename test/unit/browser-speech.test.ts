@@ -171,3 +171,25 @@ describe('BrowserRadioSpeech', () => {
     expect(speech.isSpeaking).toBe(false);
   });
 });
+
+it('keeps explicit controller and pilot voices and falls back gracefully when a choice disappears', () => {
+  const synth = new FakeSynthesis();
+  const voices = ['Whisper (English)', 'Daniel', 'Samantha (Enhanced)', 'Ava (Premium)'].map(
+    (name) => ({ voiceURI: name, name, lang: 'en-US', localService: true }),
+  ) as SpeechSynthesisVoice[];
+  const speech = new BrowserRadioSpeech(synth, (text) => ({ text }), voices);
+  try {
+    speech.setOptions({ towerVoice: 'Daniel', pilotVoice: 'Samantha (Enhanced)', rate: 0.89 });
+    speech.speak(makeMessage({ type: 'CONTROLLER_INSTRUCTION' }));
+    expect(synth.spoken[0]).toMatchObject({ voice: voices[1], rate: 0.89, pitch: 1 });
+    speech.replay(makeMessage({ type: 'PILOT_READBACK', from: 'ANA202' }));
+    expect(synth.spoken[1]).toMatchObject({ voice: voices[2] });
+    speech.setOptions({ towerVoice: 'removed', pilotVoice: 'Whisper (English)' });
+    speech.replay(makeMessage({ type: 'CONTROLLER_INSTRUCTION' }));
+    expect(synth.spoken[2]).toMatchObject({ voice: voices[3] });
+    speech.replay(makeMessage({ type: 'PILOT_REQUEST', from: 'ANA202' }));
+    expect(synth.spoken[3]).toMatchObject({ voice: voices[2] });
+  } finally {
+    speech.cancel();
+  }
+});

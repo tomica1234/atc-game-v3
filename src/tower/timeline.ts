@@ -7,7 +7,7 @@ export function timeline(
   game: Tower,
   select: (plane: Plane) => void,
 ): () => void {
-  const strips: Strip[] = game.day.dual ? ['09L', '09R'] : ['09'];
+  const strips: Strip[] = ['32L', '32R'];
   root.innerHTML = '<div class="ticks"><b>現在</b><b>＋2分</b><b>＋4分</b><b>＋6分</b></div>';
   const tracks = new Map<Strip, HTMLElement>();
   for (const strip of strips) {
@@ -27,20 +27,22 @@ export function timeline(
       hi = Math.min(360, end - game.time);
     bar.hidden = hi <= lo;
     if (bar.hidden) return;
+    bar.dataset.edge = lo > 180 ? 'right' : 'left';
     bar.style.left = lo / 3.6 + '%';
     bar.style.width = (hi - lo) / 3.6 + '%';
   }
   const closed = document.createElement('span');
-  closed.textContent = '点検';
+  closed.innerHTML = '<strong>点検</strong>';
   const bars = game.planes.map((p) => {
     const bar = document.createElement('button');
     bar.onclick = () => select(p);
-    return { p, bar };
+    bar.innerHTML = `<strong><i></i><em>${p.id.slice(0, 3)}</em>${p.id.slice(3)}</strong>`;
+    return { p, bar, detail: bar.querySelector('i')! };
   });
   return () => {
     const c = game.day.closure;
-    if (c) place(closed, game.near, c[0]!, c[1]!);
-    for (const { p, bar } of bars) {
+    if (c) place(closed, game.near, c[0], c[1]);
+    for (const { p, bar, detail } of bars) {
       const crossing = p.phase === 'crossIn' || p.phase === 'crossOut';
       const arrival = p.phase === 'inbound' || p.phase === 'final';
       const waiting = p.phase === 'lineup' || p.phase === 'lined';
@@ -76,8 +78,9 @@ export function timeline(
               : p.arriving
                 ? 'arrival'
                 : 'departure';
-      const label = (conflict ? '⚠ ' : crossing ? '横断 ' : waiting ? '待機 ' : '') + p.id;
-      if (bar.textContent !== label) bar.textContent = label;
+      const prefix = conflict ? '⚠ ' : crossing ? '横断 ' : waiting ? '待機 ' : '';
+      const label = prefix + p.id;
+      if (detail.textContent !== prefix) detail.textContent = prefix;
       bar.title =
         label +
         ' · ' +
@@ -86,6 +89,7 @@ export function timeline(
           : waiting
             ? '離陸許可待ち'
             : '残り ' + duration(end - game.time));
+      bar.setAttribute('aria-label', strip + ' ' + bar.title);
     }
   };
 }

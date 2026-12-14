@@ -1,0 +1,158 @@
+import {
+  duration,
+  orders,
+  miles,
+  returning,
+  onFinal,
+  labels,
+  groundTime,
+  timing,
+  type Tower,
+  type Plane,
+  type Order,
+} from './operations';
+
+export function actionName(p: Plane, o: Order): string {
+  if (o === 'cross' && !p.arriving) return 'C1 通過許可';
+  if (o === 'taxi' && p.type === 'B738') return 'W2 経由で誘導';
+  if (o === 'change') return p.strip === '32R' ? '32L に変更' : '32R に変更';
+  return orders[o];
+}
+export function urgent(p: Plane, game: Tower): boolean {
+  if (p.phase === 'done') return false;
+  return (
+    ((p.phase === 'inbound' && !returning(p, game.time)) ||
+      (!p.arriving && !p.delay && p.phase !== 'depart')) &&
+    p.eta - game.time <= 60
+  );
+}
+export function waiting(p: Plane, game: Tower): boolean {
+  if (p.phase === 'inbound') return onFinal(p, game.time);
+  return p.phase !== 'final' && game.options(p).length > 0;
+}
+function actionable(p: Plane, game: Tower): boolean {
+  return game
+    .options(p)
+    .some((o) => !['around', 'slow', 'change', 'continue'].includes(o) && !game.reason(p, o));
+}
+export function nextRequest(game: Tower, selected: Plane | undefined): Plane | undefined {
+  return game.visible
+    .filter((p) => p !== selected && waiting(p, game) && actionable(p, game))
+    .sort((a, b) => a.eta - b.eta)[0];
+}
+export function priority(game: Tower): Plane | undefined {
+  const score = (p: Plane): number =>
+    (urgent(p, game) ? 100 : 0) + (waiting(p, game) ? 20 : 0) + (actionable(p, game) ? 10 : 0);
+  return game.visible.sort((a, b) => score(b) - score(a) || a.eta - b.eta)[0];
+}
+export function status(p: Plane, game: Tower): string {
+  if (p.phase === 'done') return p.arriving ? '駐機完了' : '上昇中';
+  if (returning(p, game.time)) return '復行中';
+  if (p.phase === 'inbound')
+    return onFinal(p, game.time) ? '着陸許可待ち' : p.continued ? '進入継続中' : '進入中';
+  if (p.phase === 'depart' && p.end - game.time > timing.roll) return '滑走路へ進入中';
+  return labels[p.phase];
+}
+export function countdown(p: Plane, game: Tower): string {
+  if (returning(p, game.time)) return '再進入 ' + duration(p.missed + timing.circuit - game.time);
+  if (['inbound', 'final'].includes(p.phase)) return miles(p, game.time).toFixed(1) + ' NM';
+  if (p.end > game.time) return duration(p.end - game.time);
+  if (p.arriving) return '待機 ' + duration(groundTime(p, game.time));
+  return p.delay ? '遅延' : duration(p.eta - game.time);
+}
+export function remaining(p: Plane, game: Tower): string {
+  if (p.phase === 'done') return '管制完了　+' + p.award + ' pt';
+  if (p.phase === 'inbound' || p.phase === 'final')
+    return '接地まで ' + duration(p.eta - game.time);
+  if (!p.arriving && p.phase !== 'depart')
+    return p.delay
+      ? '出発遅延　+' + duration(game.time - p.eta)
+      : '定刻まで ' + duration(p.eta - game.time);
+  if (p.phase === 'returnWait' || p.phase === 'exit')
+    return '地上待ち ' + duration(groundTime(p, game.time));
+  return '残り ' + duration(p.end - game.time);
+}
+export function hint(p: Plane, g: Tower): string {
+  const next = g.options(p)[0];
+  const a = g.next(p.strip);
+  const air = a ? '　' + a.id + ' の接地まで ' + duration(a.eta - g.time) : '';
+  const wait = g.options(p).some((o) => !g.reason(p, o));
+  if (returning(p, g.time))
+    return (
+      '再進入まで ' + duration(p.missed + timing.circuit - g.time) + '。他の便を進めましょう。'
+    );
+  if (p.phase === 'inbound') {
+    const r = g.reason(p, 'clear');
+    if (!onFinal(p, g.time))
+      return (
+        '8 NMの進入報告まで ' +
+        duration(p.eta - g.time - 200 / p.speed) +
+        '。報告を受けたら着陸許可を出せます。'
+      );
+    if (urgent(p, g))
+      return (
+        '着陸許可の期限まで ' +
+        duration(p.eta - g.time - 15) +
+        '。' +
+        (r ? r + '。' : '許可がないと復行します。')
+      );
+    if (r) return r + '。進入を継続させ、滑走路の空きを確保しましょう。';
+    return p.continued
+      ? '進入を継続中です。着陸には別途、許可が必要です。'
+      : '着陸許可を出せます。許可後は直前の離陸や横断が制限されます。';
+  }
+  if (next && !wait) return g.reason(p, next) + '。先行便の状況を確認しましょう。';
+  switch (p.phase) {
+    case 'gate':
+      return 'スポット ' + p.spot + ' からプッシュバックを許可しましょう。';
+    case 'ready':
+      return (
+        (p.heavy
+          ? '787は滑走路端のW1を使います。'
+          : p.type === 'B738'
+            ? 'W2ならW1より44秒早く到着します。'
+            : '小型機は手前の32Rから離陸します。') + ' 誘導路Aは1便ずつ使えます。'
+      );
+    case 'hold':
+    case 'lined':
+      return (
+        (next && g.risk(p, next)) ||
+        (p.phase === 'lined'
+          ? '滑走路を使用中です。離陸許可を忘れずに。'
+          : '離陸許可でそのまま滑走を開始します。') + air
+      );
+    case 'returnWait':
+      return '32Rを横断してから、スポット ' + p.spot + ' へ案内します。';
+    case 'crossWait':
+      return 'C1から32Rの端を回り、B誘導路で' + p.entry + 'に向かいます。';
+    case 'exit':
+      return '誘導路Aからスポット ' + p.spot + ' へ案内すると、この便は完了です。';
+    case 'final':
+      return '着陸許可済み。緊急時のみ復行を指示してください。';
+    case 'push':
+      return '機体が誘導路を向いたら、地上走行を指示できます。';
+    case 'taxi':
+      return p.strip === '32L'
+        ? 'C1で停止します。32Rの到着機を確認してから通過を許可しましょう。'
+        : 'C1で停止します。点検予定と32Rの空きを確認しましょう。';
+    case 'land':
+      return p.strip === '32L'
+        ? 'W9から離脱後、C4で32Rの横断許可を待ちます。'
+        : 'C6から離脱後、スポット ' + p.spot + ' までの地上走行を指示します。';
+    case 'bravo':
+    case 'crossOut':
+      return p.entry + 'で停止します。離陸許可は32Lへの進入機との間隔を確かめてから。';
+    case 'crossIn':
+      return '32Rを渡り切ったら、誘導路Aからスポット ' + p.spot + ' へ案内します。';
+    case 'lineup':
+      return '滑走路上で機首がそろったら、離陸許可を出します。';
+    case 'depart':
+      return '離陸後に滑走路が空きます。続く便の運航予定を確認しましょう。';
+    case 'done':
+      return '滑走路が空きました。運航便から次の機体を選べます。';
+    case 'park':
+      return 'スポット ' + p.spot + ' に停止すると、次の便が誘導路Aを使えます。';
+    default:
+      return '';
+  }
+}

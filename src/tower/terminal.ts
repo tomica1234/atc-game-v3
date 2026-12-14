@@ -1,147 +1,351 @@
 import * as T from 'three';
+import { curtainWall, galleryRoof } from './materials';
+import { jetways } from './jetbridge';
+import type { Tower } from './operations';
+import { Instances, seeded, Signage, Surface } from './geometry';
+import { distance, lerp, tower, type Airport, type XY } from './itami';
 
-// 3.5 metres to one world unit. Batch the repetitive airside details by material.
-export const stands = [-250, -175, -100, -25, 50, 115, 190, 265, 340];
-export function buildTerminal(scene: T.Scene, evening: boolean): void {
-  const groups = new Map<string, T.Matrix4[]>();
-  const concrete = '#a9afb0',
-    metal = '#747f87',
-    white = '#d9d9d2',
-    black = '#212b31',
-    glass = '#355467',
-    amber = '#f9bd58';
-  function part(
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    color: string,
-    roll = 0,
-  ): void {
-    const matrices = groups.get(color) ?? [];
-    matrices.push(
-      new T.Matrix4()
-        .makeRotationZ(roll)
-        .scale(new T.Vector3(w, h, d))
-        .setPosition(x, y, z),
-    );
-    groups.set(color, matrices);
-  }
-  const roofs = [-294, -220, -146, -72, 2, 76, 150, 224, 298, 372];
-  for (const [j, x] of roofs.entries()) {
-    const h = 6.8 + (j % 3) * 0.45;
-    part(x, h / 2 - 1, 213, 73.9, h + 2, 25, concrete);
-    part(x, h * 0.53, 200.1, 73.8, h * 0.83, 0.9, glass);
-    for (let n = 0; n < 40; n++) {
-      const dx = x - 36 + n * 1.85;
-      const reflect = ['#687a85', '#455e71', '#657c8b', '#536c80'][(n * 71 + j * 37) % 4]!;
-      part(dx + 0.91, h * 0.55, 199.61, 1.77, h * 0.69, 0.09, reflect);
-      if (n % 5 !== 2)
-        part(dx + 0.9, h * 0.69, 199.54, 1.38, 0.055, 0.045, evening ? amber : '#dce8ee');
-      if (n % 6 === 0) part(dx, 0.89, 199.18, 1.92, 1.8, 0.51, glass);
-    }
-    part(x, h - 0.47, 199.2, 74, 0.19, 1.36, metal);
-    for (let n = 0; n < 8; n++) part(x - 34 + n * 9, 2.2, 198.1, 0.078, 1.32, 0.14, metal, 0.75);
+const ivory = '#d8d7d3',
+  fascia = '#d3d7da',
+  steel = '#9299a0',
+  dark = '#424c55',
+  ink = '#273440';
 
-    part(x, h, 212, 74, 0.32, 28, white);
-    for (let i = 0; i < 40; i++) {
-      const dx = x - 36 + i * 1.85;
-      part(dx, h * 0.5, 199.58, 0.08, h, 0.15, metal);
-      part(dx, h + 0.2, 212, 0.06, 0.08, 28, concrete);
-      if ((i * 71 + j * 11) % 13 < 3)
-        part(dx + 0.8, h * 0.62, 199.61, 1.42, 0.42, 0.06, evening ? amber : '#8097a4');
-    }
-    for (let i = 1; i <= 5; i++) part(x, (i * h) / 6, 199.52, 74, 0.062, 0.18, black);
-    part(x, 2.6, 199, 74, 0.18, 3, white);
-    for (let i = 0; i < 10; i++) part(x - 35 + i * 7.4, 1.3, 198, 0.2, 2.6, 0.2, metal);
-    for (let n = 0; n < 6; n++) {
-      const dx = x - 30 + n * 11;
-      part(dx, h + 0.52, 215, 5, 0.8, 3.7, metal);
-      for (let m = 0; m < 6; m++) part(dx - 1.95 + m * 0.78, h + 0.94, 215, 0.56, 0.1, 3, black);
-    }
-  }
-  for (const x of stands) {
-    // Passenger bridge with glazed side, accordion joint, apron support and stairs.
-    part(x + 3.3, 1.8, 195, 1.7, 1.12, 10.5, white);
-    part(x + 3.3, 1.85, 195, 1.73, 0.47, 10, glass);
-    part(x + 3.3, 0.78, 192, 0.46, 1.56, 0.5, black);
-    part(x + 2.1, 1.8, 189.8, 3.4, 1.15, 1.63, metal);
-    part(x + 2.34, 1.88, 188.975, 1.24, 0.47, 0.06, glass);
-    part(x + 3.31, 2.49, 190.1, 1.47, 0.21, 1.41, white);
-    part(x + 3.32, 1.04, 190.3, 0.36, 1.57, 0.37, metal);
-    part(x + 3.33, 0.23, 190.3, 1.92, 0.42, 0.52, black);
-    part(x + 4.21, 1.79, 189.95, 0.42, 1.22, 2.33, white);
-    for (const sign of [-1, 1]) {
-      part(x + 4.7 + sign * 0.425, 1.47, 192.3, 0.04, 0.04, 3.05, amber);
-      for (let i = 0; i < 4; i++)
-        part(
-          x + 4.7 + sign * 0.425,
-          0.85 + i * 0.19,
-          191.3 + i * 0.6,
-          0.048,
-          1.25 - i * 0.26,
-          0.048,
-          metal,
+// Composite facade based on the OSM wall segments, with continuous floor slabs
+// and individually spaced mullions on the airside gallery and finger piers.
+export function terminal(scene: T.Scene, data: Airport, game: Tower, evening: boolean) {
+  const structure = new Instances(),
+    detail = new Instances(),
+    glass = new Instances(),
+    round = new Instances(),
+    lights = new Instances(),
+    signs = new Signage(),
+    roof = new Surface(10);
+  const random = seeded(270);
+  const pane = evening ? '#54606a' : '#5d7986';
+  const light = evening ? '#ffdf94' : '#ccdae1';
+  const frame = (x: number, z: number, w: number, d: number, h: number): XY[] => {
+    const p: XY[] = [
+      [x - w / 2, z - d / 2],
+      [x + w / 2, z - d / 2],
+      [x + w / 2, z + d / 2],
+      [x - w / 2, z + d / 2],
+    ];
+    roof.polygon(p, h);
+    return p;
+  };
+  function wall(p: XY[], height: number, large: boolean): void {
+    roof.polygon(p, height);
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i]!,
+        b = p[(i + 1) % p.length]!,
+        l = distance(a, b);
+      if (l < 0.02) continue;
+      const angle = Math.atan2(a[1] - b[1], b[0] - a[0]);
+      structure.segment(a, b, 2.2, 0.64, 4.9, '#a8aaac', 0.35);
+      glass.segment(a, b, (height + 4.4) / 2, 0.46, height - 4.1, pane, 0.19);
+      structure.segment(a, b, 4.92, 1.88, 1.4, ivory, 1);
+      structure.segment(a, b, height - 1, 1.65, 1.98, fascia, 0.94);
+      detail.segment(a, b, height - 0.15, 2.08, 0.23, '#eeeee9', 1.1);
+      detail.segment(a, b, height - 2.2, 1.3, 0.39, dark, 0.7);
+      if (large) structure.segment(a, b, 9.45, 1.4, 0.91, ivory, 0.6);
+      if (l < 1.8) continue;
+      const n = Math.ceil(l / (large ? 2.9 : 2.15));
+      for (let j = 0; j < n; j++) {
+        const [x, z] = lerp(a, b, j / n);
+        detail.box(
+          x,
+          (height + 2.8) / 2,
+          z,
+          large ? 0.33 : 0.16,
+          height - 6,
+          large ? 1.52 : 0.66,
+          j % 4 === 0 ? fascia : steel,
+          angle,
         );
-    }
-    for (let i = 0; i < 12; i++) part(x + 2.6 + i * 0.14, 2.625, 190.08, 0.059, 0.06, 0.76, black);
-
-    for (let j = 0; j < 12; j++) {
-      part(x + 3.3, 1.8, 190.5 + j * 0.76, 1.8, 1.1, 0.04, metal);
-      part(x + 4.7, 0.13 + j * 0.12, 191 + j * 0.22, 0.82, 0.15 + j * 0.24, 0.26, metal);
-    }
-    for (let j = 0; j < 7; j++) part(x + 1 + j * 0.12, 1.8, 189.8, 0.055, 1.22, 1.8, black);
-    // Service lanes, striped exclusion zones and equipment.
-    for (const offset of [-11, 11]) part(x + offset, 0.07, 183, 0.062, 0.025, 26, white);
-    for (let j = 0; j < 14; j++) part(x + 8.8, 0.07, 193 - j * 0.48, 3, 0.015, 0.11, '#be5940');
-    for (let j = 0; j < 3; j++) {
-      const dx = x - 10 + j * 1.14;
-      part(dx, 0.42, 191, 0.92, 0.64, 1.4, concrete);
-      part(dx, 0.13, 191, 0.96, 0.16, 1.55, black);
-    }
-    for (const side of [-1, 1]) {
-      const dx = x + side * 13.8;
-      part(dx, 0.27, 184, 0.73, 0.22, 2.52, black);
-      part(dx, 0.59, 184.41, 0.82, 0.74, 1.72, white);
-      part(dx, 0.55, 183.19, 0.77, 0.52, 0.74, white);
-      part(dx, 0.72, 183.14, 0.78, 0.28, 0.78, glass);
-      part(dx, 0.88, 183.18, 0.8, 0.07, 0.86, white);
-      part(dx, 0.48, 184.4, 0.84, 0.11, 1.76, '#385991');
-      part(dx, 0.93, 183.22, 0.25, 0.085, 0.14, amber);
-      part(dx, 0.55, 185.29, 0.055, 0.61, 0.03, metal);
-      for (const end of [-1, 1]) {
-        part(dx + end * 0.28, 0.33, 185.292, 0.11, 0.16, 0.04, '#c83c2a');
-        part(dx + end * 0.28, 0.41, 182.8, 0.15, 0.085, 0.04, white);
+        if (j % 3 === 0) {
+          structure.box(x, 2.2, z, 0.68, 4.84, 1.34, ivory, angle);
+          detail.box(x, 0.56, z, 0.73, 1.28, 1.44, '#6b7177', angle);
+        }
+        if (evening && random() < 0.5) {
+          const [xx, zz] = lerp(a, b, (j + 0.5) / n);
+          lights.box(xx, 6.3 + random() * 1.9, zz, l / n - 0.4, 0.18, 0.48, light, angle);
+        }
+      }
+      for (const y of large ? [6.4, 8.7, 10.9, 13.8] : [6.51, 8.15])
+        if (y < height - 1) detail.segment(a, b, y, 0.69, 0.11, '#8e969b', 0.25);
+      if (large) {
+        detail.segment(a, b, height + 0.56, 0.12, 0.12, steel);
+        detail.segment(a, b, height + 1.32, 0.16, 0.14, fascia);
+        for (let j = 0; j < n; j++) {
+          const [x, z] = lerp(a, b, j / n);
+          detail.box(x, height + 0.66, z, 0.1, 1.3, 0.12, steel);
+        }
       }
     }
-    const pole = x - 19;
-    part(pole, 5, 192, 0.17, 10, 0.17, metal);
-    part(pole, 10, 192, 2.1, 0.8, 0.3, black);
-    for (let i = 0; i < 6; i++)
-      part(pole - 0.84 + i * 0.335, 10, 191.83, 0.28, 0.58, 0.05, evening ? amber : white);
   }
-  for (let i = -330; i < 400; i += 3) part(i, 0.08, 168, 1.45, 0.02, 0.07, white);
-  for (const z of [166, 170]) part(35, 0.08, z, 730, 0.02, 0.08, white);
-  for (const [color, matrices] of groups) {
-    const mat = new T.MeshStandardMaterial({
-      color,
-      roughness: color === glass ? 0.15 : 0.73,
-      metalness: color === glass ? 0.62 : 0.13,
+  data.terminal.forEach((p, i) => wall(p, i === 0 ? 16.35 : i === 1 ? 12 : 11.3, i === 0));
+  const acUnit = (x: number, h: number, z: number, w: number, d: number): void => {
+    structure.box(x, h + 0.22, z, w + 0.5, 0.44, d + 0.5, dark);
+    detail.box(x, h + 1, z, w, 1.5, d, fascia);
+    detail.box(x, h + 1.79, z, w * 0.89, 0.075, d * 0.7, '#5d6870');
+    for (let k = -w * 0.4; k < w * 0.44; k += 1.33)
+      round.box(x + k, h + 1.85, z, 1.02, 0.1, 1.02, ink);
+  };
+
+  // Airside observation terrace, restaurant level and parapet behind the main hall.
+  wall(frame(2138, 759, 140, 55, 25.2), 25.2, false);
+  for (const x of [2001, 2274]) {
+    structure.box(x, 19.6, 758, 117, 6.35, 48, ivory);
+    glass.box(x, 19.53, 733, 116, 4, 2.35, pane);
+    detail.box(x, 22.7, 758, 120, 0.48, 51, '#d5d6d5');
+    for (let j = 0; j < 37; j++)
+      detail.box(x - 56 + j * 3.1, 19.35, 731.73, 0.22, 4.4, 0.43, steel);
+    for (const z of [748, 771])
+      for (let j = 0; j < 6; j++) acUnit(x - 46 + 18.4 * j, 22.96, z, 12, 4);
+  }
+  for (let j = 0; j < 57; j++) {
+    const x = 1955 + j * 6.5;
+    structure.box(x, 17.5, 717, 0.31, 2.5, 0.31, dark);
+    detail.box(x, 17.98, 710, 0.15, 3.18, 0.15, steel);
+    if (j % 2 === 0) {
+      detail.box(x, 16.99, 721, 8, 1.1, 2, '#706455');
+      round.box(x - 2.3, 17.89, 721, 2, 1, 2, '#526440');
+      round.box(x + 0.5, 17.83, 721, 3.1, 0.85, 2.1, '#62764a');
+    }
+  }
+  structure.box(2139, 20.15, 719, 369, 0.53, 7.2, '#aca094');
+  detail.box(2139, 19.6, 710, 368, 0.07, 0.23, '#a4a9ac');
+  for (let j = 0; j < 11; j++) acUnit(2078 + j * 11.6, 25.2, 775, 8.4, 3.5);
+  signs.text(
+    'OSAKA INTERNATIONAL AIRPORT',
+    [2138, 22.6, 730.75],
+    [-113, 0, 0],
+    [0, 5.9, 0],
+    '#fdfefa',
+    '#263446',
+  );
+  for (const x of [2020, 2256]) {
+    for (let j = 0; j < 4; j++) acUnit(x, 11.32, 628 + j * 17, 11, 6);
+    detail.box(x, 11.64, 661, 1.2, 0.85, 94, dark);
+  }
+  const movingBridges = jetways(scene, game);
+  for (const [i, p] of data.bridge.entries()) {
+    // Leave a safe gap at the aircraft door. Rotundas, telescoping trunks, chassis and cab.
+    if (p.length < 2) continue;
+    if (movingBridges.connect(p)) {
+      const [x, z] = p.at(-2)!;
+      round.box(x, 5.54, z, 5.14, 3.64, 5.14, fascia);
+      round.box(x, 1.94, z, 1.5, 4.3, 1.5, steel);
+      round.box(x, 7.48, z, 5.32, 0.28, 5.32, dark);
+      for (let n = 1; n < p.length - 1; n++) {
+        structure.segment(p[n - 1]!, p[n]!, 5.55, 3.74, 3.33, ivory, 0.15);
+        glass.segment(p[n - 1]!, p[n]!, 5.7, 3.79, 1.29, pane);
+      }
+      continue;
+    }
+    const len = distance(p[0]!, p[p.length - 1]!);
+    const mobile = len > 12;
+    const end = mobile ? lerp(p[0]!, p[p.length - 1]!, 1 - 3 / len) : p[p.length - 1]!;
+    const y = mobile ? 5.45 : 5.7;
+    for (let k = 1; k < p.length; k++) {
+      const a = p[k - 1]!,
+        b = k === p.length - 1 ? end : p[k]!;
+      if (distance(a, b) < 0.1) continue;
+      structure.segment(a, b, y, 3.55, 3.22, i % 4 === 0 ? '#cccccc' : '#dadcda', 0.4);
+      detail.segment(a, b, y - 1.66, 3.76, 0.39, dark, 1.1);
+      detail.segment(a, b, y + 1.63, 3.8, 0.22, steel, 0.4);
+      if (mobile) glass.segment(a, b, y + 0.16, 3.63, 1.21, '#53707e', 0.12);
+      const n = Math.max(2, Math.round(distance(a, b) / 2.62));
+      for (let j = 0; j < n; j++) {
+        const [x, z] = lerp(a, b, j / n);
+        detail.box(
+          x,
+          y,
+          z,
+          j === 0 ? 0.67 : 0.1,
+          3.35,
+          3.79,
+          steel,
+          Math.atan2(a[1] - b[1], b[0] - a[0]),
+        );
+      }
+    }
+    if (!mobile) continue;
+    const [x, z] = end,
+      [cx, cz] = p[0]!;
+    round.box(cx, 5.6, cz, 5.5, 4.1, 5.5, fascia);
+    round.box(cx, 1.94, cz, 1.5, 4.3, 1.5, steel);
+    round.box(cx, 7.88, cz, 5.85, 0.3, 5.85, dark);
+    round.box(x, 5.44, z, 4.25, 3.55, 4.25, '#a9aeb2');
+    round.box(x, 5.56, z, 4.34, 1.1, 4.34, '#333f48');
+    round.box(x, 7.27, z, 4.52, 0.19, 4.52, fascia);
+    const [sx, sz] = lerp([cx, cz], end, 0.81);
+    const angle = Math.atan2(cz - z, x - cx);
+    detail.box(sx, 2.35, sz, 1.25, 3.92, 1.33, steel, angle);
+    detail.box(sx, 0.85, sz, 1.12, 0.63, 4.4, fascia, angle);
+    for (const f of [-1, 1]) {
+      detail.box(
+        sx + Math.sin(angle) * f * 1.7,
+        0.39,
+        sz + Math.cos(angle) * f * 1.7,
+        1.16,
+        0.85,
+        0.85,
+        ink,
+        angle,
+      );
+    }
+  }
+
+  // The equipment storey under the cab has a straight, gridded facade at Itami.
+  const [tx, tz] = tower;
+  structure.box(tx, 23, tz, 12.5, 46.3, 14.2, ivory);
+  for (const dx of [-4, 0, 4]) detail.box(tx + dx, 23, tz - 7.13, 0.066, 46, 0.1, steel);
+  structure.box(tx, 50.55, tz, 16.08, 14.55, 16.08, '#687079');
+  for (let i = 0; i <= 8; i++) {
+    for (const f of [-1, 1]) {
+      detail.box(tx - 8 + i * 2, 50.65, tz + f * 8.1, 0.12, 14.57, 0.12, '#abaeaf');
+      detail.box(tx + f * 8.1, 50.65, tz - 8 + i * 2, 0.12, 14.57, 0.12, '#aaaeb1');
+    }
+    detail.box(tx, 43.4 + i * 1.8, tz, 16.35, 0.16, 16.35, steel);
+  }
+  structure.box(tx, 58.1, tz, 16.95, 0.76, 16.95, dark);
+  structure.box(tx, 59.52, tz, 13, 2.38, 13, ivory);
+  structure.box(tx, 60.7, tz, 15.61, 0.35, 15.6, ink);
+  const cabin = (y: number, r1: number, r2: number, h: number, color: string): void => {
+    const m = new T.Mesh(
+      new T.CylinderGeometry(r1, r2, h, 8),
+      new T.MeshStandardMaterial({ color, roughness: 0.23, metalness: 0.3 }),
+    );
+    m.position.set(tx, y, tz);
+    m.rotation.y = Math.PI / 8;
+    m.castShadow = true;
+    scene.add(m);
+  };
+  cabin(63.36, 9.18, 7.32, 5.13, '#172c39');
+  cabin(66.2, 9.35, 9.5, 0.64, '#30373f');
+  cabin(66.84, 6, 8.7, 0.69, steel);
+  for (let j = 0; j < 8; j++) {
+    const a = (j + 0.5) * Math.PI * 0.25,
+      dx = Math.cos(a),
+      dz = Math.sin(a);
+    const post = new T.Mesh(
+      new T.CylinderGeometry(0.094, 0.094, 5.6, 6),
+      new T.MeshStandardMaterial({ color: dark }),
+    );
+    post.position.set(tx + 8.3 * dx, 63.3, tz + 8.3 * dz);
+    post.quaternion.setFromUnitVectors(
+      new T.Vector3(0, 1, 0),
+      new T.Vector3(1.75 * dx, 5, 1.75 * dz).normalize(),
+    );
+    scene.add(post);
+    if (j % 2 === 0) round.box(tx + 3 * dx, 68.99, tz + 3 * dz, 0.1, 5.3, 0.1, '#aeadad');
+  }
+  lights.box(tx, 68, tz, 0.5, 0.54, 0.5, '#fa4119');
+  // South operations block and glazed link to the control tower.
+  structure.box(1837.1, 16.6, 772.2, 69.7, 33.4, 32.8, ivory);
+  structure.box(1835, 34.8, 772.2, 66, 4.17, 27, ivory);
+  glass.box(1837.1, 30.75, 772.2, 70.13, 5.37, 33.2, '#485c68');
+  for (let j = 0; j < 6; j++) {
+    glass.box(1837.1, 3.38 + j * 4.39, 772.2, 70.02, 2.39, 33.12, '#556771');
+  }
+  for (let j = 0; j <= 20; j++)
+    structure.box(1802.3 + j * 3.48, 14, 772.2, 0.57, 28.3, 33.51, ivory);
+  glass.box(1798, 21.5, 773, 12, 4.67, 6, ink);
+  for (let j = 0; j < 6; j++) acUnit(1809 + j * 10.2, 36.87, 773, 7, 4);
+  structure.box(1846, 39.4, 778, 9.6, 6.24, 11, ivory);
+  round.box(1846, 43.3, 778, 4.5, 2.3, 4.5, fascia);
+
+  // Maintenance area on the north apron and low workshops along the perimeter road.
+  function hangar(
+    x: number,
+    z: number,
+    width: number,
+    depth: number,
+    height: number,
+    open: boolean,
+  ): void {
+    structure.box(x, height - 0.46, z, width + 2, 1.4, depth + 3, steel);
+    structure.box(x, height / 2, z + depth * 0.22, width, height, depth * 0.55, ivory);
+    for (const f of [-1, 1])
+      structure.box(x + f * (width / 2 - 1), height / 2, z, 2, height, depth, ivory);
+    const front = z - depth * 0.5;
+    structure.box(
+      x,
+      height * 0.5,
+      front + (open ? 7 : 0),
+      width - 3,
+      height - 0.4,
+      0.44,
+      open ? '#222c32' : '#97a2a6',
+    );
+    glass.box(x, height - 3.17, front - 0.33, width - 5, 2.4, 0.28, dark);
+    for (let j = -width * 0.44; j < width * 0.44; j += 4.5) {
+      detail.box(x + j, height / 2, front - 0.47, 0.24, height, 0.42, fascia);
+      detail.box(x + j, height + 0.4, z, 0.19, 0.18, depth, ivory);
+    }
+  }
+  hangar(2900, 786, 91, 159, 28, true);
+  for (let i = 0; i < 5; i++) hangar(3153 + i * 35.5, 565, 33, 40, 11 + (i % 2) * 2, false);
+  // Elevated monorail and Osaka-airport station. The track centreline is from OSM.
+  for (const path of data.rail)
+    for (let j = 1; j < path.length; j++) {
+      const a = path[j - 1]!,
+        b = path[j]!;
+      structure.segment(a, b, 10.4, 1.02, 1.76, '#aba69d', 0.6);
+      const n = Math.ceil(distance(a, b) / 37);
+      for (let i = 0; i < n; i++) {
+        const [x, z] = lerp(a, b, i / n);
+        round.box(x, 4.8, z, 1.33, 10.2, 1.33, fascia);
+      }
+    }
+  structure.box(2149, 10, 863, 111, 3, 16, ivory);
+  structure.box(2149, 18, 863, 111, 2.1, 18.5, fascia);
+  glass.box(2149, 14, 863, 110, 6.1, 15.4, pane);
+  structure.box(2154, 9.48, 831, 9, 4.4, 56, fascia);
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 5; j++) acUnit(2111 + 20 * j, 19.07, 858 + 5 * i, 14, 2.4);
+  const path = data.rail.find((p) => p.some(([x, z]) => Math.abs(x - 2359) < 2 && z < 863));
+  const track = new T.CatmullRomCurve3(
+    (
+      path ?? [
+        [1770, 924],
+        [1910, 861],
+        [2359, 861],
+      ]
+    ).map(([x, z]) => new T.Vector3(x, 12.7, z)),
+  );
+  const trains = Array.from({ length: 4 }, (_, i) => {
+    const car = new Instances(),
+      group = new T.Group();
+    car.box(0, 0.3, 0, 13.45, 3.04, 2.86, '#dce1e0');
+    car.box(0, 0.54, 0, 13.49, 1.35, 2.92, '#233344');
+    car.box(0, -0.36, 0, 13.56, 0.4, 2.96, '#2564af');
+    car.box(0, -0.66, 0, 13.55, 0.18, 2.96, '#72c9cc');
+    car.box(0, 2, 0, 10, 0.49, 1.76, steel);
+    if (i === 0 || i === 3) car.box(i === 0 ? 6.77 : -6.77, 0.28, 0, 0.25, 2.28, 2.87, ink);
+    for (let n = -6; n < 7; n += 2) car.box(n, 0.5, 0, 0.21, 1.68, 2.99, fascia);
+    car.place(group);
+    scene.add(group);
+    return group;
+  });
+  const trackLength = track.getLength();
+  roof.place(scene, galleryRoof());
+  structure.place(scene);
+  detail.place(scene, new T.MeshStandardMaterial({ roughness: 0.61 }), false);
+  glass.place(scene, curtainWall(evening));
+  round.place(scene, new T.MeshStandardMaterial(), true, new T.CylinderGeometry(0.5, 0.5, 1, 10));
+  lights.place(scene, new T.MeshBasicMaterial({ toneMapped: false }), false);
+  signs.place(scene);
+  return (time: number) => {
+    movingBridges.animate(time);
+    const u = 0.54 + 0.36 * Math.sin(time / 31);
+    trains.forEach((m, i) => {
+      const t = u - (i * 13.78) / trackLength;
+      m.position.copy(track.getPointAt(t));
+      const dir = track.getTangentAt(t);
+      m.rotation.y = Math.atan2(-dir.z, dir.x);
     });
-    if (['#687a85', '#455e71', '#657c8b', '#536c80', glass].includes(color)) {
-      mat.envMapIntensity = evening ? 1.8 : 3.3;
-      mat.roughness = 0.19;
-      mat.metalness = 0.47;
-    }
-    if (color === amber) {
-      mat.emissive.set(color);
-      mat.emissiveIntensity = 1.8;
-    }
-    const mesh = new T.InstancedMesh(new T.BoxGeometry(), mat, matrices.length);
-    matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
-    mesh.castShadow = mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
+  };
 }

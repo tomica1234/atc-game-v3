@@ -1,5 +1,30 @@
 import { expect, test } from 'vitest';
 import { Tower, days, miles, timing, type Order, type Phase } from '../../src/tower/operations';
+import { level } from '../../src/tower/flightpath';
+import { apronAircraft, inspectionPose, pose, spans, stand } from '../../src/tower/itami';
+// Sample once per simulation second, including uncalled departures at their
+// gates, parked arrivals, apron scenery and the inspection vehicle.
+function clearance(game: Tower): number {
+  const points = game.planes
+    .filter((p) => (p.arriving ? p.release <= game.time : p.phase !== 'done'))
+    .map((p) => ({ ...pose(p, game.time), radius: spans[p.type] / 2 }));
+  for (const [spot, type] of apronAircraft) {
+    const [x, z] = stand(spot, type);
+    points.push({ ...level(x, z, 0), radius: spans[type] / 2 });
+  }
+  const van = inspectionPose(game);
+  if (van) points.push({ ...van, radius: 2.5 });
+  let gap = Infinity;
+  for (const [i, a] of points.entries()) {
+    for (let j = i + 1; j < points.length; j++) {
+      const b = points[j]!;
+      const d = Math.hypot(a.x - b.x, a.z - b.z, a.alt - b.alt);
+      gap = Math.min(gap, d - a.radius - b.radius);
+    }
+  }
+  return gap;
+}
+
 days.forEach((day, i) =>
   test('day ' + (i + 1) + ' can finish every flight on time within its 30 minute shift', () => {
     const g = new Tower(day);
@@ -13,18 +38,23 @@ days.forEach((day, i) =>
       exit: 'park',
       inbound: 'clear',
     };
+    let margin = Infinity;
     while (!g.finished) {
       for (const p of g.visible.sort((a, b) => Number(b.arriving) - Number(a.arriving))) {
         const o = p.phase === 'ready' && p.heavy ? 'far' : choices[p.phase];
         if (!o || g.reason(p, o) || g.risk(p, o)) continue;
         // Send the next departure down Alpha first so it can beat the inspection.
-        if (i === 2 && p.id === 'ANA202' && o === 'park' && g.time < 355) continue;
+        if (i === 3 && p.id === 'ANA202' && o === 'park' && g.time < 300) continue;
         expect(g.command(p, o)).toBe(true);
       }
-      g.advance(5);
+      for (let sec = 0; sec < 5; sec++) {
+        margin = Math.min(margin, clearance(g));
+        g.advance(1);
+      }
     }
     expect(g.time).toBeGreaterThan(1500);
     expect(g.stars).toBe(3);
+    expect(margin).toBeGreaterThan(5);
   }),
 );
 test('tower receives a 12 NM track and accepts clearance at 8 NM', () => {
@@ -55,9 +85,9 @@ test('continue is not a landing clearance and the aircraft goes around before to
   expect(g.command(p, 'clear')).toBe(true);
 });
 test('speed reduction preserves distance and moves the clearance window', () => {
-  const g = new Tower(days[0]!);
+  const g = new Tower(days[1]!);
   const p = g.planes.find((p) => p.arriving)!;
-  g.advance(50);
+  g.advance(5);
   expect(g.command(p, 'slow')).toBe(true);
   expect(miles(p, g.time)).toBeCloseTo(10);
   g.advance(50);
@@ -84,7 +114,7 @@ test('crossings are protected from a cleared arrival, landing and inspection', (
   expect(g.command(p, 'cross')).toBe(true);
 });
 test('line up holds the runway until released', () => {
-  const g = new Tower(days[0]!);
+  const g = new Tower(days[1]!);
   const p = g.planes[0]!;
   g.command(p, 'push');
   g.advance(90);
@@ -92,9 +122,9 @@ test('line up holds the runway until released', () => {
   g.advance(150);
   g.command(p, 'lineup');
   g.advance(25);
-  expect(g.occupied('09')).toBe(p);
+  expect(g.occupied('32R')).toBe(p);
   expect(p.phase).toBe('lined');
   expect(g.command(p, 'depart')).toBe(true);
   g.advance(45);
-  expect(g.occupied('09')).toBeUndefined();
+  expect(g.occupied('32R')).toBeUndefined();
 });

@@ -1,495 +1,760 @@
-import { duration, miles, onFinal, timing } from './operations';
+import {
+  aircraft,
+  days,
+  duration,
+  taxiRoute,
+  returning,
+  Tower,
+  type Order,
+  type Plane,
+} from './operations';
+import {
+  best,
+  brand,
+  mixer,
+  bindMixer,
+  icon,
+  hhmmss,
+  audioButton,
+  bindFullScreen,
+  save,
+  pad,
+  type Options,
+  type Icon,
+} from './interface';
+import { rainReport } from './weather';
+import { guide } from './start';
+import { chart } from './map';
+import { ambience } from './ambience';
+import { radar } from './radar';
 import { timeline } from './timeline';
-import { days, orders, labels, Tower, type Plane, type Order } from './operations';
-import { createRadioSpeech } from '../rendering/audio/browser-speech';
-import { seconds } from '../core/units/time';
+import { radio } from './communications';
+import {
+  actionName,
+  countdown,
+  hint,
+  remaining,
+  status,
+  urgent,
+  priority,
+  nextRequest,
+  waiting,
+} from './guidance';
+import { pose, type Airport } from './itami';
+import type { SceneView } from './field';
+import { playback, reviewControls } from './playback';
+import { reviewPoint, type Recording } from './recording';
 import './desk.css';
 
-export function boot(root: HTMLElement): void {
-  const query = new URLSearchParams(location.search);
-  const level = Math.max(0, Math.min(days.length - 1, parseInt(query.get('day') ?? '0') || 0));
-  const game = new Tower(days[level]!);
-  const voice = createRadioSpeech();
-  const key = 'skyport-realtime-';
-  function record(i: number): number {
-    try {
-      return Number(localStorage.getItem(key + i)) || 0;
-    } catch {
-      return 0;
-    }
+const cameras = ['機体', '管制塔', '千里川', '地図', 'レーダー'];
+const cameraIcons: Icon[] = ['focus', 'tower', 'pin', 'map', 'radar'];
+const speeds = [1, 2, 4, 8, 16];
+
+export function openDesk(
+  root: HTMLElement,
+  stage: number,
+  options: Options,
+  previous?: Recording,
+): void {
+  const day = days[stage]!;
+  const game = new Tower(day);
+  root.innerHTML = `<main class="desk">
+ <header class="console-bar">
+   ${brand}<section class="identity"><b>ITM</b><span>大阪国際空港</span></section>
+   <div class="score"><span id="points"></span> pt</div>
+   <div class="sim-time"><time id="clock"></time><span>残り <b id="left"></b></span></div>
+   <div class="time-controls">
+    <button id="pause" aria-label="一時停止" title="一時停止・メニュー（Space）">${icon('pause')}</button>
+    <button id="speed" aria-label="時間の倍率を変更" title="時間の倍率を変更">×1</button>
+    <button id="skip" title="次の交信または状況変化まで進める（N）">${icon('skip')}次の交信</button>
+   </div>
+   <button id="help" class="bar-tool" aria-label="遊び方">${icon('help')}</button>
+   <button id="audio" class="bar-tool"></button>
+   <button id="fs" class="bar-tool"></button>
+   <span class="elapsed"></span>
+ </header>
+ <section class="viewport" aria-label="空港">
+   <div id="world"></div>
+   <canvas id="radar" hidden aria-label="大阪国際空港 進入レーダー"></canvas>
+   <canvas id="map" aria-label="大阪国際空港 管制マップ"></canvas>
+   <div class="lens"><nav aria-label="視点">${cameras.map((name, i) => `<button data-view="${i}" title="${name}（${i + 1}）">${icon(cameraIcons[i]!)}${name}</button>`).join('')}</nav>
+   <div id="metar">${day.rain ? icon('rain') + '<span id="conditions"></span>' : ''}${icon('wind')} ${day.wind[0]}° ${day.wind[1]} kt</div></div>
+   <div id="loading" role="status">空港を読み込み中</div>
+   <button id="inset" title="地図を開く" aria-label="地図を開く">${icon('expand')}</button>
+   <div id="zoom"><button id="nose-view" title="機首から前を見る（6）" aria-label="機首から前を見る" aria-pressed="false">前方</button><button id="plus" aria-label="拡大">+</button><button id="reset" title="視点を戻す" aria-label="視点を戻す">${icon('focus')}</button><button id="minus" aria-label="縮小">−</button></div>
+   <div id="event" role="status" hidden></div>
+   <small class="sources"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span> / <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（加工）</a> / <a href="./itm/SOURCES.md" target="_blank" rel="noopener">PLATEAU · Mapzen</a></span></small>
+ </section>
+ <aside class="traffic">
+   <div class="traffic-head"><h2>運航便</h2><span id="completed"></span><button id="plan">${icon('list')} ダイヤ</button></div>
+   <div id="flights"></div>
+ </aside>
+ <section class="lanes"><h2>滑走路 <button id="inspect" disabled></button></h2><div id="timeline"></div></section>
+ <section class="comms"><h2>${icon('radio')} 交信記録 <span>TWR 118.1 ・ GND 121.7</span><button id="history" title="交信記録を開く" aria-label="交信記録を開く">${icon('expand')}</button></h2><div id="log"></div></section>
+ <section class="command">
+   <div id="focus"></div><div id="hint"></div><div id="actions"></div>${reviewControls}
+ </section>
+ <dialog class="sheet desk-modal"><button class="tool close" aria-label="閉じる">${icon('close')}</button><section></section></dialog>
+ </main>`;
+  const get = (id: string): HTMLElement => document.getElementById(id)!;
+  const button = (id: string): HTMLButtonElement => get(id) as HTMLButtonElement;
+  const desk = root.querySelector<HTMLElement>('.desk')!;
+  const sheet = root.querySelector('dialog')!;
+  const close = sheet.querySelector<HTMLButtonElement>('.close')!;
+  const content = sheet.querySelector('section')!;
+  const elapsed = root.querySelector<HTMLElement>('.elapsed')!;
+  const fields = root.querySelectorAll<HTMLButtonElement>('[data-view]');
+  const statusText = (id: string, text: string): void => {
+    const el = get(id);
+    if (el.textContent !== text) el.textContent = text;
+  };
+  const log = get('log');
+  let field: SceneView | undefined;
+  let layout: ReturnType<typeof chart> | undefined;
+  let selected: Plane | undefined = priority(game),
+    speed = 1,
+    view = 0;
+  let loaded = false,
+    fallback = false,
+    over = false,
+    staged: Order | undefined,
+    validUntil = 0;
+  let changed = true,
+    drawMap = true,
+    last = performance.now(),
+    until = 0,
+    cache = '',
+    lastUi = -1;
+  let reopenLog = false;
+  function note(text: string): void {
+    statusText('event', text);
+    get('event').hidden = false;
+    until = performance.now() + 4600;
   }
-  function go(i: number): void {
-    location.assign(location.pathname + '?day=' + i);
-  }
-  root.innerHTML = `<main class="desk opening">
- <header><b class="logo">✈ SKYPORT</b><span>海風空港 / 管制塔</span><strong id="clock"></strong><button id="audio">音声 ON</button><button id="speed">×1</button><button id="pause">Ⅱ 停止</button></header>
- <div class="metrics"><b id="goal"></b><span id="remaining"></span><span id="issue"></span><strong id="points"></strong></div>
- <div id="timeline"></div><div class="workspace"><div class="scene"><canvas class="follow"></canvas><div id="views"><button id="tower">管制塔</button><button id="view">全景へ</button></div><div id="conditions"></div><div id="tags"></div><div id="event"></div></div>
- <section class="flights"><h3>運航便 <small>便を選択</small></h3><div id="list"></div></section>
- <section class="radio"><small> TOWER 118.0 / 交信記録</small><div id="log"></div></section>
- <section class="controls"><div id="focus"></div><div id="hint"></div><div id="actions"></div></section></div>
- <aside><article></article></aside></main>`;
-  const el = (id: string): HTMLElement => document.getElementById(id)!;
-  const canvas = root.querySelector('canvas')!;
-  const overlay = root.querySelector('aside')!;
-  const panel = root.querySelector('article')!;
-  let draw: (p: Plane | undefined) => void = () => {};
-  let selected: Plane | undefined = game.visible[0],
-    playing = false,
-    last = 0,
-    rate = 1,
-    muted = false,
-    frame = 0,
-    until = 0;
-  const updateTimeline = timeline(el('timeline'), game, (p) => {
-    if (game.visible.includes(p)) {
-      selected = p;
+  const voice = radio(game, log, options, note);
+  const sound = ambience(game, options);
+  const updateSound = (): void => {
+    voice.configure();
+    sound.activate();
+  };
+  sound.activate();
+  desk.addEventListener('pointerdown', sound.activate);
+  desk.addEventListener('keydown', sound.activate);
+  audioButton(button('audio'), options, updateSound);
+  bindFullScreen(button('fs'));
+  const stripUpdate = timeline(get('timeline'), game, select);
+  const repaint = (): void => {
+    drawMap = true;
+  };
+  let approach: ReturnType<typeof radar> | undefined;
+  const review = playback(stage, game, voice, previous, {
+    chosen: () => selected,
+    sync: (id) => {
+      selected = game.visible.find((p) => p.id === id) ?? priority(game);
+      staged = undefined;
+      cache = '';
+      get('event').hidden = true;
+      changed = drawMap = true;
+      last = performance.now();
       paint();
-      el('list').querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
+    },
+    exit: (done) => {
+      speed = 1;
+      statusText('speed', '×1');
+      if (done) finish();
+      else {
+        refresh();
+        paint();
+        last = performance.now();
+      }
+    },
   });
-  const cards = game.planes.map((p) => {
-    const card = document.createElement('button');
-    card.className = p.arriving ? 'arrival' : 'departure';
-    card.innerHTML = '<b>' + (p.arriving ? '↘ ' : '↗ ') + p.id + '</b><span></span><small></small>';
-    const tag = document.createElement('button');
-    tag.dataset.tag = p.id;
-    tag.textContent = p.id;
-    tag.hidden = true;
-    card.onclick = tag.onclick = () => {
-      selected = p;
-      paint();
-    };
-    el('list').append(card);
-    el('tags').append(tag);
+  function watch(): void {
+    openReplay();
+  }
+  function openReplay(flight?: Plane): void {
+    const from = flight ? reviewPoint(flight, game.time).at : Math.max(0, game.time - 60);
+    over = false;
+    resume();
+    speed = 1;
+    statusText('speed', '×1');
+    if (flight) {
+      setView(fallback ? 3 : 0);
+    }
+    review.show(from, flight?.id);
+  }
+  function select(p: Plane): void {
+    if (p.phase === 'done' || p.release > game.time) return;
+    if (view === 5) setView(0);
+    selected = p;
+    staged = undefined;
+    field?.reset();
+    changed = true;
+    drawMap = true;
+    paint();
+    const b = button(p.id);
+    if (!b.hidden) b.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
+  }
+  const flights = game.planes.map((p) => {
+    const b = document.createElement('button');
+    b.id = p.id;
+    b.className = 'flight ' + (p.arriving ? 'in' : 'out');
+    b.innerHTML = `<span class="leg">${icon(p.arriving ? 'arrival' : 'departure')}</span><span class="call-name">${p.id}</span><span class="place">${p.route}${p.arriving ? '発' : '行'}</span><b class="rwy"></b><span class="state"></span><span class="due"></span>`;
+    b.onclick = () => select(p);
+    get('flights').append(b);
     return {
+      b,
       p,
-      card,
-      tag,
-      status: card.querySelector('span')!,
-      time: card.querySelector('small')!,
+      r: b.querySelector('.rwy')!,
+      s: b.querySelector('.state')!,
+      t: b.querySelector('.due')!,
     };
   });
-  const replies: { at: number; plane: Plane; text: string }[] = [];
-  const buttons = (Object.keys(orders) as Order[]).map((o) => {
+  const nextUp = document.createElement('div');
+  nextUp.className = 'next-up';
+  get('flights').append(nextUp);
+  const controls = (
+    [
+      'push',
+      'taxi',
+      'far',
+      'cross',
+      'depart',
+      'lineup',
+      'clear',
+      'continue',
+      'slow',
+      'change',
+      'park',
+      'around',
+    ] as Order[]
+  ).map((o) => {
     const b = document.createElement('button');
     b.dataset.order = o;
-    b.textContent = orders[o][0];
+    b.className = 'order';
+    b.hidden = true;
     b.onclick = () => {
       const p = selected;
-      if (!playing || !p || !game.command(p, o)) return;
-      const text = p.id + ', ' + game.phrase(p, o) + '.';
-      transmit(p, text, true);
-      const reply =
-        o === 'continue'
-          ? 'continuing approach'
-          : o === 'slow'
-            ? 'reducing to one three zero knots'
-            : game.phrase(p, o);
-      replies.push({ at: game.time + 1.4, plane: p, text: reply + ', ' + p.id + '.' });
-      if (o === 'continue') note(p.id + ' 進入継続 · 着陸許可は別に必要です');
-      if (o === 'slow') note(p.id + ' 130 kt · 接地まで ' + duration(p.eta - game.time));
+      if (!p || sheet.open || game.finished || review.active) return;
+      if (
+        (o === 'around' || game.risk(p, o)) &&
+        (staged !== o || performance.now() >= validUntil)
+      ) {
+        staged = o;
+        validUntil = performance.now() + 4600;
+        note(
+          o === 'around'
+            ? '復行すると再着陸は8分後です。もう一度押すと確定します。'
+            : game.risk(p, o) + '。もう一度押すと確定します。',
+        );
+        paint();
+        return;
+      }
+      if (!game.command(p, o)) return;
+      review.capture(p, o);
+      staged = undefined;
+      get('event').hidden = true;
+      voice.order(p, o);
+      voice.update();
+      refresh();
       paint();
     };
-    el('actions').append(b);
+    get('actions').append(b);
     return { o, b };
   });
-  function transmit(p: Plane, text: string, controller = false, readback = false): void {
-    const row = document.createElement('div');
-    row.textContent = (controller ? 'TWR ' : 'AIR ') + text;
-    el('log').prepend(row);
-    if (el('log').children.length > 12) el('log').lastElementChild?.remove();
-    if (controller)
-      voice?.replay({
-        id: String(game.time),
-        type: 'CONTROLLER_INSTRUCTION',
-        from: 'Tower',
-        to: p.id,
-        text,
-        acknowledged: false,
-        priority: 'NORMAL',
-        atSeconds: seconds(game.time),
-      });
-    else
-      voice?.speak({
-        id: String(game.time),
-        type: readback ? 'PILOT_READBACK' : 'PILOT_REQUEST',
-        from: p.id,
-        to: 'Tower',
-        text,
-        acknowledged: false,
-        priority: 'NORMAL',
-        atSeconds: seconds(game.time),
-      });
-  }
-  function note(text: string): void {
-    el('event').textContent = text;
-    until = game.time + 5;
-  }
-  const warned = new Set<Plane>();
-  const reports = new Map<Plane, string>();
-  function calls(): void {
-    while (replies[0] && replies[0].at <= game.time) {
-      const reply = replies.shift()!;
-      transmit(reply.plane, reply.text, false, true);
+  const silent = document.createElement('div');
+  silent.className = 'silent';
+  get('actions').append(silent);
+  const jump = document.createElement('button');
+  jump.className = 'jump';
+  let request: Plane | undefined;
+  jump.onclick = () => (request ? select(request) : skip());
+  get('actions').append(jump);
+  function focus(p: Plane | undefined): void {
+    if (!p && view === 6) setView(0);
+    button('nose-view').hidden = !p || (view !== 0 && view !== 6);
+    const k = p ? [p.id, p.phase, p.strip, p.entry].join('-') : 'none';
+    if (k !== cache) {
+      cache = k;
+      get('focus').innerHTML = p
+        ? `<b class="ident ${p.arriving ? 'in' : 'out'}">${icon(p.arriving ? 'arrival' : 'departure')}${p.id}</b>
+    <span class="route">${p.arriving ? p.route + ' ' + icon('arrow') + ' 伊丹' : '伊丹 ' + icon('arrow') + ' ' + p.route}</span>
+    <span class="model">${aircraft[p.type]}</span>
+    <span class="bay">SPOT ${p.spot}</span><span class="strip-id">RWY ${p.strip}</span>
+    <span id="deadline"></span>
+    <div class="realtime"><span id="activity"></span><span id="instruments"></span></div>`
+        : `<b>管制待機中</b><span>${day.title}</span>`;
     }
-    for (const p of game.visible) {
-      if (
-        p.phase === 'inbound' &&
-        game.time - p.missed >= 180 &&
-        p.eta - game.time <= 60 &&
-        !warned.has(p)
-      ) {
-        warned.add(p);
-        note(p.id + ' 未許可 · 接地15秒前に自動復行');
-        transmit(p, p.id + ', confirm cleared to land.');
+    const msg = p ? hint(p, game) : '次の便が交信するまで時間を進められます。';
+    const cue = get('hint');
+    cue.hidden = !options.assist && (!p || !urgent(p, game));
+    cue.classList.toggle('urgent', !!p && urgent(p, game));
+    statusText('hint', msg);
+    const possible = p && !returning(p, game.time) ? game.options(p) : [];
+    const canAct = p && possible.some((o) => !game.reason(p, o) && o !== 'around');
+    if (p) {
+      statusText('deadline', remaining(p, game));
+      get('deadline').classList.toggle('urgent', urgent(p, game));
+      const a = pose(p, game.time);
+      const units = Math.round(a.speed * 1.94384) + ' kt';
+      statusText('activity', status(p, game));
+      statusText(
+        'instruments',
+        a.alt > 0.5
+          ? Math.round(a.alt * 3.28084).toLocaleString('en-US') + ' ft　' + units
+          : taxiRoute(p) + '　' + units,
+      );
+    }
+    let focusOrder = false;
+    for (const { o, b } of controls) {
+      b.hidden = !p || !possible.includes(o);
+      if (b.hidden || !p) continue;
+      const reason = game.reason(p, o);
+      const main = !focusOrder && !reason && !['around', 'change', 'slow', 'continue'].includes(o);
+      if (main) focusOrder = true;
+      b.disabled = !!reason;
+      const risk = o === 'around' || game.risk(p, o);
+      const label = (staged === o ? '確定　' : '') + actionName(p, o);
+      const v = label + (reason ? '　' + reason : '');
+      if (b.dataset.text !== v) {
+        b.dataset.text = v;
+        b.innerHTML = `<span>${main ? icon('radio') : ''}${label}</span>${reason ? '<small>' + reason + '</small>' : ''}`;
       }
-      if (game.time - p.missed < 180) warned.delete(p);
-      const phase = p.phase === 'inbound' && onFinal(p, game.time) ? 'approach' : p.phase;
-      if (reports.get(p) === phase) continue;
-      reports.set(p, phase);
-      const line: Record<string, string> = {
-        gate: 'request pushback',
-        ready: 'ready to taxi',
-        hold: 'ready for departure',
-        crossWait: 'holding short of runway zero niner right',
-        returnWait: 'runway zero niner left vacated, holding short of runway zero niner right',
-        approach:
-          'eight mile final runway zero niner' +
-          (p.strip === '09L' ? ' left' : p.strip === '09R' ? ' right' : ''),
-        exit: 'runway vacated',
-      };
-      if (phase === 'inbound' && game.time - p.missed < 180) transmit(p, p.id + ', going around.');
-      if (line[phase]) transmit(p, p.id + ', ' + line[phase] + '.');
-      if (phase === 'approach') note(p.id + ' 8 NM · 着陸許可を確認');
+      b.className = 'order' + (risk ? ' caution' : main ? ' send' : '');
+      b.title = reason || game.risk(p, o) || label;
     }
-  }
-  function hint(p: Plane): string {
-    const left = Math.ceil(p.eta - game.time);
-    if (p.phase === 'inbound') {
-      if (game.time < p.missed + timing.return - 300)
-        return (
-          '復行経路を飛行中 · 再進入まで ' + duration(p.missed + timing.return - 300 - game.time)
-        );
-      const block = game.reason(p, 'clear');
-      return (
-        (p.continued ? '進入継続中 · ' : '') +
-        '接地まで ' +
-        duration(left) +
-        ' · ' +
-        (block || '着陸許可が必要です')
-      );
+    silent.hidden = possible.length > 0;
+    const upcoming = game.planes.find((q) => q.release > game.time);
+    if (!possible.length) {
+      const msg = p
+        ? p.phase === 'done'
+          ? '離陸完了'
+          : returning(p, game.time)
+            ? countdown(p, game)
+            : status(p, game) + '　' + duration(p.end - game.time)
+        : upcoming
+          ? '次の便まで ' + duration(upcoming.release - game.time)
+          : '全便完了';
+      if (silent.textContent !== msg) silent.textContent = msg;
     }
-    if (p.phase === 'final')
-      return (
-        '接地まで ' +
-        duration(left) +
-        ' · ' +
-        (p.strip === '09L' ? '着陸後に09Rの横断許可が必要です' : '着陸後に駐機場へ誘導')
-      );
-    const action = game.options(p)[0];
-    if (p.phase === 'lined')
-      return (
-        game.reason(p, 'depart') ||
-        game.risk(p, 'depart') ||
-        '滑走路を占有中 · 離陸許可で45秒後に解放'
-      );
-    if (p.phase === 'ready' && game.day.dual)
-      return (
-        game.reason(p, p.heavy ? 'far' : 'taxi') ||
-        (p.heavy
-          ? '大型機は09L専用。09R手前で横断許可を出してください'
-          : '09Rは直行、09Lは横断に追加35秒。空いている側を選択')
-      );
-
-    if (action) {
-      const block = game.reason(p, action);
-      if (block) return block;
-      const risk = game.risk(p, action);
-      if (risk) return risk;
-      return {
-        far: '09R手前へ誘導',
-        change: '滑走路変更',
-        lineup: '滑走路に進入して待機',
-        cross: '09Rを35秒間使用 · ' + (p.arriving ? '横断後に駐機場へ誘導' : '横断後に09Lで離陸'),
-        push: '機体を駐機場から押し出します（90秒）',
-        taxi: '共用誘導路 A を2分30秒使用します',
-        park: '共用誘導路 A を2分10秒使用します',
-        depart: '離陸は65秒。進入待機は20秒で整列し、別途離陸許可が必要',
-        slow: '',
-        clear: '',
-        continue: '',
-      }[action];
+    jump.hidden = !!canAct;
+    if (!canAct) {
+      request = options.assist && !staged ? nextRequest(game, p) : undefined;
+      const target = request?.id ?? 'skip';
+      if (jump.dataset.target !== target) {
+        jump.dataset.target = target;
+        jump.classList.toggle('request', !!request);
+        jump.innerHTML = request
+          ? request.id + ' を選択 ' + icon('arrow')
+          : '次の交信 ' + icon('skip');
+      }
     }
-    return 'あと ' + duration(p.end - game.time) + ' · 他の便にも指示できます';
   }
   function paint(): void {
-    const t = game.time,
-      c = game.day.closure;
-    const shown = game.visible;
-    if (!selected || !shown.includes(selected))
-      selected = shown.find((p) => game.options(p).length) ?? shown[0];
-    el('clock').textContent =
-      String(game.day.hour).padStart(2, '0') +
-      ':' +
-      String(Math.floor(t / 60)).padStart(2, '0') +
-      ':' +
-      String(Math.floor(t % 60)).padStart(2, '0');
-    el('goal').textContent =
-      'DAY 0' + (level + 1) + ' ' + game.completed + ' / ' + game.planes.length + ' 便';
-    el('remaining').textContent = '残り ' + duration(game.day.limit - t);
-    el('issue').textContent = '遅延 ' + game.delays + ' 復行 ' + game.misses;
-    el('points').textContent = game.points + ' pt';
-    updateTimeline();
-    el('conditions').textContent =
-      (game.day.dual ? '09L ' + (game.occupied('09L')?.id ?? '空き') + ' / ' : '') +
-      game.near +
-      ' ' +
-      (game.occupied(game.near)?.id ?? (game.inspection(t, 0.01) ? '点検中' : '空き')) +
-      '  /  誘導路 A ' +
-      (game.taxiway?.id ?? '空き') +
-      (c && t < c[0]! ? '  点検まで ' + duration(c[0]! - t) : '');
-    for (const { p, card, tag, status, time } of cards) {
-      card.hidden = !shown.includes(p);
-      card.classList.toggle('active', p === selected);
-      tag.classList.toggle('active', p === selected);
-      const left = Math.ceil(p.eta - t);
-      const urgent = p.phase === 'inbound' && onFinal(p, t);
-      card.classList.toggle('urgent', urgent);
-      tag.classList.toggle('urgent', urgent);
-      status.textContent = (p.heavy ? '大型 · ' : '') + p.strip + ' · ' + labels[p.phase];
-      if (p.phase === 'inbound' || p.phase === 'final') {
-        if (t < p.missed + 180) status.textContent = '復行中';
-        else
-          status.textContent =
-            p.strip +
-            ' · ' +
-            miles(p, t).toFixed(1) +
-            ' NM · ' +
-            Math.round((miles(p, t) * 318) / 10) * 10 +
-            ' ft · ' +
-            Math.round(p.speed * 144) +
-            ' kt' +
-            (p.phase === 'final' ? ' 許可済' : '');
-      }
-      time.textContent = p.arriving
-        ? p.phase === 'inbound' || p.phase === 'final'
-          ? '接地 ' + duration(left)
-          : '到着'
-        : p.phase === 'depart'
-          ? '出発'
-          : left > 0
-            ? '定刻 ' + duration(left)
-            : '遅延';
+    const now = game.time;
+    if (day.rain) statusText('conditions', rainReport(now));
+    statusText('clock', hhmmss(day.hour, now));
+    statusText('left', duration(day.limit - now));
+    statusText('points', game.points.toLocaleString('en-US'));
+    statusText('completed', game.completed + ' / ' + game.planes.length + ' 便完了');
+    elapsed.style.width = (now / day.limit) * 100 + '%';
+    for (const { p, b, r, s, t } of flights) {
+      b.hidden = p.phase === 'done' || now < p.release;
+      if (b.hidden) continue;
+      if (r.textContent !== p.strip) r.textContent = p.strip;
+      const state = status(p, game),
+        count = countdown(p, game);
+      if (s.textContent !== state) s.textContent = state;
+      if (t.textContent !== count) t.textContent = count;
+      b.classList.toggle('active', p === selected);
+      b.classList.toggle('request', waiting(p, game));
+      b.classList.toggle('urgent', urgent(p, game));
+      b.setAttribute('aria-pressed', String(p === selected));
     }
-    el('focus').textContent = selected
-      ? selected.id +
-        '　' +
-        (selected.heavy ? '大型' : '中型') +
-        ' · G' +
-        (selected.index + (selected.arriving ? 6 : 1)) +
-        ' · RWY ' +
-        selected.strip +
-        '　' +
-        labels[selected.phase]
-      : '次の便を待っています';
-    el('hint').textContent = selected ? hint(selected) : '速度ボタンで早送りできます';
-    for (const { o, b } of buttons) {
-      b.hidden = !selected || !game.options(selected).includes(o);
-      if (selected && !b.hidden) {
-        if (o === 'change') b.textContent = (selected.strip === '09L' ? '09R' : '09L') + ' に変更';
-        if (o === 'taxi' && game.day.dual) b.textContent = '手前 09R へ';
-        if (o === 'clear') b.textContent = selected.strip + ' 着陸許可';
-        b.classList.toggle('risk', !!game.risk(selected, o));
-        b.disabled = !!game.reason(selected, o);
-        b.title = game.reason(selected, o);
-      }
+    const next = game.planes.find((p) => p.release > now);
+    nextUp.hidden = !next;
+    if (next && nextUp.dataset.id !== next.id) {
+      nextUp.dataset.id = next.id;
+      nextUp.innerHTML = `<span>次の便</span>${icon(next.arriving ? 'arrival' : 'departure')} <b>${next.id}</b> ${next.route} <time>${hhmmss(day.hour, next.release)}</time>`;
     }
-    if (!selected) {
-      const next = game.planes.find((p) => p.release > t);
-      if (next) el('focus').textContent = next.id + ' 交信まで ' + duration(next.release - t);
-    }
-    if (t > until) el('event').textContent = '';
-    if (game.events.length) note(game.events.splice(0).join(' / '));
-    draw(selected);
+    const c = day.closure;
+    const inspecting = !!c && now >= c[0] && now < c[1];
+    if (view === 5 && !inspecting) setView(0);
+    const watch = button('inspect');
+    watch.disabled = !inspecting || fallback;
+    watch.hidden = !c || now >= c[1];
+    watch.title = watch.disabled ? '' : view === 5 ? '機体を追尾' : '点検車を追尾';
+    watch.setAttribute('aria-pressed', String(view === 5));
+    statusText(
+      'inspect',
+      c && now < c[1]
+        ? now < c[0]
+          ? '32R 点検まで ' + duration(c[0] - now)
+          : (view === 5 ? '機体に戻る　' : '32R 点検中　') + duration(c[1] - now)
+        : '',
+    );
+    stripUpdate();
+    focus(selected);
+    review.paint();
+    drawMap = true;
+    lastUi = now;
   }
-  function tick(now: number): void {
-    if (!playing) return;
-    game.advance(((now - last) * rate) / 1000);
-    last = now;
-    calls();
-    paint();
-    if (game.finished) {
-      playing = false;
-      voice?.cancel();
-      menu();
+  function refresh(): void {
+    voice.update();
+    while (game.events.length) note(game.events.shift()!);
+    // Keep the climb-out in frame until the gear is stowed. A time-critical
+    // flight or an explicit selection always takes priority over this short hold.
+    const climbing =
+      view !== 3 &&
+      view !== 4 &&
+      selected?.phase === 'done' &&
+      !selected.arriving &&
+      game.time - selected.end < 12 &&
+      !game.visible.some((p) => urgent(p, game));
+    if (!selected || (selected.phase === 'done' && !climbing)) {
+      selected = priority(game);
+      staged = undefined;
+      field?.reset();
+    }
+    if (game.finished && !over && !review.active) finish();
+  }
+  function skip(): void {
+    if (over || sheet.open || !loaded) return;
+    if (review.active) {
+      review.jump();
       return;
     }
-    frame = requestAnimationFrame(tick);
-  }
-  function play(): void {
-    root.firstElementChild!.classList.remove('opening');
-    overlay.hidden = true;
-    playing = true;
-    last = performance.now();
-    calls();
+    const critical = game.visible.filter(
+      (p) => urgent(p, game) && p.eta - game.time <= (p.arriving ? 20.01 : 10.01),
+    );
+    if (critical[0]) {
+      select(critical[0]);
+      note(critical[0].id + ' の期限が近いため早送りを止めました。');
+      speed = 1;
+      statusText('speed', '×1');
+      return;
+    }
+    staged = undefined;
+    voice.stop();
+    const t = game.nextEvent();
+    game.advanceTo(t);
+    review.checkpoint(true);
+    refresh();
+    const first = priority(game);
+    if (
+      first &&
+      waiting(first, game) &&
+      (!selected || !waiting(selected, game) || urgent(first, game))
+    )
+      select(first);
     paint();
-    frame = requestAnimationFrame(tick);
+    changed = true;
+    last = performance.now();
+  }
+  button('skip').onclick = skip;
+  button('speed').onclick = () => {
+    speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length]!;
+    statusText('speed', '×' + speed);
+  };
+
+  function setView(i: number): void {
+    view = i;
+    const map = i === 3 || i === 4;
+    get('map').hidden = i === 4;
+    get('radar').hidden = i !== 4;
+    if (i === 4) approach ??= radar(get('radar') as HTMLCanvasElement, game, select, repaint);
+    desk.classList.toggle('map-open', map);
+    fields.forEach((b, k) => {
+      b.disabled = fallback && k < 3;
+      b.setAttribute('aria-pressed', String(k === i || (k === 0 && i === 6)));
+    });
+    const ahead = button('nose-view');
+    ahead.hidden = !selected || (i !== 0 && i !== 6);
+    ahead.setAttribute('aria-pressed', String(i === 6));
+    ahead.title = i === 6 ? '機体を追尾（1）' : '機首から前を見る（6）';
+    field?.reset();
+    changed = true;
+    drawMap = true;
+  }
+  button('nose-view').onclick = () => {
+    if (selected && !fallback) setView(view === 6 ? 0 : 6);
+  };
+  fields.forEach((b, i) => {
+    b.onclick = () => setView(i);
+  });
+  button('inspect').onclick = () => {
+    setView(view === 5 ? 0 : 5);
+    paint();
+  };
+  button('inset').onclick = () => setView(3);
+  function zoom(f: number): void {
+    if (view === 4) approach?.changeZoom(f);
+    else if (view === 3) {
+      layout?.changeZoom(f);
+      drawMap = true;
+    } else field?.zoom(f);
+  }
+  button('plus').onclick = () => zoom(1.35);
+  button('minus').onclick = () => zoom(1 / 1.35);
+  button('reset').onclick = () => {
+    if (view === 3 || view === 4) zoom(1 / 6);
+    else field?.reset();
+  };
+  function open(html: string): void {
+    staged = undefined;
+    voice.stop();
+    if (reopenLog) {
+      get('history').closest('.comms')!.append(log);
+      reopenLog = false;
+    }
+    content.innerHTML = html;
+    close.hidden = over;
+    if (!sheet.open) sheet.showModal();
+  }
+  function resume(): void {
+    if (over) return;
+    if (reopenLog) {
+      get('history').closest('.comms')!.append(log);
+      reopenLog = false;
+    }
+    sheet.close();
+    last = performance.now();
+    changed = true;
   }
   function menu(): void {
-    overlay.hidden = false;
-    const end = game.finished;
-    if (end && game.stars > record(level))
-      try {
-        localStorage.setItem(key + level, String(game.stars));
-      } catch {
-        /* private storage */
-      }
-    panel.innerHTML = `<small>SKYPORT  /  UMIKAZE AIRPORT</small><h1>${end ? (game.stars ? '管制完了 ' + '★'.repeat(game.stars) : '時間切れ') : game.time ? '一時停止' : '海風空港'}</h1>`;
-    const add = (label: string, fn: () => void, cls = ''): void => {
-      const b = document.createElement('button');
-      b.textContent = label;
-      b.onclick = fn;
-      b.className = cls;
-      panel.append(b);
-    };
-    if (!game.time) {
-      const list = document.createElement('nav');
-      days.forEach((d, i) => {
-        const b = document.createElement('button');
-        b.innerHTML =
-          '0' +
-          (i + 1) +
-          ' ' +
-          d.title +
-          '<small>' +
-          ('★'.repeat(record(i)) || d.out.length + d.incoming.length + ' 便') +
-          '</small>';
-        b.onclick = () => go(i);
-        b.disabled = i === level;
-        list.append(b);
-      });
-      panel.append(list);
-    }
-    const desc = document.createElement('p');
-    desc.textContent = end
-      ? game.completed +
-        ' / ' +
-        game.planes.length +
-        '便 ' +
-        game.points +
-        ' pt 遅延 ' +
-        game.delays +
-        ' 復行 ' +
-        game.misses
-      : '30分枠 · 実時間 ×1　' + game.day.brief;
-    panel.append(desc);
-    if (end) {
-      const table = document.createElement('div');
-      table.className = 'debrief';
-      table.innerHTML = '<div><b>便名</b><b>滑走路</b><b>地上待ち</b><b>結果</b></div>';
-      for (const p of game.planes) {
-        const row = document.createElement('div');
-        const waiting = [
-          'gate',
-          'ready',
-          'exit',
-          'crossWait',
-          'returnWait',
-          'hold',
-          'lined',
-        ].includes(p.phase)
-          ? Math.max(0, game.time - Math.max(p.release, p.start))
-          : 0;
-        row.innerHTML =
-          '<b>' +
-          p.id +
-          '</b><span>' +
-          p.strip +
-          '</span><span>' +
-          Math.round(p.groundWait + waiting) +
-          '秒</span><span>' +
-          (p.delayReason ?? (p.phase === 'done' ? '+' + p.award + ' pt' : labels[p.phase])) +
-          '</span>';
-        if (p.delay || p.phase !== 'done') row.className = 'late';
-        table.append(row);
-      }
-      panel.append(table);
-    }
-    const help = document.createElement('p');
-    help.className = 'help';
-    help.textContent = end
-      ? game.misses
-        ? '滑走路の8海里手前から着陸許可が出せます。'
-        : game.delays
-          ? '出発便は準備完了から9分以内に離陸許可を。'
-          : game.stars
-            ? '全便定刻。お疲れさまでした。'
-            : '誘導路が空いたら次の便を動かそう。'
-      : '便を選んで画面下から指示。出発は準備から9分以内に離陸許可、到着は滑走路の8海里手前から着陸許可で星3を目指そう。';
-    panel.append(help);
-    if (game.time && !end) {
-      const rule = document.createElement('p');
-      rule.className = 'help';
-      rule.textContent =
-        '予定表の破線は進入中、青は着陸許可済み、橙は出発、紫は横断。予定を押して選択できます。定刻便は地上待ちが短いほど最大30点加算。';
-      panel.append(rule);
-    }
-    if (!end) add(game.time ? '再開' : '管制を始める →', play, 'primary');
-    if (end && game.stars && level + 1 < days.length)
-      add('翌日へ →', () => go(level + 1), 'primary');
-    if (game.time) {
-      add('やり直す', () => go(level));
-      add('日程選択', () => go(0));
-    }
+    location.assign(location.pathname + '?day=' + stage);
+  }
+  function again(i: number): void {
+    history.replaceState(
+      null,
+      '',
+      location.pathname + '?day=' + i + (i === stage ? '#restart' : ''),
+    );
+    location.reload();
   }
   function pause(): void {
-    if (playing) {
-      playing = false;
-      cancelAnimationFrame(frame);
-      voice?.cancel();
-      menu();
+    if (over) return;
+    if (sheet.open) {
+      resume();
+      return;
     }
+    if (review.active) {
+      review.toggle();
+      return;
+    }
+    review.checkpoint(true);
+    open(`<span class="modal-kicker">SCENARIO ${pad(stage + 1)} / ${day.title}</span>
+   <h2>一時停止</h2><p>${day.brief}</p>
+   <p>${game.completed} / ${game.planes.length} 便完了 ・ 復行 ${game.misses} ・ 遅延 ${game.delays}</p>
+   ${mixer(options)}
+   <div class="modal-buttons">
+   <button class="primary" id="resume">${icon('play')} 管制を再開</button>
+   ${review.available ? '<button id="review">リプレイ</button>' : ''}
+   <button id="how">${icon('help')} 遊び方</button>
+   <button id="restart">${icon('repeat')} 最初から</button>
+   <button id="home">${icon('list')} シナリオ選択</button>
+   </div>`);
+    bindMixer(sheet, options, button('audio'), updateSound);
+    button('resume').onclick = resume;
+    if (review.available) button('review').onclick = watch;
+    button('how').onclick = help;
+    button('restart').onclick = () => again(stage);
+    button('home').onclick = menu;
   }
-  for (const id of ['view', 'tower']) {
-    el(id).onclick = () => {
-      const name = id === 'view' ? 'follow' : 'tower';
-      canvas.className = canvas.classList.contains(name) ? '' : name;
-      if (canvas.className)
-        note(
-          name === 'follow'
-            ? 'ドラッグで回転 · スクロールで拡大'
-            : '選択便を追尾 · スクロールで拡大',
-        );
-      el('view').textContent = canvas.classList.contains('follow') ? '全景へ' : '機体カメラ';
-      el('tower').textContent = canvas.classList.contains('tower') ? '全景へ' : '管制塔';
-      paint();
-    };
+  function help(): void {
+    open(
+      guide() +
+        `<p>機体視点ではドラッグで周囲を見渡せます。地図では拡大してドラッグで移動、便名の選択で指示対象を変更できます。端末の負荷により描画を調整します。</p>`,
+    );
   }
-  el('pause').onclick = pause;
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
-  });
-  el('speed').onclick = () => {
-    rate = rate === 1 ? 2 : rate === 2 ? 4 : rate === 4 ? 8 : rate === 8 ? 16 : 1;
-    el('speed').textContent = '×' + rate;
+  button('pause').onclick = pause;
+  button('help').onclick = help;
+  close.onclick = resume;
+  sheet.oncancel = (e) => {
+    e.preventDefault();
+    resume();
   };
-  el('audio').onclick = () => {
-    muted = !muted;
-    voice?.setOptions({ muted });
-    el('audio').textContent = muted ? '音声 OFF' : '音声 ON';
+  sheet.onclick = (e) => {
+    if (
+      e.target === sheet &&
+      !(
+        e.clientX >= sheet.getBoundingClientRect().left &&
+        e.clientX <= sheet.getBoundingClientRect().right &&
+        e.clientY >= sheet.getBoundingClientRect().top &&
+        e.clientY <= sheet.getBoundingClientRect().bottom
+      )
+    )
+      resume();
   };
-  canvas.addEventListener('scenechange', paint);
-  window.addEventListener('resize', paint);
-  paint();
-  menu();
-  void import('./field')
-    .then(({ field }) => {
-      draw = field(canvas, game);
-      paint();
-    })
-    .catch(() => {
-      el('views').hidden = true;
-      canvas.replaceWith('3D表示を利用できません。運航便一覧から管制できます。');
+  function flightPlan(completed: boolean): string {
+    const rows = game.planes.map((p) => {
+      const id = `<span class="${p.arriving ? 'in' : 'out'}">${icon(p.arriving ? 'arrival' : 'departure')}${p.id}</span>`;
+      const route = `<span>${p.route}<small>${p.type} ・ ${p.strip}</small></span>`;
+      if (!completed)
+        return `<div>${id}${route}<span>${hhmmss(day.hour, p.arriving ? p.eta : p.release)}<small>${p.arriving ? '接地予定' : '出発準備'}</small></span></div>`;
+      const gain = p.award ? '+' + p.award + ' pt' : '未完了';
+      const why =
+        p.delayReason ?? (p.award ? '定刻 ・ 地上待ち ' + duration(p.groundWait) : status(p, game));
+      const cue = reviewPoint(p, game.time);
+      const desc = p.id + ' の' + cue.label + 'を再生';
+      return `<div class="review-row"><button data-flight-review="${p.id}" title="${desc}（${hhmmss(day.hour, cue.at)}）" aria-label="${desc} ${gain} ${why}">
+        ${id}${route}<span class="credit ${p.delay || !p.award ? 'delayed' : ''}">${gain}<small>${why}</small></span>${icon('play')}
+      </button></div>`;
     });
+    return `<div class="plan">${rows.join('')}</div>`;
+  }
+  button('plan').onclick = () => open(`<h2>運航ダイヤ</h2><p>${day.brief}</p>${flightPlan(false)}`);
+  button('history').onclick = () => {
+    open('<h2>交信記録</h2><p>交信を選ぶと音声を再生します。</p>');
+    content.append(log);
+    reopenLog = true;
+  };
+  function finish(): void {
+    over = true;
+    review.checkpoint(true);
+    const record = best(stage);
+    const high =
+      record.stars < game.stars || (record.stars === game.stars && game.points > record.points);
+    if (high && game.stars) save('record.' + stage, { stars: game.stars, points: game.points });
+    const success = game.stars > 0;
+    const unlocked = success && stage + 1 < days.length;
+    open(`<span class="modal-kicker">${pad(stage + 1)} ${day.title}</span><h2>${success ? '全便の管制を完了' : '勤務時間終了'}</h2>
+   <div class="outcome"><b>${game.points.toLocaleString('en-US')} pt</b>
+   ${[0, 1, 2].map((i) => '<span class="' + (i < game.stars ? 'won' : '') + '">' + icon('star') + '</span>').join('')} ${high && success ? 'BEST' : ''}</div>
+   <p>${game.completed} / ${game.planes.length} 便完了 ・ 復行 ${game.misses} ・ 遅延 ${game.delays}</p>
+   <div class="modal-buttons"><button class="primary" id="again">${unlocked ? '次のシナリオへ' : 'もう一度挑戦'} ${icon('arrow')}</button>
+   <button id="review">リプレイ</button><button id="home">シナリオ選択</button></div>
+   <div class="review-tip">便を選ぶと、離着陸や遅延・復行の直前から再生します。</div>
+   ${flightPlan(true)}`);
+    for (const b of content.querySelectorAll<HTMLButtonElement>('[data-flight-review]')) {
+      const p = game.planes.find((q) => q.id === b.dataset.flightReview);
+      if (p) b.onclick = () => openReplay(p);
+    }
+    button('review').onclick = watch;
+    button('again').onclick = () => again(unlocked ? stage + 1 : stage);
+    button('home').onclick = menu;
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || over) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      pause();
+      return;
+    }
+    if (sheet.open) return;
+    if (e.key === 'Escape') {
+      if (review.active) {
+        review.close();
+        return;
+      }
+      if (staged) {
+        staged = undefined;
+        get('event').hidden = true;
+        paint();
+      } else pause();
+    }
+    if (e.code === 'KeyN') skip();
+    if (e.key === '6' && selected && !fallback) setView(6);
+    if (e.key >= '1' && e.key <= '5' && e.key.length === 1 && (!fallback || e.key >= '4'))
+      setView(Number(e.key) - 1);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) sound.render(undefined, true, false, speed);
+    if (document.hidden && review.active) review.stop();
+    else if (document.hidden && !sheet.open && loaded && !over) pause();
+    last = performance.now();
+  });
+  window.addEventListener('pagehide', () => {
+    if (loaded && !over) review.checkpoint(true);
+    sound.close();
+    voice.stop();
+  });
+  const ready = (ok: boolean): void => {
+    if (!loaded) review.restore();
+    loaded = true;
+    fallback = !ok;
+    setView(fallback && view !== 4 ? 3 : view);
+    get('loading').hidden = true;
+    if (fallback) note('3D表示を使用できないため、地図で管制を開始します。');
+    voice.update();
+    paint();
+    last = performance.now();
+  };
+  const retry = (): void => {
+    get('loading').innerHTML = '<button>空港データを再読み込み</button>';
+    get('loading').querySelector('button')!.onclick = () => location.reload();
+  };
+  function animate(t: number): void {
+    const dt = Math.max(0, (t - last) / 1000);
+    last = t;
+    if (loaded && !sheet.open && !over) {
+      if (staged && t >= validUntil) {
+        staged = undefined;
+        changed = true;
+      }
+      let elapsed = dt * speed;
+      let slowedFor: Plane | undefined;
+      // Give the player time to act even if one high-speed frame crosses the warning.
+      if (speed > 1 && options.assist && !review.active) {
+        const atRisk = game.planes
+          .filter((q) => q.phase === 'inbound' && q.eta - 45 <= game.time + elapsed)
+          .sort((a, b) => a.eta - b.eta)[0];
+        if (atRisk) {
+          speed = 1;
+          statusText('speed', '×1');
+          elapsed = Math.max(0, atRisk.eta - 45 - game.time);
+          slowedFor = atRisk;
+          changed = true;
+        }
+      }
+      if (review.active) review.advance(elapsed);
+      else {
+        game.advance(elapsed);
+        review.checkpoint();
+      }
+      refresh();
+      if (slowedFor) note(slowedFor.id + ' 着陸未許可です。等速に戻しました。');
+      if (game.time - lastUi >= 0.18 || over || changed) paint();
+      if (view !== 3 && view !== 4) field?.draw(view, selected, dt, changed);
+      changed = false;
+      if (t >= until) get('event').hidden = true;
+    }
+    const listener = view === 3 || view === 4 ? undefined : field?.listener();
+    sound.render(
+      listener,
+      !loaded || sheet.open || over || document.hidden || review.paused,
+      voice.speaking(),
+      speed,
+    );
+    if (drawMap && layout && !sheet.open) {
+      if (view === 4) approach?.paint(selected);
+      else layout.paint(selected, view !== 3);
+      drawMap = false;
+    }
+    requestAnimationFrame(animate);
+  }
+  new ResizeObserver(() => {
+    changed = true;
+    drawMap = true;
+  }).observe(desk);
+  setView(0);
+  paint();
+  requestAnimationFrame(animate);
+  const data = fetch('./itm/airport.json').then(async (r) => {
+    if (!r.ok) throw new Error('Airport geometry ' + r.status);
+    const d = (await r.json()) as Airport;
+    layout = chart(get('map') as HTMLCanvasElement, d, game, select, repaint);
+    drawMap = true;
+    return d;
+  });
+  void data.then(async (d) => {
+    try {
+      const { fieldView } = await import('./field');
+      field = fieldView(get('world'), d, game, options.quality, select, () => ready(false));
+      ready(true);
+    } catch (e) {
+      console.warn('3D', e);
+      ready(false);
+    }
+  }, retry);
 }

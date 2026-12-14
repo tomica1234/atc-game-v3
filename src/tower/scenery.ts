@@ -1,190 +1,447 @@
+import { rainfall, visibility } from './weather';
+import { parks } from './trees';
+import { streetLights } from './illumination';
 import * as T from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { smooth, type XY } from './itami';
+import { districts, type Coverage } from './districts';
+import { Instances, seeded, texture } from './geometry';
+import { compactTextures, type Quality } from './interface';
 
-// Tileable layers for the concrete joints, mown grass, asphalt and terminal glazing.
-export function surface(kind: string): T.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 512;
-  const g = c.getContext('2d')!;
-  let seed = 728;
-  const random = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  g.fillStyle = '#eeeeee';
-  g.fillRect(0, 0, 512, 512);
-  const grass = kind === 'grass';
-  for (let i = 0; i < 42000; i++) {
-    const size = i < 320 ? 56 : i < 2400 ? 9 : 1.5;
-    g.fillStyle = 'rgba(24,35,24,' + random() * (grass ? 0.17 : 0.09) + ')';
-    g.fillRect(random() * 512, random() * 512, size, size * (grass ? 0.42 : 1));
-  }
-  if (grass) {
-    for (let y = 0; y < 512; y += 128) {
-      g.fillStyle = '#d7eaba36';
-      g.fillRect(0, y, 512, 64);
-    }
-  } else if (kind === 'slab' || kind === 'glass') {
-    const step = kind === 'glass' ? 48 : 128;
-    for (let x = 0; x < 512; x += step)
-      for (let y = 0; y < 512; y += step) {
-        g.fillStyle = kind === 'glass' ? '#7994a6' : '#949699';
-        g.fillRect(x, y, step, step);
-        g.fillStyle =
-          'rgba(255,255,255,' +
-          (kind === 'glass' ? 0.2 + random() * 0.7 : 0.75 + random() * 0.22) +
-          ')';
-        g.fillRect(x + 2, y + 2, step - 3, step - 3);
+const reference = [14356.565879466667, 6502.306499808049];
+// Second-order expansion of Web Mercator tile coordinates (z14) into the local UTM 53N frame.
+// Coefficients sampled with the same EPSG:32653 transform used by scripts/itami/airport.py.
+export function toWorld(u: number, v: number): XY {
+  const a = u - reference[0]!,
+    b = v - reference[1]!;
+  return [
+    -1421.72484 * a - 1416.36762 * b + 0.154143 * a * a - 0.151348 * b * b - 0.312461 * a * b,
+    1422.80846 * a - 1415.28891 * b + 0.15694 * a * a - 0.154121 * b * b + 0.306816 * a * b,
+  ];
+}
+interface Atlas {
+  canvas: HTMLCanvasElement;
+  left: number;
+  top: number;
+  width: number;
+}
+async function tiles(name: string, limit: number): Promise<Atlas> {
+  const res = await fetch('./itm/' + name + '.bin');
+  if (!res.ok) throw new Error('terrain ' + res.status);
+  const bytes = await res.arrayBuffer();
+  const view = new DataView(bytes);
+  let offset = 0;
+  const next = (): number => {
+    const n = view.getUint32(offset, true);
+    offset += 4;
+    return n;
+  };
+  const unit = 2 ** (14 - next()),
+    left = next() * unit,
+    top = next() * unit,
+    n = next(),
+    width = n * unit;
+  const dem = name === 'heights';
+  const c = document.createElement('canvas'),
+    size = Math.min(256, Math.floor(limit / n));
+  c.width = c.height = n * size;
+  const g = c.getContext('2d', { willReadFrequently: dem })!;
+  g.imageSmoothingEnabled = !dem;
+  const jobs: Promise<void>[] = [];
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const count = next();
+      const blob = new Blob([new Uint8Array(bytes, offset, count)], {
+        type: dem ? 'image/png' : 'image/jpeg',
+      });
+      offset += count;
+      jobs.push(
+        createImageBitmap(blob, { colorSpaceConversion: dem ? 'none' : 'default' }).then(
+          (bitmap) => {
+            g.drawImage(bitmap, i * size, j * size, size, size);
+            bitmap.close();
+          },
+        ),
+      );
+      if (jobs.length === 12) {
+        await Promise.all(jobs);
+        jobs.length = 0;
       }
-  }
-  const map = new T.CanvasTexture(c);
-  map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.anisotropy = 4;
-  return map;
+    }
+  await Promise.all(jobs);
+  return { canvas: c, left, top, width };
 }
 
-export function surroundings(
-  scene: T.Scene,
+function elevation(dem: Atlas) {
+  const n = dem.canvas.width;
+  const pixels = dem.canvas.getContext('2d')!.getImageData(0, 0, n, n).data;
+  const z = (i: number, j: number): number => {
+    const t = (Math.floor(i) + Math.floor(j) * n) * 4;
+    return pixels[t]! * 256 + pixels[t + 1]! + pixels[t + 2]! / 256 - 32768;
+  };
+  return (u: number, v: number) => {
+    const i = ((u - dem.left) * n) / dem.width - 0.5,
+      j = ((v - dem.top) * n) / dem.width - 0.5,
+      du = i % 1,
+      dv = j % 1;
+    return (
+      (1 - dv) * ((1 - du) * z(i, j) + du * z(i + 1, j)) +
+      dv * ((1 - du) * z(i, j + 1) + du * z(i + 1, j + 1))
+    );
+  };
+}
+function relief(
+  dem: Atlas,
+  base: Atlas,
+  near: Atlas,
+  mid: Atlas,
+  quality: Quality,
   evening: boolean,
-): { sky: T.Mesh; water: T.Mesh<T.PlaneGeometry, T.ShaderMaterial> } {
-  const horizon = evening ? '#bd9083' : '#adc1d3';
-  scene.fog = new T.FogExp2(horizon, 0.00033);
-  const sky = new T.Mesh(
-    new T.SphereGeometry(10500, 32, 16),
-    new T.ShaderMaterial({
+): {
+  earth: T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
+  enhance: (layer: 0 | 1, image: Atlas) => void;
+  ground: (x: number, z: number) => number;
+} {
+  const height = elevation(dem);
+  const altitude = (x: number, z: number, u: number, v: number): number =>
+    (height(u, v) - 11) * smooth((Math.hypot(x - 1600, z - 270) - 4580) / 2100) - 0.36;
+  function ground(x: number, z: number): number {
+    // Invert the same projection used by the terrain mesh around each building's footprint.
+    let u = reference[0]!,
+      v = reference[1]!;
+    for (let n = 0; n < 3; n++) {
+      const [e, b] = toWorld(u, v);
+      u += (z - b - (x - e)) / 2844;
+      v -= (z - b + (x - e)) / 2832;
+    }
+    return altitude(x, z, u, v);
+  }
+  const hi = quality === 'fine' ? 24 : quality === 'lite' ? 7 : 13;
+  const axis = (start: number, major: number): number[] => {
+    const cuts: number[] = [];
+    for (let j = start; j < start + base.width; j++) {
+      const freq = j >= major - 1 && j < major + mid.width + 1 ? hi : Math.ceil(hi / 2);
+      for (let k = 0; k < freq; k++) cuts.push(j + k / freq);
+    }
+    cuts.push(start + base.width);
+    return cuts;
+  };
+  const U = axis(base.left, mid.left),
+    V = axis(base.top, mid.top);
+  const vertices: number[] = [],
+    uv: number[] = [],
+    indices: number[] = [];
+  for (const [j, v] of V.entries())
+    for (const [i, u] of U.entries()) {
+      const [x, z] = toWorld(u, v);
+      // The airport datum is flat. Blend in the sampled relief outside the modelled streets.
+      const y = altitude(x, z, u, v);
+      vertices.push(x, y, z);
+      uv.push((u - base.left) / base.width, 1 - (v - base.top) / base.width);
+      if (i && j) {
+        const k = i + j * U.length;
+        indices.push(k - U.length - 1, k - 1, k, k, k - U.length, k - U.length - 1);
+      }
+    }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  geo.setIndex(indices);
+  const mat = new T.MeshBasicMaterial({
+    map: texture(base.canvas),
+    color: evening ? '#bfada1' : '#e6e7ec',
+    side: T.DoubleSide,
+  });
+  const high = texture(near.canvas),
+    medium = texture(mid.canvas);
+  const transform = (a: Atlas): T.Vector3 =>
+    new T.Vector3(
+      (base.left - a.left) / a.width,
+      1 - (base.top + base.width - a.top) / a.width,
+      base.width / a.width,
+    );
+  // Share the existing sampler until the two optional approach atlases arrive.
+  // The negative offset leaves the main imagery visible during loading or on failure.
+  const areas = Array.from({ length: 2 }, () => ({
+    image: { value: medium },
+    uv: { value: new T.Vector3(-1, -1, 0) },
+  }));
+  const enhance = (i: 0 | 1, atlas: Atlas): void => {
+    areas[i]!.image.value = texture(atlas.canvas);
+    areas[i]!.uv.value = transform(atlas);
+  };
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, {
+      approach: areas[0]!.image,
+      downtown: areas[1]!.image,
+      approachUV: areas[0]!.uv,
+      downtownUV: areas[1]!.uv,
+      region: { value: medium },
+      detail: { value: high },
+      regionUV: { value: transform(mid) },
+      detailUV: { value: transform(near) },
+    });
+    shader.fragmentShader =
+      `
+   uniform sampler2D region,detail,approach,downtown;
+   uniform vec3 regionUV,detailUV,approachUV,downtownUV;
+   vec4 layer(vec4 under,sampler2D photo,vec2 st){
+    vec2 edge=min(st,1.-st);
+    if(min(edge.x,edge.y)<=0.)return under;
+    return mix(under,texture2D(photo,st),smoothstep(0.,.081,min(edge.x,edge.y)));
+   }
+   ` +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
+   vec4 ortho=texture2D(map,vMapUv);
+   ortho=layer(ortho,region,regionUV.xy+vMapUv*regionUV.z);
+   ortho=layer(ortho,downtown,downtownUV.xy+vMapUv*downtownUV.z);
+   ortho=layer(ortho,approach,approachUV.xy+vMapUv*approachUV.z);
+   diffuseColor*=layer(ortho,detail,detailUV.xy+vMapUv*detailUV.z);
+   `,
+      );
+  };
+  return { earth: new T.Mesh(geo, mat), enhance, ground };
+}
+
+function neighbourhood(
+  city: [number, number, number, number, number, number][],
+  evening: boolean,
+  quality: Quality,
+  covered: Coverage,
+): T.Group {
+  const group = new T.Group();
+  const blocks = new Instances(940),
+    roof = new Instances(660);
+  const rand = seeded(7562);
+  const colors = [
+    '#b2ada2',
+    '#d7d1be',
+    '#e9e7de',
+    '#8f969b',
+    '#b6babf',
+    '#bcb6ad',
+    '#ecded1',
+    '#858589',
+  ];
+  for (const [x, z, w, d, h, angle] of city) {
+    if (quality === 'lite' && w * d < 300 && Math.abs(z) > 900) continue;
+    if (covered(x, z)) continue;
+    const rotation = (-angle * Math.PI) / 180;
+    blocks.box(
+      x,
+      h * 0.5 - 0.35,
+      z,
+      w,
+      h,
+      d,
+      colors[Math.floor(rand() * colors.length)]!,
+      rotation,
+    );
+    if (w * d > 560 && Math.abs(z) < 1550) {
+      roof.box(
+        x,
+        h - 0.23,
+        z,
+        w + 0.65,
+        0.4,
+        d + 0.65,
+        rand() < 0.3 ? '#859098' : '#b3b5b1',
+        rotation,
+      );
+      roof.box(x, h + 0.47, z, w * 0.44, 1.15, d * 0.25, '#9b9a96', rotation);
+    }
+  }
+  // Procedural glass, fenestration and ambient occlusion, repeated in metres per facade.
+  const walls = new T.MeshLambertMaterial();
+  walls.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 facade;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+   #include <begin_vertex>
+   vec3 s=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+   facade=vec3((position.y+.5)*s.y,(position.x+.5)*s.x+(position.z+.5)*s.z,abs(normal.y));
+  `,
+      );
+    shader.fragmentShader =
+      'varying vec3 facade;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+   #include <color_fragment>
+   float variant=fract(diffuseColor.r*73.);
+   vec2 win=fract(facade.yx/vec2(2.75+1.47*variant,2.94+.49*variant));
+   float windows=step(.2,win.x)*step(win.x,.86)*step(.32,win.y)*step(win.y,.88)*(1.-facade.z);
+   windows=mix(windows,.38,smoothstep(1000.,3400.,length(vViewPosition)))*(1.-facade.z);
+   diffuseColor.rgb*=.93-.19*step(win.y,.093)*(1.-facade.z);
+   float light=step(.76,fract(sin(floor(facade.y/3.35)*24.19+floor(facade.x/3.25)*37.3)*932.1));
+   diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.07,.088,.117),vec3(1.7,1.32,.72),light*${evening ? '1.0' : '0.045'}),windows*.72);
+   diffuseColor.rgb*=(.47+.39*smoothstep(0.,5.,facade.x))*(1.-.38*facade.z);
+  `,
+      );
+  };
+  blocks.place(group, walls, false);
+  roof.place(group, new T.MeshLambertMaterial(), false);
+  return group;
+}
+export function skyAndTerrain(
+  scene: T.Scene,
+  hour: number,
+  quality: Quality,
+  changed: () => void,
+  rainy = false,
+): (progress: number, focusX: number) => void {
+  const evening = hour >= 17;
+  const bg = new T.Color(rainy ? '#afb9c3' : evening ? '#e4b49c' : '#c3d3db');
+  const sunset = new T.Color('#dca486'),
+    blue = new T.Color('#5a6780');
+  const haze = bg.clone().convertLinearToSRGB();
+  let material: T.MeshBasicMaterial | undefined;
+  let photo: T.MeshBasicMaterial | undefined;
+  scene.background = bg;
+  const fog = new T.FogExp2(bg, evening ? 0.000139 : 0.000116);
+  scene.fog = fog;
+  const path =
+    './environment/' +
+    (rainy
+      ? 'kloofendal_overcast_puresky'
+      : evening
+        ? 'kloppenheim_06_puresky'
+        : 'kloofendal_48d_partly_cloudy_puresky') +
+    '.hdr';
+  const hdr = new HDRLoader().loadAsync(path).then((t) => {
+    t.mapping = T.EquirectangularReflectionMapping;
+    scene.environment = t;
+    // Match the atmospheric colour at the geometric horizon. The HDR stays
+    // unmodified for the metallic and glass reflection probes.
+    const dome = new T.MeshBasicMaterial({
+      map: t,
+      fog: false,
       side: T.BackSide,
       depthWrite: false,
-      uniforms: {
-        high: { value: new T.Color(evening ? '#484f86' : '#428fcd') },
-        low: { value: new T.Color(horizon) },
-      },
-      vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 v;uniform vec3 high;uniform vec3 low;
- void main(){
- vec3 dir=normalize(v);float y=max(dir.y,0.);
- vec3 color=mix(low,high,pow(smoothstep(0.,.75,y),.55));
- float sun=max(0.,dot(dir,normalize(vec3(-.8,.24,-.48))));
- color+=vec3(1.,.82,.5)*(.42*pow(sun,22.)+1.8*pow(sun,2200.));
- gl_FragColor=vec4(color,1.);
- #include <colorspace_fragment>
- }`,
-    }),
-  );
-  scene.add(sky);
-  const water = new T.Mesh(
-    new T.PlaneGeometry(18000, 18000),
-    new T.ShaderMaterial({
-      uniforms: {
-        skyMap: { value: null },
-        loaded: { value: false },
-        seconds: { value: 0 },
-        skyGain: { value: evening ? 0.55 : 0.75 },
-        base: { value: new T.Color(evening ? '#213746' : '#204d61') },
-        haze: { value: new T.Color(horizon) },
-      },
-      vertexShader: `varying vec3 world;void main(){vec4 w=modelMatrix*vec4(position,1.);world=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-      fragmentShader: `varying vec3 world;uniform vec3 base;uniform vec3 haze;
- uniform sampler2D skyMap;
- uniform bool loaded;
- uniform float skyGain,seconds;
- float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.55);}
- float noise(vec2 p){vec2 f=fract(p);p=floor(p);f=f*f*(3.-2.*f);
- return mix(mix(hash(p),hash(p+vec2(1.,0.)),f.x),mix(hash(p+vec2(0.,1.)),hash(p+1.),f.x),f.y);}
- void main(){
- vec2 p=world.xz;float d=length(cameraPosition-world);
- float wave=noise(p*vec2(.092,.74)+vec2(.11,.18)*seconds);
- float swell=noise(p*vec2(.04,.22)-vec2(.07,.11)*seconds);
- vec3 view=normalize(cameraPosition-world);
- vec3 normal=normalize(vec3(.18*(swell-.5),1.,.24*(wave-.5)));
- vec3 dir=reflect(-view,normal);
- dir.y=max(.012,dir.y);
- vec2 uv=vec2(atan(dir.z,dir.x)*.15915494+.5,asin(dir.y)*.31830988+.5);
- vec3 reflected=loaded?min(texture2D(skyMap,uv).rgb*skyGain,vec3(4.)):haze;
- float f=.04+.76*pow(1.-clamp(dot(view,normal),0.,1.),5.);
- vec3 sea=mix(base*(.74+.41*wave+.14*swell),reflected,f);
- gl_FragColor=vec4(mix(sea,haze,smoothstep(850.,4300.,d)),1.);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- }`,
-    }),
-  );
-  water.renderOrder = 2;
-  water.position.y = -9;
-  water.rotation.x = -Math.PI / 2;
-  scene.add(water);
-  // Receding headlands with different relief and atmospheric attenuation.
-  let seed = 171;
-  const random = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const mountainMap = surface('grass');
-  mountainMap.repeat.set(70, 9);
-  for (const side of [-1, 1])
-    for (let layer = 0; layer < 3; layer++) {
-      const ridge = new T.PlaneGeometry(16000, 1400, 440, 11);
-      const pos = ridge.getAttribute('position');
-      const vertexColors: number[] = [];
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i) + layer * 789 + side * 204;
-        const y = pos.getY(i);
-        let height = 0;
-        for (let octave = 0; octave < 8; octave++) {
-          const f = 0.0018 * 2.1 ** octave;
-          height += Math.sin(x * f + Math.cos(y * f) * 0.83 + side * octave) * 0.52 ** octave;
-        }
-        const envelope = Math.max(0, 1 - Math.abs(y) / 700);
-        const meters =
-          (88 + layer * 90 + height * (38 + layer * 19)) * envelope - 32 + random() * 4;
-        pos.setZ(i, meters);
-        const tone = 0.62 + 0.21 * Math.sin(x * 0.018 + y * 0.004) + 0.17 * random();
-        vertexColors.push(tone, tone, tone);
-      }
-      ridge.setAttribute('color', new T.Float32BufferAttribute(vertexColors, 3));
-      ridge.computeVertexNormals();
-      const mountain = new T.Mesh(
-        ridge,
-        new T.MeshLambertMaterial({
-          color: evening ? '#503e50' : '#345567',
-          vertexColors: true,
-          map: mountainMap,
-        }),
+    });
+    material = dome;
+    dome.color.setScalar(evening ? 0.44 : 0.76);
+    dome.onBeforeCompile = (shader) => {
+      shader.uniforms.air = { value: haze };
+      shader.vertexShader =
+        'varying float altitude;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\n altitude = normalize(position).y;',
+        );
+      shader.fragmentShader =
+        'uniform vec3 air; varying float altitude;\n' +
+        shader.fragmentShader.replace(
+          '#include <fog_fragment>',
+          'gl_FragColor.rgb=mix(air,gl_FragColor.rgb,smoothstep(.0,.175,altitude));',
+        );
+    };
+    const sky = new T.Mesh(new T.SphereGeometry(51200, 56, 36), dome);
+    sky.rotation.y = evening ? 1.22 : -0.7;
+    sky.frustumCulled = false;
+    sky.renderOrder = -100;
+    sky.onBeforeRender = (_gl, _sc, cam) => {
+      sky.position.copy(cam.position);
+      sky.updateMatrixWorld();
+    };
+    scene.add(sky);
+    scene.environmentIntensity = evening ? 0.35 : 0.32;
+    scene.backgroundIntensity = evening ? 0.64 : 0.72;
+    scene.backgroundRotation.y = scene.environmentRotation.y = evening ? 1.22 : -0.7;
+    changed();
+  });
+  const meshes = districts(scene, quality, evening).catch((e: unknown): Coverage => {
+    console.warn('City mesh', e);
+    return () => false;
+  });
+  const planting = parks(scene, quality).then(changed);
+  const city = fetch('./itm/city.json')
+    .then((r) => r.json())
+    .then(async (data) => {
+      if (evening) streetLights(scene, data as number[][]);
+      scene.add(
+        neighbourhood(data as Parameters<typeof neighbourhood>[0], evening, quality, await meshes),
       );
-      mountain.rotation.x = -Math.PI / 2;
-      mountain.position.z = side * (2140 + layer * 690);
-      scene.add(mountain);
-    }
-  const panes = document.createElement('canvas');
-  panes.width = 128;
-  panes.height = 256;
-  const ctx = panes.getContext('2d')!;
-  ctx.fillStyle = '#7e8488';
-  ctx.fillRect(0, 0, 128, 256);
-  for (let j = 0; j < 32; j++) {
-    ctx.fillStyle = '#dbd9cf';
-    ctx.fillRect(0, j * 8, 128, 1.4);
-    for (let i = 0; i < 12; i++) {
-      ctx.fillStyle =
-        evening && random() < 0.26 ? '#ffd8a1' : random() < 0.6 ? '#363f49' : '#667886';
-      ctx.fillRect(i * 11, j * 8 + 2, 9, 5);
-    }
-  }
-  const windows = new T.CanvasTexture(panes);
-  const city = new T.InstancedMesh(
-    new T.BoxGeometry(),
-    new T.MeshLambertMaterial({
-      map: windows,
-      emissiveMap: windows,
-      emissive: evening ? '#96542a' : '#151c24',
-    }),
-    4900,
+      changed();
+    });
+  const flat = new T.Mesh(
+    new T.PlaneGeometry(120000, 120000),
+    new T.MeshBasicMaterial({ color: '#7e8972' }),
   );
-  for (let i = 0; i < city.count; i++) {
-    const x = (random() - 0.5) * 9400;
-    const cluster = Math.pow(0.5 + 0.5 * Math.cos(x * 0.0057), 4);
-    const h = 6 + random() * 13 + cluster * Math.pow(random(), 3) * 59;
-    const z = (i % 2 ? 1 : -1) * (1290 + random() * 630 + Math.sin(x * 0.003) * 104);
-    city.setMatrixAt(
-      i,
-      new T.Matrix4()
-        .makeScale(6 + random() * 16, h, 8 + random() * 12)
-        .setPosition(x, h / 2 - 10, z),
-    );
-    city.setColorAt(i, new T.Color().setHSL(0.52 + random() * 0.11, 0.12, 0.37 + random() * 0.34));
-  }
-  scene.add(city);
-  return { sky, water };
+  flat.rotation.x = -Math.PI / 2;
+  flat.position.y = -2;
+  scene.add(flat);
+  const compact = compactTextures(quality);
+  const max = quality === 'lite' ? 1536 : compact ? 2048 : 4096;
+  const terrain = Promise.all([
+    tiles('heights', 1024),
+    tiles('kansai', 2048),
+    quality === 'lite'
+      ? tiles('airfield', 1536)
+      : tiles('detail', compact ? 2048 : quality === 'auto' ? 3072 : 4096),
+    tiles('osaka', max),
+  ]).then(([dem, base, near, mid]) => {
+    const result = relief(dem, base, near, mid, quality, evening);
+    photo = result.earth.material;
+    scene.add(result.earth);
+    flat.position.y = -150;
+    changed();
+    return result;
+  });
+  void Promise.allSettled([hdr, city, terrain, planting]).then((results) => {
+    for (const r of results) if (r.status === 'rejected') console.warn('Airport scenery', r.reason);
+  });
+
+  const skyTone = new T.Color(evening ? '#ebd7d6' : '#ffffff'),
+    nightSky = new T.Color('#7893cd');
+  const groundTone = new T.Color('#c5b29f'),
+    nightGround = new T.Color('#646c8a');
+  let approachRequested = false;
+  const loadApproach = async (): Promise<void> => {
+    const { enhance, ground } = await terrain;
+    const limit = quality === 'fine' ? 3328 : compact ? 1612 : 2600;
+    const image = async (name: string, layer: 0 | 1): Promise<void> => {
+      enhance(layer, await tiles(name, limit));
+      changed();
+    };
+    const parts = await Promise.allSettled([
+      image('approach', 0),
+      image('downtown', 1),
+      districts(scene, quality, evening, ground).then(changed),
+    ]);
+    for (const p of parts) if (p.status === 'rejected') console.warn('Approach scenery', p.reason);
+  };
+  return (progress, focusX) => {
+    if (!approachRequested && quality !== 'lite' && focusX < -670) {
+      approachRequested = true;
+      void loadApproach().catch((e: unknown) => console.warn('Approach scenery', e));
+    }
+    if (rainy) {
+      const t = progress * 1800;
+      const wet = rainfall(t);
+      fog.density = 1.96 / visibility(t);
+      bg.setRGB(0.53 - wet * 0.19, 0.58 - wet * 0.19, 0.635 - wet * 0.19);
+      haze.copy(bg).convertLinearToSRGB();
+      fog.color.copy(bg);
+      material?.color.setRGB(0.8, 0.89, 1).multiplyScalar(0.55 - wet * 0.22);
+      photo?.color.setRGB(0.51, 0.58, 0.65).multiplyScalar(1 - 0.21 * wet);
+      scene.environmentIntensity = 0.48 - wet * 0.18;
+      return;
+    }
+    if (!evening) return;
+    const f = hour === 18 ? 0.36 + 0.64 * progress : 0.06 + 0.27 * progress;
+    bg.copy(sunset).lerp(blue, f);
+    scene.fog!.color.copy(bg);
+    haze.copy(bg).convertLinearToSRGB();
+    material?.color
+      .copy(skyTone)
+      .lerp(nightSky, f)
+      .multiplyScalar(0.71 - 0.59 * f);
+    photo?.color.copy(groundTone).lerp(nightGround, f);
+    scene.environmentIntensity = 0.31 - 0.17 * f;
+  };
 }
