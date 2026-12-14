@@ -6,11 +6,10 @@ import type { Aircraft } from './operations';
 export type Airline = 'JAL' | 'ANA';
 // The repository is private. Bundle the supplied airline marks into its builds.
 const marks = import.meta.glob<string>('./local-marks/*.svg', {
-      eager: true,
-      query: '?raw',
-      import: 'default',
-    })
-  : {};
+  eager: true,
+  query: '?raw',
+  import: 'default',
+});
 let refreshPending = false;
 function mark(name: string, draw: (img: HTMLImageElement) => void): boolean {
   const svg = marks['./local-marks/' + name + '.svg'];
