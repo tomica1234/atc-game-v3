@@ -148,6 +148,7 @@ export function radio(
         ready: 'ready to taxi',
         taxiQueue: 'holding short of Charlie one',
         taxiC1: 'taxiing to Charlie one',
+        groundQueue: 'holding short of taxiway Alpha',
         hold: 'ready for departure, runway ' + runway(p.strip),
         crossWait: 'holding short of Charlie one',
         returnWait:
@@ -160,7 +161,8 @@ export function radio(
         around: 'going around',
       };
       const text = line[phase];
-      const ground = phase === 'gate' || phase === 'ready' || phase === 'exit';
+      const ground =
+        phase === 'gate' || phase === 'ready' || phase === 'exit' || phase === 'groundQueue';
       if (text)
         say(
           p,

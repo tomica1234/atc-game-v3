@@ -147,6 +147,8 @@ export function hint(p: Plane, g: Tower): string {
             runway(parallel(p.strip)) +
             'の到着機を確認してから通過を許可しましょう。'
         : 'C1で停止します。点検予定と' + runway(p.strip) + 'の空きを確認しましょう。';
+    case 'groundQueue':
+      return '誘導路Aの合流部が空くまで、現在位置で待機しています。';
     case 'land':
       return physicalStrip(p.strip) === '32L'
         ? 'W9から離脱後、C4で' + runway(parallel(p.strip)) + 'の横断許可を待ちます。'

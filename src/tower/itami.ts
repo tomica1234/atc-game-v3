@@ -362,6 +362,10 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
       ];
     case 'taxiC1':
       return [[1514, 408], c];
+    case 'groundQueue': {
+      const wait = p.queuedGroundPhase === 'park' ? exit[p.strip] : pushLine(p).at(-1)!;
+      return [wait, [wait[0], wait[1] + 0.1]];
+    }
     case 'crossOut':
       return [c, [1415, 308], [1320, 213], [1302, 199], crossEnd];
     case 'bravo':
@@ -655,6 +659,7 @@ export function routeGuide(p: Plane, preview?: Order): XY[] {
     taxi: ['taxi'],
     taxiQueue: ['taxiQueue'],
     taxiC1: ['taxiC1'],
+    groundQueue: p.queuedGroundPhase ? [p.queuedGroundPhase] : [],
     crossWait: ['crossOut', 'bravo'],
     crossOut: ['crossOut', 'bravo'],
     bravo: ['bravo'],

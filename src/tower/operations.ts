@@ -133,6 +133,7 @@ export type Phase =
   | 'taxi'
   | 'taxiQueue'
   | 'taxiC1'
+  | 'groundQueue'
   | 'hold'
   | 'depart'
   | 'inbound'
@@ -156,6 +157,7 @@ export const labels: Record<Phase, string> = {
   taxi: '地上走行中',
   taxiQueue: 'C1 手前で待機',
   taxiC1: 'C1 へ進行中',
+  groundQueue: '誘導路手前で待機',
   hold: '滑走路手前',
   depart: '離陸滑走中',
   inbound: '進入中',
@@ -197,6 +199,7 @@ export interface Plane {
   taxiQueued?: boolean;
   heldPhase?: Phase;
   heldProgress?: number;
+  queuedGroundPhase?: 'taxi' | 'park';
 }
 export type Order =
   | 'far'
@@ -245,6 +248,7 @@ const actions: Partial<Record<Phase, Order[]>> = {
   hold: ['holdShort', 'depart', 'lineup'],
   taxiQueue: [],
   taxiC1: ['groundHold'],
+  groundQueue: [],
   lined: ['depart'],
   crossWait: ['cross'],
   returnWait: ['cross'],
@@ -302,6 +306,7 @@ export const groundStop: Phase[] = [
   'returnWait',
   'hold',
   'taxiQueue',
+  'groundQueue',
   'lined',
 ];
 export function groundTime(p: Plane, time: number): number {
@@ -393,6 +398,7 @@ export class Tower {
       delete plane.taxiQueued;
       delete plane.heldPhase;
       delete plane.heldProgress;
+      delete plane.queuedGroundPhase;
       delete plane.pushEndedAt;
       delete plane.award;
       delete plane.delayReason;
@@ -492,7 +498,12 @@ export class Tower {
       : '';
   }
   get taxiway(): Plane | undefined {
-    return this.planes.find((p) => ['taxi', 'taxiQueue', 'taxiC1', 'park'].includes(p.phase));
+    return this.planes.find(
+      (p) =>
+        p.phase === 'taxi' ||
+        p.phase === 'park' ||
+        (p.phase === 'groundHold' && ['taxi', 'park'].includes(p.heldPhase ?? '')),
+    );
   }
   private c1Occupied(except: Plane): boolean {
     return this.planes.some(
@@ -553,7 +564,15 @@ export class Tower {
     if (o === 'cross' || o === 'depart' || o === 'lineup') {
       const d = runwayDuration(p, o);
       if (o === 'cross') {
-        if (p.arriving && this.planes.some((a) => a.phase === 'exit' || a.phase === 'park'))
+        if (
+          p.arriving &&
+          this.planes.some(
+            (a) =>
+              a.phase === 'exit' ||
+              a.phase === 'park' ||
+              (a.phase === 'groundQueue' && a.queuedGroundPhase === 'park'),
+          )
+        )
           return '出口に先行機';
         if (
           !p.arriving &&
@@ -596,7 +615,10 @@ export class Tower {
                     ? 'W2'
                     : 'C1';
         p.taxiQueued = this.c1Occupied(p);
-        this.set(p, 'taxi', timing.taxi);
+        if (this.taxiway) {
+          p.queuedGroundPhase = 'taxi';
+          this.set(p, 'groundQueue', 5);
+        } else this.set(p, 'taxi', timing.taxi);
         break;
       case 'change': {
         const strip = parallel(p.strip);
@@ -649,7 +671,10 @@ export class Tower {
         this.set(p, 'final', p.eta - this.time);
         break;
       case 'park':
-        this.set(p, 'park', timing.park);
+        if (this.taxiway) {
+          p.queuedGroundPhase = 'park';
+          this.set(p, 'groundQueue', 5);
+        } else this.set(p, 'park', timing.park);
         break;
       case 'groundHold':
         p.heldPhase = p.phase;
@@ -788,6 +813,13 @@ export class Tower {
               break;
             case 'taxiC1':
               this.set(p, physicalStrip(p.strip) === '32L' ? 'crossWait' : 'hold');
+              break;
+            case 'groundQueue':
+              if (!this.taxiway) {
+                const phase = p.queuedGroundPhase ?? 'taxi';
+                delete p.queuedGroundPhase;
+                this.set(p, phase, phase === 'park' ? timing.park : timing.taxi);
+              } else p.end = this.time + 5;
               break;
             case 'depart':
             case 'park':

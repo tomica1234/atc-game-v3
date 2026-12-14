@@ -799,6 +799,7 @@ export function openDesk(
             'taxi',
             'taxiQueue',
             'taxiC1',
+            'groundQueue',
             'crossWait',
             'crossOut',
             'bravo',
