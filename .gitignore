@@ -4,6 +4,6 @@ coverage/
 *.log
 .DS_Store
 .vite/
-/src/tower/local-marks/
+
 __pycache__/
 .ruff_cache/

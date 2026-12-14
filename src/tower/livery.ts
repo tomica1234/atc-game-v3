@@ -4,9 +4,8 @@ import { windshield } from './windshield';
 import type { Aircraft } from './operations';
 
 export type Airline = 'JAL' | 'ANA';
-// Locally supplied marks are never bundled into the Pages build.
-const marks = import.meta.env.DEV
-  ? import.meta.glob<string>('./local-marks/*.svg', {
+// The repository is private. Bundle the supplied airline marks into its builds.
+const marks = import.meta.glob<string>('./local-marks/*.svg', {
       eager: true,
       query: '?raw',
       import: 'default',
