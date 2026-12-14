@@ -10,7 +10,13 @@ import {
   type Pose,
 } from './flightpath';
 export { miles } from './flightpath';
-export type Strip = '32L' | '32R';
+export type Strip = '32L' | '32R' | '14L' | '14R';
+export const reciprocal = (s: Strip): Strip =>
+  s === '32L' ? '14R' : s === '14R' ? '32L' : s === '32R' ? '14L' : '32R';
+export const parallel = (s: Strip): Strip =>
+  s.endsWith('L') ? (s.startsWith('32') ? '32R' : '14R') : s.startsWith('32') ? '32L' : '14L';
+export const physicalStrip = (s: Strip): '32L' | '32R' =>
+  s === '14R' ? '32L' : s === '14L' ? '32R' : s;
 export type Aircraft = 'B738' | 'B788' | 'E170' | 'DH8D';
 export type Entry = 'W1' | 'W2' | 'C1';
 export const aircraft: Record<Aircraft, string> = {
@@ -177,6 +183,7 @@ export interface Plane {
   speed: number;
   missed: number;
   circuitStart?: Pose;
+  circuitDuration?: number;
   pushEndedAt?: number;
   award?: number;
   delayReason?: string;
@@ -189,6 +196,7 @@ export type Order =
   | 'taxiC1'
   | 'cross'
   | 'change'
+  | 'reverse'
   | 'lineup'
   | 'push'
   | 'taxi'
@@ -205,6 +213,7 @@ export const orders: Record<Order, string> = {
   taxiC1: 'C1 経由で地上走行',
   cross: '32R 横断許可',
   change: '滑走路変更',
+  reverse: '滑走路の向き変更',
   lineup: '進入待機',
   push: 'プッシュバック許可',
   taxi: '地上走行許可',
@@ -252,13 +261,17 @@ export function duration(s: number): string {
   return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
 }
 export function returning(p: Plane, t: number): boolean {
-  return p.phase === 'inbound' && t < p.missed + timing.circuit;
+  return p.phase === 'inbound' && t < p.missed + circuitDuration(p);
+}
+export function circuitDuration(p: Plane): number {
+  return p.circuitDuration ?? timing.circuit;
 }
 export function onFinal(p: Plane, t: number): boolean {
   return !returning(p, t) && miles(p, t) <= 8 + 1e-8;
 }
 export function runway(s: Strip): string {
-  return s === '32L' ? 'three two left' : 'three two right';
+  const words: Record<string, string> = { '1': 'one', '2': 'two', '3': 'three', '4': 'four' };
+  return words[s[0]!] + ' ' + words[s[1]!] + ' ' + (s.endsWith('L') ? 'left' : 'right');
 }
 export const groundStop: Phase[] = [
   'gate',
@@ -292,7 +305,8 @@ export function entryLane(p: Plane): string {
   return p.spot === 14 ? 'E3' : p.spot === 15 ? 'E4' : 'E5';
 }
 export function taxiRoute(p: Plane): string {
-  if (p.arriving) return (p.strip === '32L' ? 'W9 · C4' : 'C6') + ' · A · ' + entryLane(p);
+  if (p.arriving)
+    return (physicalStrip(p.strip) === '32L' ? 'W9 · C4' : 'C6') + ' · A · ' + entryLane(p);
   return entryLane(p) + ' · A · C1' + (p.entry === 'C1' ? '' : ' · B · ' + p.entry);
 }
 function runwayDuration(p: Plane, o: Order): number {
@@ -353,6 +367,7 @@ export class Tower {
     this.events.length = 0;
     this.planes.forEach((plane, i) => {
       delete plane.circuitStart;
+      delete plane.circuitDuration;
       delete plane.pushEndedAt;
       delete plane.award;
       delete plane.delayReason;
@@ -375,12 +390,18 @@ export class Tower {
     return this.planes.find((p) =>
       p.phase === 'crossIn' || p.phase === 'crossOut'
         ? strip === this.near
-        : p.strip === strip && ['land', 'depart', 'lined', 'lineup'].includes(p.phase),
+        : physicalStrip(p.strip) === physicalStrip(strip) &&
+          ['land', 'depart', 'lined', 'lineup'].includes(p.phase),
     );
   }
   next(strip: Strip): Plane | undefined {
     return this.visible
-      .filter((p) => p.arriving && p.strip === strip && ['inbound', 'final'].includes(p.phase))
+      .filter(
+        (p) =>
+          p.arriving &&
+          physicalStrip(p.strip) === physicalStrip(strip) &&
+          ['inbound', 'final'].includes(p.phase),
+      )
       .sort((a, b) => a.eta - b.eta)[0];
   }
   /** Surface wind belongs to the tower transmission. The pilot reads back
@@ -405,15 +426,17 @@ export class Tower {
       case 'taxiW1':
       case 'taxiW2':
       case 'taxiC1':
-        return p.strip === '32L'
+        return physicalStrip(p.strip) === '32L'
           ? 'taxi via ' + lane + ', Alpha, hold short of Charlie one'
           : 'taxi to holding point runway ' + name + ' via ' + lane + ', Alpha, Charlie one';
       case 'cross':
         return p.arriving
-          ? 'cross runway three two right at Charlie four'
-          : 'taxi to holding point runway three two left via Charlie one, Bravo, ' + names[p.entry];
+          ? 'cross runway ' + runway(parallel(p.strip)) + ' at Charlie four'
+          : 'taxi to holding point runway ' + name + ' via Charlie one, Bravo, ' + names[p.entry];
       case 'change':
         return 'expect runway ' + name;
+      case 'reverse':
+        return (p.arriving ? 'go around, ' : '') + 'expect runway ' + name;
       case 'lineup':
         return 'runway ' + name + ', line up and wait';
       case 'depart':
@@ -445,9 +468,10 @@ export class Tower {
     return !!c && start < c[1] && start + duration > c[0];
   }
   options(p: Plane): Order[] {
-    if (p.phase === 'ready') return ['taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1', 'change'];
+    if (p.phase === 'ready')
+      return ['taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1', 'change', 'reverse'];
     if (p.phase === 'inbound' && !p.changed && p.eta - this.time >= 180)
-      return ['clear', 'continue', 'slow', 'change'];
+      return ['clear', 'continue', 'slow', 'change', 'reverse'];
     return actions[p.phase] ?? [];
   }
   reason(p: Plane, o: Order): string {
@@ -483,7 +507,7 @@ export class Tower {
           (a) =>
             a.phase === 'crossWait' ||
             a.phase === 'crossOut' ||
-            (a.phase === 'hold' && a.strip === this.near),
+            (a.phase === 'hold' && physicalStrip(a.strip) === this.near),
         )
       )
         return 'C1に先行機';
@@ -491,7 +515,8 @@ export class Tower {
     const strip = o === 'cross' ? this.near : p.strip;
     if (o === 'clear') {
       if (!onFinal(p, this.time)) return '8 NMで進入報告予定';
-      if (strip === this.near && this.inspection(p.eta, timing.land)) return '点検と重複';
+      if (physicalStrip(strip) === this.near && this.inspection(p.eta, timing.land))
+        return '点検と重複';
     }
     if (o === 'cross' || o === 'depart' || o === 'lineup') {
       const d = runwayDuration(p, o);
@@ -500,11 +525,13 @@ export class Tower {
           return '出口に先行機';
         if (
           !p.arriving &&
-          this.planes.some((a) => a.phase === 'bravo' || (a.phase === 'hold' && a.strip === '32L'))
+          this.planes.some(
+            (a) => a.phase === 'bravo' || (a.phase === 'hold' && physicalStrip(a.strip) === '32L'),
+          )
         )
           return 'B誘導路に先行機';
       }
-      if (strip === this.near && this.inspection(this.time, d)) return '点検と重複';
+      if (physicalStrip(strip) === this.near && this.inspection(this.time, d)) return '点検と重複';
     }
     return '';
   }
@@ -535,13 +562,36 @@ export class Tower {
         this.set(p, 'taxi', timing.taxi);
         break;
       case 'change': {
-        const strip = p.strip === '32L' ? '32R' : '32L';
+        const strip = parallel(p.strip);
         p.eta += (runways[strip].touchdown - runways[p.strip].touchdown) / (normalSpeed * p.speed);
         p.strip = strip;
         p.changed = true;
         p.shiftedAt = this.time;
         break;
       }
+      case 'reverse':
+        if (p.arriving) {
+          p.circuitStart = approach(p, this.time);
+          p.missed = this.time;
+          p.circuitDuration = 800;
+          p.eta = this.time + p.circuitDuration + finalSeconds;
+          p.speed = 1;
+          p.continued = false;
+          p.slowed = false;
+          p.delay = true;
+          p.delayReason = '進入方向変更のため場周経路へ';
+          p.shiftedAt = -1000;
+          this.events.push(
+            p.id +
+              ' 進入方向変更。場周経路に入り、約 ' +
+              duration(p.circuitDuration + finalSeconds) +
+              ' 後に再進入予定',
+          );
+        }
+        p.strip = reciprocal(p.strip);
+        p.changed = true;
+        p.shiftedAt = this.time;
+        break;
       case 'cross':
         this.set(p, p.arriving ? 'crossIn' : 'crossOut', timing.cross);
         break;
@@ -596,6 +646,7 @@ export class Tower {
     p.circuitStart = approach(p, this.time);
     p.shiftedAt = -1000;
     p.missed = this.time;
+    p.circuitDuration = timing.circuit;
     this.set(p, 'inbound');
     p.eta = this.time + timing.return;
     p.speed = 1;
@@ -616,7 +667,7 @@ export class Tower {
         candidates.push(p.start + 45);
       if (p.phase === 'inbound') {
         candidates.push(
-          p.missed + timing.circuit,
+          p.missed + circuitDuration(p),
           p.eta - finalSeconds / p.speed,
           p.eta - 60,
           p.eta - timing.decision - 5,
@@ -661,7 +712,7 @@ export class Tower {
               this.set(p, 'exit');
               break;
             case 'taxi':
-              this.set(p, p.strip === '32L' ? 'crossWait' : 'hold');
+              this.set(p, physicalStrip(p.strip) === '32L' ? 'crossWait' : 'hold');
               break;
             case 'depart':
             case 'park':
@@ -671,14 +722,14 @@ export class Tower {
               this.set(p, 'land', timing.land);
               break;
             case 'land':
-              this.set(p, p.strip === '32L' ? 'returnWait' : 'exit');
+              this.set(p, physicalStrip(p.strip) === '32L' ? 'returnWait' : 'exit');
               break;
           }
         }
         if (p.phase === 'inbound' && this.time >= p.eta - timing.decision) {
           this.goAround(
             p,
-            this.inspection(this.time, timing.land) && p.strip === this.near
+            this.inspection(this.time, timing.land) && physicalStrip(p.strip) === this.near
               ? '点検中に復行'
               : this.occupied(p.strip)
                 ? '滑走路使用中に復行'

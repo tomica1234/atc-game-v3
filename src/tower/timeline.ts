@@ -7,7 +7,7 @@ export function timeline(
   game: Tower,
   select: (plane: Plane) => void,
 ): () => void {
-  const strips: Strip[] = ['32L', '32R'];
+  const strips: Strip[] = ['32L', '32R', '14L', '14R'];
   root.innerHTML = '<div class="ticks"><b>現在</b><b>＋2分</b><b>＋4分</b><b>＋6分</b></div>';
   const tracks = new Map<Strip, HTMLElement>();
   for (const strip of strips) {

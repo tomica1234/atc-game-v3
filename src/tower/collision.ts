@@ -1,5 +1,5 @@
 import { pose, spans } from './itami';
-import { timing, type Order, type Plane, type Tower } from './operations';
+import { physicalStrip, timing, type Order, type Plane, type Tower } from './operations';
 
 function commandedPose(plane: Plane, order: Order, time: number): Plane {
   const copy = { ...plane };
@@ -46,9 +46,11 @@ export function runwayConflict(game: Tower, plane: Plane, order: Order): Plane |
     for (const other of game.planes) {
       if (other === plane || other.phase === 'done' || other.release > t) continue;
       const usesSameRunway =
-        other.strip === strip &&
-        ['land', 'depart', 'lined', 'lineup', 'crossIn', 'crossOut', 'final'].includes(other.phase);
-      const crossesNear = strip === game.near && ['crossIn', 'crossOut'].includes(other.phase);
+        physicalStrip(other.strip) === physicalStrip(strip) &&
+        ['land', 'depart', 'lined', 'lineup', 'final'].includes(other.phase);
+      const crossesNear =
+        physicalStrip(strip) === physicalStrip(game.near) &&
+        ['crossIn', 'crossOut'].includes(other.phase);
       if (!usesSameRunway && !crossesNear) continue;
       if (
         t > other.end &&

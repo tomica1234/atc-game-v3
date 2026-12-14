@@ -2,7 +2,15 @@ import { createRadioSpeech } from '../rendering/audio/browser-speech';
 import type { RadioMessage } from '../core/radio/radio-message';
 import { seconds } from '../core/units/time';
 import { hhmmss, icon, type Options } from './interface';
-import { onFinal, returning, runway, type Order, type Plane, type Tower } from './operations';
+import {
+  onFinal,
+  parallel,
+  returning,
+  runway,
+  type Order,
+  type Plane,
+  type Tower,
+} from './operations';
 
 export function radio(
   game: Tower,
@@ -131,7 +139,7 @@ export function radio(
         crossWait: 'holding short of Charlie one',
         returnWait: 'runway three two left vacated, holding short of runway three two right',
         approach: 'eight mile final, runway ' + runway(p.strip),
-        exit: p.strip === '32L' ? 'runway three two right vacated' : 'runway vacated',
+        exit: 'runway ' + runway(parallel(p.strip)) + ' vacated',
         around: 'going around',
       };
       const text = line[phase];

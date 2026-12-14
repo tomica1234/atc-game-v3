@@ -1,13 +1,45 @@
-import type { Plane, Strip } from './operations';
+import { circuitDuration, physicalStrip, type Plane, type Strip } from './operations';
 
 // Metric runway frame. The two thresholds at Itami are staggered, so
 // changing the destination also changes remaining along-track distance.
-export const runways: Record<
-  Strip,
-  { start: number; length: number; width: number; z: number; endName: string; touchdown: number }
-> = {
-  '32L': { start: 0, length: 3000, width: 60, z: 0, endName: '14R', touchdown: 310 },
-  '32R': { start: 1485, length: 1828, width: 45, z: 308, endName: '14L', touchdown: 1700 },
+type Runway = {
+  start: number;
+  length: number;
+  width: number;
+  z: number;
+  endName: string;
+  touchdown: number;
+  direction: 1 | -1;
+};
+export const runways: Record<Strip, Runway> = {
+  '32L': { start: 0, length: 3000, width: 60, z: 0, endName: '14R', touchdown: 310, direction: 1 },
+  '32R': {
+    start: 1485,
+    length: 1828,
+    width: 45,
+    z: 308,
+    endName: '14L',
+    touchdown: 1700,
+    direction: 1,
+  },
+  '14R': {
+    start: 0,
+    length: 3000,
+    width: 60,
+    z: 0,
+    endName: '32L',
+    touchdown: 2690,
+    direction: -1,
+  },
+  '14L': {
+    start: 1485,
+    length: 1828,
+    width: 45,
+    z: 308,
+    endName: '32R',
+    touchdown: 3098,
+    direction: -1,
+  },
 };
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const clamp = (t: number): number => Math.min(1, Math.max(0, t));
@@ -52,7 +84,8 @@ export function miles(p: Plane, t: number): number {
 }
 export function approach(p: Plane, t: number): Pose {
   const target = runways[p.strip],
-    previous = runways[p.strip === '32R' ? '32L' : '32R'];
+    previous = runways[physicalStrip(p.strip) === '32L' ? '32R' : '32L'],
+    direction = target.direction;
   // Quintic side-step with zero lateral velocity and bank at both ends.
   const duration = 52,
     u = clamp((t - p.shiftedAt) / duration);
@@ -60,14 +93,14 @@ export function approach(p: Plane, t: number): Pose {
   const dz = target.z - previous.z;
   const vz = (dz * 30 * u * u * (1 - u) ** 2) / duration;
   const az = (dz * 60 * u * (1 - u) * (1 - 2 * u)) / duration ** 2;
-  const vx = normalSpeed * p.speed;
+  const vx = normalSpeed * p.speed * direction;
   const d = miles(p, t) * 1852;
   const a = level(
-    target.touchdown - d,
+    target.touchdown - d * direction,
     mix(previous.z, target.z, blend),
-    -Math.PI / 2 + Math.atan2(vz, vx),
+    (direction === 1 ? -Math.PI / 2 : Math.PI / 2) + direction * Math.atan2(vz, Math.abs(vx)),
   );
-  const remainingHeight = d + (previous.touchdown - target.touchdown) * (1 - blend);
+  const remainingHeight = d + direction * (previous.touchdown - target.touchdown) * (1 - blend);
   // Round out before touchdown. Preserve the glide slope at the entry to the flare.
   a.alt = slope * remainingHeight * (1 - 0.72 * (1 - clamp(d / 240)) ** 2);
   a.speed = Math.hypot(vx, vz);
@@ -109,12 +142,19 @@ function turn(a: Pose, x: number, z: number, length: number, d: number, sign: 1 
 }
 // The circuit is a game path, not the published missed approach route.
 export function flying(p: Plane, t: number): Pose {
-  const start = p.circuitStart;
+  const direction = runways[p.strip].direction;
+  const duration = circuitDuration(p);
+  const original = p.circuitStart;
+  const runwayZ = runways[p.strip].z;
+  const start =
+    original && direction === -1
+      ? { ...original, x: -original.x, z: 2 * runwayZ - original.z, yaw: -Math.PI / 2 }
+      : original;
   const dt = t - p.missed;
-  if (!start || dt >= circuitSeconds) return approach(p, t);
-  if (dt <= 0) return { ...start };
+  if (!start || dt >= duration) return approach(p, t);
+  if (dt <= 0) return { ...original! };
   const goal = runways[p.strip],
-    xEnd = goal.touchdown - finalDistance;
+    xEnd = direction * goal.touchdown - finalDistance;
   const lateralOffset = start.z - goal.z;
   const out = (3820 + lateralOffset / 2) / lateral;
   const back = (3820 - lateralOffset / 2) / lateral;
@@ -124,8 +164,8 @@ export function flying(p: Plane, t: number): Pose {
   const length = climbLeg + out + downwind + back;
   const accel = 22;
   const initial = start.speed * Math.cos(start.yaw + Math.PI / 2);
-  const cruise = (length - 0.5 * accel * (initial + normalSpeed)) / (circuitSeconds - accel);
-  const timeLeft = circuitSeconds - dt;
+  const cruise = (length - 0.5 * accel * (initial + normalSpeed)) / (duration - accel);
+  const timeLeft = duration - dt;
   const easing = (v: number, time: number): number => {
     const f = clamp(time / accel);
     return accel * (v * f + (cruise - v) * f ** 3 * (1 - 0.5 * f));
@@ -171,5 +211,15 @@ export function flying(p: Plane, t: number): Pose {
   a.pitch = mix(start.pitch, 0.14, smooth(dt / 7)) - 0.1 * smooth((dt - 62) / 78);
   a.gear = start.gear * (1 - smooth((dt - 4) / 8));
   a.flaps = mix(start.flaps, 0.36, smooth((dt - 5) / 45));
+  if (direction === -1) {
+    a.x = -a.x;
+    a.z = 2 * runwayZ - a.z;
+    a.yaw += Math.PI;
+    a.bank *= -1;
+    if (original && dt < 10) {
+      const delta = Math.atan2(Math.sin(a.yaw - original.yaw), Math.cos(a.yaw - original.yaw));
+      a.yaw = original.yaw + delta * smooth(dt / 10);
+    }
+  }
   return a;
 }

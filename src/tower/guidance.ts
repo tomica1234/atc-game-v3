@@ -1,5 +1,6 @@
 import {
   duration,
+  circuitDuration,
   orders,
   miles,
   returning,
@@ -7,6 +8,9 @@ import {
   labels,
   groundTime,
   timing,
+  parallel,
+  reciprocal,
+  physicalStrip,
   type Tower,
   type Plane,
   type Order,
@@ -15,8 +19,8 @@ import {
 export function actionName(p: Plane, o: Order): string {
   if (o === 'cross' && !p.arriving) return 'C1 通過許可';
   if (o === 'taxi' && p.type === 'B738') return 'W2 経由で誘導';
-  if (o === 'change' && !p.arriving) return p.strip === '32L' ? '32R に変更' : '32L に変更';
-  if (o === 'change') return p.strip === '32R' ? '32L に変更' : '32R に変更';
+  if (o === 'change') return parallel(p.strip) + ' に変更';
+  if (o === 'reverse') return reciprocal(p.strip) + ' 方向に変更';
   return orders[o];
 }
 export function urgent(p: Plane, game: Tower): boolean {
@@ -55,7 +59,8 @@ export function status(p: Plane, game: Tower): string {
   return labels[p.phase];
 }
 export function countdown(p: Plane, game: Tower): string {
-  if (returning(p, game.time)) return '再進入 ' + duration(p.missed + timing.circuit - game.time);
+  if (returning(p, game.time))
+    return '再進入 ' + duration(p.missed + circuitDuration(p) - game.time);
   if (['inbound', 'final'].includes(p.phase)) return miles(p, game.time).toFixed(1) + ' NM';
   if (p.end > game.time) return duration(p.end - game.time);
   if (p.arriving) return '待機 ' + duration(groundTime(p, game.time));
@@ -80,7 +85,7 @@ export function hint(p: Plane, g: Tower): string {
   const wait = g.options(p).some((o) => !g.reason(p, o));
   if (returning(p, g.time))
     return (
-      '再進入まで ' + duration(p.missed + timing.circuit - g.time) + '。他の便を進めましょう。'
+      '再進入まで ' + duration(p.missed + circuitDuration(p) - g.time) + '。他の便を進めましょう。'
     );
   if (p.phase === 'inbound') {
     const r = g.reason(p, 'clear');
@@ -133,11 +138,11 @@ export function hint(p: Plane, g: Tower): string {
     case 'push':
       return '機体が誘導路を向いたら、地上走行を指示できます。';
     case 'taxi':
-      return p.strip === '32L'
+      return physicalStrip(p.strip) === '32L'
         ? 'C1で停止します。32Rの到着機を確認してから通過を許可しましょう。'
         : 'C1で停止します。点検予定と32Rの空きを確認しましょう。';
     case 'land':
-      return p.strip === '32L'
+      return physicalStrip(p.strip) === '32L'
         ? 'W9から離脱後、C4で32Rの横断許可を待ちます。'
         : 'C6から離脱後、スポット ' + p.spot + ' までの地上走行を指示します。';
     case 'bravo':

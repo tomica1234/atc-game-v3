@@ -233,6 +233,7 @@ export function openDesk(
       'continue',
       'slow',
       'change',
+      'reverse',
       'park',
       'around',
     ] as Order[]

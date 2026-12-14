@@ -9,6 +9,7 @@ import {
   type Plane,
   type Strip,
   type Tower,
+  physicalStrip,
 } from './operations';
 
 // Metres along and to the right of the 32L centreline (northwest, northeast).
@@ -138,7 +139,12 @@ export function standYaw(spot: number): number {
 }
 export const hold: Record<Entry, XY> = { C1: [1500, 394], W1: [-9, 76], W2: [306, 83] };
 export const line: Record<Entry, XY> = { C1: [1510, 308], W1: [104, 0], W2: [361, 0] };
-const exit: Record<Strip, XY> = { '32L': [2504, 395], '32R': [3014, 384] };
+const exit: Record<Strip, XY> = {
+  '32L': [2504, 395],
+  '32R': [3014, 384],
+  '14R': [2504, 395],
+  '14L': [3014, 384],
+};
 const crossEnd: XY = [1282, 199],
   returnStop: XY = [2501, 224];
 export const signs: [string, number, number][] = [
@@ -346,13 +352,56 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
         ? [crossEnd, [101, 199], [44, 188], [7, 161], [-16, 117], [-15, 90], hold.W1]
         : [crossEnd, [595, 199], [543, 192], [330, 114], [315, 99], [309, 90], hold.W2];
     case 'lineup':
+      if (runways[p.strip].direction === -1) {
+        const r = runways[p.strip],
+          side = r.z + r.width / 2 + 13;
+        return e === 'C1'
+          ? [
+              c,
+              [1464, 358],
+              [1451, 337],
+              [1463, 312],
+              [1481, 308],
+              line.C1,
+              [1530, side],
+              [r.start + r.length - 130, side],
+              [r.start + r.length - 55, r.z],
+            ]
+          : e === 'W1'
+            ? [
+                hold.W1,
+                [0, 55],
+                [13, 41],
+                [43, 16],
+                [80, 2],
+                line.W1,
+                [150, side],
+                [r.start + r.length - 130, side],
+                [r.start + r.length - 55, r.z],
+              ]
+            : [
+                hold.W2,
+                [303, 75],
+                [300, 57],
+                [312, 22],
+                [342, 2],
+                line.W2,
+                [410, side],
+                [r.start + r.length - 130, side],
+                [r.start + r.length - 55, r.z],
+              ];
+      }
       return e === 'C1'
         ? [c, [1464, 358], [1451, 337], [1463, 312], [1481, 308], line.C1]
         : e === 'W1'
           ? [hold.W1, [0, 55], [13, 41], [43, 16], [80, 2], line.W1]
           : [hold.W2, [303, 75], [300, 57], [312, 22], [342, 2], line.W2];
     case 'land':
-      return p.strip === '32L'
+      if (runways[p.strip].direction === -1)
+        return p.strip === '14R'
+          ? [[2690, 0], [2620, 0], [2538, 12], [2504, 40], returnStop]
+          : [[3098, 308], [3062, 308], [3020, 325], exit['14L']];
+      return physicalStrip(p.strip) === '32L'
         ? [
             [310, 0],
             [1972, 0],
@@ -377,7 +426,7 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
     case 'park': {
       const [lead] = spots[p.spot]!;
       const join: XY[] =
-        p.strip === '32L'
+        physicalStrip(p.strip) === '32L'
           ? [exit['32L'], [2490, 409], [2475, 418], [2440, 425]]
           : [exit['32R'], [3014, 404], [3010, 416], [2993, 425]];
       const approach: XY[] =
@@ -433,7 +482,7 @@ function ground(p: Plane, phase: Phase, t: number, duration: number): Pose {
     const k = clamp(u);
     if (phase === 'land') {
       // Hermite touchdown through roll-out, then a slow, controlled runway exit.
-      if (p.strip === '32R') {
+      if (physicalStrip(p.strip) === '32R') {
         const mean = curve.length / duration,
           exit = 7.85,
           brake = 0.18;
@@ -495,7 +544,7 @@ export function pose(p: Plane, t: number): Pose {
     case 'returnWait':
       return level(...returnStop, -2.58);
     case 'exit':
-      return level(...exit[p.strip], p.strip === '32L' ? 2.37 : Math.PI);
+      return level(...exit[p.strip], physicalStrip(p.strip) === '32L' ? 2.37 : Math.PI);
     case 'depart': {
       const roll = elapsed - (duration - timing.roll);
       return roll < 0 ? ground(p, 'lineup', elapsed, timing.lineup) : departure(p, roll);
@@ -508,14 +557,18 @@ export function pose(p: Plane, t: number): Pose {
   }
 }
 function departure(p: Plane, seconds: number): Pose {
-  const [start, z] = line[p.entry],
+  const [baseStart, baseZ] = line[p.entry],
+    dir = runways[p.strip].direction,
+    start = dir === 1 ? baseStart : runways[p.strip].start + runways[p.strip].length - 55,
+    z = baseZ,
     rotation = p.type === 'E170' ? 32 : p.heavy ? 39 : 36;
   const speed = p.type === 'E170' ? 66 : 76;
   const groundRun = Math.min(rotation, seconds);
   const airborne = Math.max(0, seconds - rotation);
   const x =
-    start + (0.5 * speed * groundRun ** 2) / rotation + speed * airborne + 0.55 * airborne ** 2;
-  const a = level(x, z, -Math.PI / 2);
+    start +
+    dir * ((0.5 * speed * groundRun ** 2) / rotation + speed * airborne + 0.55 * airborne ** 2);
+  const a = level(x, z, dir === 1 ? -Math.PI / 2 : Math.PI / 2);
   a.alt = airborne * 9.4 * smooth(airborne / 4);
   a.speed = (speed * groundRun) / rotation + 1.1 * airborne;
   a.pitch = 0.17 * smooth((seconds - rotation + 3) / 5);
@@ -544,11 +597,18 @@ export function routeGuide(p: Plane): XY[] {
   };
   const path = (phases[p.phase] ?? []).flatMap((phase) => curveFor(p, phase).p);
   if (['hold', 'lineup', 'lined', 'depart'].includes(p.phase))
-    path.push(line[p.entry], [
-      runways[p.strip].start + runways[p.strip].length,
+    path.push(
+      ...(runways[p.strip].direction === 1
+        ? [line[p.entry]]
+        : [[runways[p.strip].start + runways[p.strip].length - 55, runways[p.strip].z] as XY]),
+      runways[p.strip].direction === 1
+        ? [runways[p.strip].start + runways[p.strip].length, runways[p.strip].z]
+        : [runways[p.strip].start, runways[p.strip].z],
+    );
+  if (['inbound', 'final'].includes(p.phase))
+    path.unshift([
+      runways[p.strip].touchdown - runways[p.strip].direction * 170,
       runways[p.strip].z,
     ]);
-  if (['inbound', 'final'].includes(p.phase))
-    path.unshift([runways[p.strip].start - 170, runways[p.strip].z]);
   return path;
 }
