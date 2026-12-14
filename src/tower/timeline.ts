@@ -1,5 +1,5 @@
 import { timing, duration } from './operations';
-import type { Tower, Plane, Strip } from './operations';
+import { physicalStrip, type Tower, type Plane, type Strip } from './operations';
 
 /** Relative times keep the two runway tracks aligned at every simulation speed. */
 export function timeline(
@@ -7,7 +7,7 @@ export function timeline(
   game: Tower,
   select: (plane: Plane) => void,
 ): () => void {
-  const strips: Strip[] = ['32L', '32R', '14L', '14R'];
+  const strips: Strip[] = ['32L', '32R'];
   root.innerHTML = '<div class="ticks"><b>現在</b><b>＋2分</b><b>＋4分</b><b>＋6分</b></div>';
   const tracks = new Map<Strip, HTMLElement>();
   for (const strip of strips) {
@@ -21,7 +21,7 @@ export function timeline(
     tracks.set(strip, lane);
   }
   function place(bar: HTMLElement, strip: Strip, start: number, end: number): void {
-    const track = tracks.get(strip)!;
+    const track = tracks.get(physicalStrip(strip))!;
     if (bar.parentElement !== track) track.append(bar);
     const lo = Math.max(0, start - game.time),
       hi = Math.min(360, end - game.time);

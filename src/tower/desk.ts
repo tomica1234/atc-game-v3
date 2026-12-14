@@ -6,6 +6,7 @@ import {
   returning,
   Tower,
   type Order,
+  reciprocal,
   type Plane,
 } from './operations';
 import {
@@ -233,7 +234,6 @@ export function openDesk(
       'continue',
       'slow',
       'change',
-      'reverse',
       'park',
       'around',
     ] as Order[]
@@ -290,6 +290,7 @@ export function openDesk(
     <span class="route">${p.arriving ? p.route + ' ' + icon('arrow') + ' 伊丹' : '伊丹 ' + icon('arrow') + ' ' + p.route}</span>
     <span class="model">${aircraft[p.type]}</span>
     <span class="bay">SPOT ${p.spot}</span><span class="strip-id">RWY ${p.strip}</span>
+    <button id="reverse-runway" class="runway-reverse" type="button">反対向きの滑走路へ</button>
     <span id="deadline"></span>
     <div class="realtime"><span id="activity"></span><span id="instruments"></span></div>`
         : `<b>管制待機中</b><span>${day.title}</span>`;
@@ -300,6 +301,22 @@ export function openDesk(
     cue.classList.toggle('urgent', !!p && urgent(p, game));
     statusText('hint', msg);
     const possible = p && !returning(p, game.time) ? game.options(p) : [];
+    const reverseButton = document.getElementById('reverse-runway') as HTMLButtonElement | null;
+    if (reverseButton) {
+      reverseButton.hidden = !p || !possible.includes('reverse');
+      reverseButton.textContent = p ? reciprocal(p.strip) + ' 方向に変更' : '反対向きの滑走路へ';
+      reverseButton.onclick = () => {
+        const aircraft = selected;
+        if (!aircraft || sheet.open || game.finished || review.active) return;
+        if (!game.command(aircraft, 'reverse')) return;
+        review.capture(aircraft, 'reverse');
+        get('event').hidden = true;
+        voice.order(aircraft, 'reverse');
+        voice.update();
+        refresh();
+        paint();
+      };
+    }
     const canAct = p && possible.some((o) => !game.reason(p, o) && o !== 'around');
     if (p) {
       statusText('deadline', remaining(p, game));
