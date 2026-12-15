@@ -2292,12 +2292,14 @@
       "model": "A343",
       "id": "XAX",
       "name": "AirAsia X",
-      "source": "FGMEMBERS/A340-313X",
-      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
-      "path": "Models/Liveries/9M-XAB.png",
-      "slot": "House",
       "candidate": true,
-      "quality": "unverified-uv"
+      "quality": "approximate",
+      "kind": "projected",
+      "style": "full",
+      "color": "#d71920",
+      "tail": "#d71920",
+      "label": "AirAsia.com",
+      "region": "MY"
     },
     {
       "model": "A346",
