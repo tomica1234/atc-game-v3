@@ -67,6 +67,7 @@ function projectPaint(a,l){
  const poly=(points,color)=>{ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x*W,y*H):ctx.moveTo(x*W,y*H));ctx.closePath();ctx.fill();};
  const circle=(x,y,r,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x*W,y*H,r*W,r*W,0,0,2*Math.PI);ctx.fill();};
  const text=(str,x,y,max,fill,sz=65)=>{for(const [t,mirror] of [[frontText,false],[backText,true]]){t.save();t.translate(x*W,y*H);if(mirror)t.scale(-1,1);t.fillStyle=fill;t.font='bold '+sz+'px Arial,sans-serif';t.textAlign='center';t.textBaseline='middle';t.fillText(str,0,0,max*W);t.restore();}};
+ const italic=(str,x,y,max,fill,sz=65)=>{for(const [t,mirror] of [[frontText,false],[backText,true]]){t.save();t.translate(x*W,y*H);if(mirror)t.scale(-1,1);t.fillStyle=fill;t.font='italic bold '+sz+'px Arial,sans-serif';t.textAlign='center';t.textBaseline='middle';t.fillText(str,0,0,max*W);t.restore();}};
  // Canvas maps nose at left and tail at right; fin is the upper rear.
  rect(0,0,1,1,'#f7f7f5');
  const style=l.style;
@@ -83,10 +84,23 @@ function projectPaint(a,l){
  else if(style==='solaseed'||style==='green'){poly([[.74,0],[1,0],[1,.50],[.90,.55]],C);rect(.04,.67,.92,.045,C);text('☺',.91,.27,.11,'white',66);}
  else if(style==='airdo'){poly([[.73,0],[1,0],[1,.52],[.89,.53]],C);poly([[.84,0],[1,0],[1,.27],[.91,.20]],Tail);}
  else if(style==='jetstar'){poly([[.74,0],[1,0],[1,.52],[.87,.54]],Tail);text('★',.91,.25,.1,C,93);}
+ else if(style==='airasiax'){
+  // 9M-XAB A340-300 reference: large red upper fuselage, white nose,
+  // red AirAsia fin with white leading-edge sweep, and airline/award titles.
+  poly([[.16,.42],[1,.42],[1,.69],[.87,.735],[.57,.745],[.31,.71],[.16,.65]],C);
+  poly([[.29,.69],[.56,.735],[.83,.74],[.97,.70],[.97,.725],[.82,.765],[.53,.76],[.28,.73]],C);
+  poly([[.76,0],[.95,0],[1,.07],[1,.43],[.82,.43]],Tail);
+  poly([[.72,0],[.78,0],[.86,.39],[.82,.43]],'#e8e7e2');
+  italic('AirAsia',.94,.18,.10,'white',38);
+  italic('AirAsia.com',.66,.465,.46,'white',82);
+  text('CAPA BEST NEW AIRLINE',.27,.465,.34,'white',31);
+  text('9M-XAB',.14,.61,.12,'#333333',22);
+  text('red',.64,.695,.07,'white',28);text('2go',.64,.735,.07,'white',24);
+ }
  else if(style==='vanilla'){poly([[.72,0],[1,0],[1,.52],[.86,.54]],C);rect(.05,.65,.9,.05,Tail);}
  else if(style==='zip'||style==='airjapan'||style==='ibex'||style==='orc'){poly([[.72,0],[1,0],[1,.56],[.86,.56]],Tail);poly([[.80,.10],[1,.12],[1,.27],[.87,.25]],C);rect(.08,.67,.84,.025,C);}
  else if(style==='honu'){for(let i=0;i<7;i++)circle(.10+i*.12,.62+(i%2)*.08,.036,C);}
- if(style!=='gov'&&style!=='govold')text(l.label,.33,.50,.47,['full','black','red'].includes(style)?'white':style==='honu'?'#163d57':style==='jal'?'#202020':C,l.label.length>22?43:64);
+ if(style!=='gov'&&style!=='govold'&&style!=='airasiax')text(l.label,.33,.50,.47,['full','black','red'].includes(style)?'white':style==='honu'?'#163d57':style==='jal'?'#202020':C,l.label.length>22?43:64);
  // Projected paints replace the source albedo, so draw a neutral cabin-window
  // row here instead of preserving every dark source pixel (which also kept
  // airline wordmarks and decals visible on top of the new paint).
@@ -103,6 +117,7 @@ function projectPaint(a,l){
  a.group.traverse(o=>{
   if(!o.isMesh)return;
   const old=o.material,mat=inv.clone().multiply(o.matrixWorld);
+  const paintAirasiaNacelle=style==='airasiax'&&/(FwdNacelle|AftNacelle|Reverser(?:Up|Down)(?:L|R)?(?:_\d+)?$)/.test(o.name);
   const painted=[].concat(old).map(original=>{
    const m=original.clone();if(!m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial)return m;
    m.onBeforeCompile=shader=>{
@@ -122,7 +137,8 @@ function projectPaint(a,l){
      vec3 old=diffuseColor.rgb;
      float mx=max(old.r,max(old.g,old.b)),mn=min(old.r,min(old.g,old.b));
      float sourceChroma=mx-mn;
-     if(fuselage||tail){diffuseColor.rgb=art.rgb;}
+     if(${paintAirasiaNacelle?'true':'false'}){diffuseColor.rgb=vec3(0.88,0.035,0.07);}
+     else if(fuselage||tail){diffuseColor.rgb=art.rgb;}
      else{
       // Keep neutral structure, but clear saturated airline artwork from
       // engines and other mapped parts outside the fuselage projection.
@@ -130,7 +146,7 @@ function projectPaint(a,l){
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.96),removeHousePaint);
      }`);
    };
-   m.customProgramCacheKey=()=> 'jp-projected-v3';
+   m.customProgramCacheKey=()=> 'jp-projected-v4-'+style+'-'+paintAirasiaNacelle;
    m.needsUpdate=true;return m;
   });items.push([o,old,painted]);o.material=Array.isArray(old)?painted:painted[0];
  });
