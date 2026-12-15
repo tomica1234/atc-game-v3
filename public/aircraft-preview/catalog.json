@@ -2289,6 +2289,19 @@
       "quality": "unverified-uv"
     },
     {
+      "model": "A343",
+      "id": "XAX",
+      "name": "AirAsia X 9M-XAB",
+      "kind": "projected",
+      "style": "airasiax",
+      "color": "#ee292d",
+      "tail": "#ed2028",
+      "label": "AirAsia X",
+      "region": "MY",
+      "candidate": true,
+      "quality": "approximate"
+    },
+    {
       "model": "A346",
       "id": "DLH",
       "name": "Lufthansa",
