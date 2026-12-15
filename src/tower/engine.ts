@@ -86,6 +86,7 @@ export interface EngineDay {
 
 export interface EngineRules<S extends string, E extends string, D extends EngineDay> {
   near: S;
+  crossingRunway?: (plane: PlaneState<S, E>) => S;
   physical: (strip: S) => string;
   parallel: (strip: S) => S | undefined;
   reciprocal: (strip: S) => S;
@@ -107,7 +108,10 @@ export interface EngineRules<S extends string, E extends string, D extends Engin
   afterLand: (plane: PlaneState<S, E>) => 'returnWait' | 'exit';
   crossOutDuration: (plane: PlaneState<S, E>) => number;
   changeSeconds: (plane: PlaneState<S, E>, strip: S) => number;
-  nextGroundEvent: (plane: PlaneState<S, E>, visible: readonly PlaneState<S, E>[]) => number | undefined;
+  nextGroundEvent: (
+    plane: PlaneState<S, E>,
+    visible: readonly PlaneState<S, E>[],
+  ) => number | undefined;
 }
 
 type FlightState = PlaneState<string, string>;
@@ -264,7 +268,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   occupied(strip: S): PlaneState<S, E> | undefined {
     return this.planes.find((p) =>
       p.phase === 'crossIn' || p.phase === 'crossOut'
-        ? strip === this.near
+        ? this.rules.physical(strip) === this.rules.physical(this.crossingRunway(p))
         : this.rules.physical(p.strip) === this.rules.physical(strip) &&
           ['land', 'depart', 'lined', 'lineup'].includes(p.phase),
     );
@@ -293,9 +297,12 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   phrase(p: PlaneState<S, E>, o: Order): string {
     return this.rules.phrase(p, o);
   }
+  private crossingRunway(p: PlaneState<S, E>): S {
+    return this.rules.crossingRunway?.(p) ?? this.near;
+  }
   risk(p: PlaneState<S, E>, o: Order): string {
     if (!['cross', 'depart', 'lineup'].includes(o)) return '';
-    const a = this.next(o === 'cross' ? this.near : p.strip);
+    const a = this.next(o === 'cross' ? this.crossingRunway(p) : p.strip);
     return a && a.eta < this.time + runwayDuration(p, o) + 15
       ? '注意　' + a.id + ' 接地まで' + Math.ceil(a.eta - this.time) + '秒。間隔が短くなります'
       : '';
@@ -328,10 +335,13 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
     if (o === 'change' && p.arriving && left < 180) return '変更期限を超過';
     const apronReason = this.rules.apronReason(this.planes, this.time, p, o);
     if (apronReason) return apronReason;
-    const strip = o === 'cross' ? this.near : p.strip;
+    const strip = o === 'cross' ? this.crossingRunway(p) : p.strip;
     if (o === 'clear') {
       if (!onFinal(p, this.time)) return '8 NMで進入報告予定';
-      if (this.rules.physical(strip) === this.near && this.inspection(p.eta, timing.land))
+      if (
+        this.rules.physical(strip) === this.rules.physical(this.near) &&
+        this.inspection(p.eta, timing.land)
+      )
         return '点検と重複';
     }
     if (o === 'cross' || o === 'depart' || o === 'lineup') {
@@ -340,7 +350,11 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
         const crossingReason = this.rules.crossingReason(this.planes, p);
         if (crossingReason) return crossingReason;
       }
-      if (this.rules.physical(strip) === this.near && this.inspection(this.time, d)) return '点検と重複';
+      if (
+        this.rules.physical(strip) === this.rules.physical(this.near) &&
+        this.inspection(this.time, d)
+      )
+        return '点検と重複';
     }
     return '';
   }
@@ -581,7 +595,8 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
         if (p.phase === 'inbound' && this.time >= p.eta - timing.decision) {
           this.goAround(
             p,
-            this.inspection(this.time, timing.land) && this.rules.physical(p.strip) === this.near
+            this.inspection(this.time, timing.land) &&
+              this.rules.physical(p.strip) === this.rules.physical(this.near)
               ? '点検中に復行'
               : this.occupied(p.strip)
                 ? '滑走路使用中に復行'

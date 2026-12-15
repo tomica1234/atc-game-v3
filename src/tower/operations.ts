@@ -22,15 +22,7 @@ export const physicalStrip = (s: Strip): '32L' | '32R' =>
   runwayEnd(activeAirport, s).physicalId as '32L' | '32R';
 export type Plane = PlaneState<Strip, Entry>;
 export type { Order, Phase } from './engine';
-export {
-  circuitDuration,
-  duration,
-  groundStop,
-  groundTime,
-  onFinal,
-  returning,
-  timing,
-} from './engine';
+export { circuitDuration, duration, groundStop, groundTime, onFinal, returning, timing } from './engine';
 
 export const labels: Record<Phase, string> = {
   crossWait: 'C1 手前で待機',
@@ -201,9 +193,7 @@ function apronReason(planes: readonly Plane[], time: number, p: Plane, o: Order)
     if (ahead) return ahead.id + ' が出発経路を使用中';
   }
   if (o === 'park' && p.spot >= 11) {
-    const q = planes.find(
-      (q) => q.spot === 14 && (q.phase === 'push' || q.phase === 'ready'),
-    );
+    const q = planes.find((q) => q.spot === 14 && (q.phase === 'push' || q.phase === 'ready'));
     if (q) return q.id + ' が駐機場付近で待機';
   }
   return '';

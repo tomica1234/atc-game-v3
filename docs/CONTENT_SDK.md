@@ -68,3 +68,7 @@ scoring and replay reset. It accepts typed runway and entry identifiers and an
 `EngineRules` policy; the existing Itami policy remains in operations.ts. No
 new airport or aircraft has been added. This does not yet replace the legacy
 Itami-specific phase vocabulary or rendering/route adapters.
+
+The headless single-runway fixture verifies departures, arrivals, runway reversal,
+physical-runway inspection, and deterministic reset without adding airport content.
+Crossing runway selection can be supplied by the policy per aircraft.
