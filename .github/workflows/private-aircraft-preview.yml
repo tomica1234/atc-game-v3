@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   preview:
+    if: github.event.repository.private == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,8 +26,3 @@ jobs:
       - run: pnpm exec playwright test test/e2e/private-aircraft.spec.ts
         env:
           PRIVATE_AIRCRAFT_TEST: '1'
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: private-aircraft-renders
-          path: test-results/import-*.png

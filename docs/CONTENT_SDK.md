@@ -98,3 +98,5 @@ Select a model and airline or upload a matching UV-layout image into a named
 paint slot. Each instance shares geometry but uses independent materials. The
 catalog records upstream revisions; texture registration is explicit per model.
 This is a static private preview, not yet the operational fleet renderer.
+
+External model preview CI is restricted to private repositories. It does not upload screenshots. Run the Playwright private-aircraft spec locally to inspect screenshots in test-results. The repository visibility and GitHub Pages visibility are independent of the local asset cache; never commit imported binaries or livery files.
