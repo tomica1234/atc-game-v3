@@ -7,8 +7,16 @@ import {
   type EngineRules,
   type PlaneState,
 } from '../../src/tower/engine';
-import { days, labels, Tower } from '../../src/tower/operations';
+import {
+  days,
+  labels,
+  parallel,
+  physicalStrip,
+  reciprocal,
+  Tower,
+} from '../../src/tower/operations';
 import { level } from '../../src/tower/flightpath';
+import type { Strip as ItamiStrip } from '../../src/content/airports/rjoo';
 
 type Strip = '09' | '27';
 type Entry = 'A';
@@ -96,5 +104,38 @@ describe('shared tower engine without Itami runway identifiers', () => {
     expect(game.reason(p, 'depart')).toBe('点検と重複');
     expect(runwayWords('09')).toBe('zero niner');
     expect(runwayWords('18C')).toBe('one eight center');
+  });
+});
+
+describe('Itami runway designators', () => {
+  it('keeps the first departure on 32R after its single runway change', () => {
+    const game = new Tower(days[0]!);
+    const p = game.planes.find((plane) => plane.id === 'JAL103')!;
+    expect(p.strip).toBe('32L');
+    expect(game.command(p, 'push')).toBe(true);
+    game.advance(timing.push);
+    expect(p.phase).toBe('ready');
+    expect(game.command(p, 'change')).toBe(true);
+    expect(p.strip).toBe('32R');
+    expect(game.options(p)).not.toContain('change');
+    expect(game.command(p, 'change')).toBe(false);
+    expect(p.strip).toBe('32R');
+  });
+
+  it('maps parallel and reciprocal directions consistently for all runway ends', () => {
+    const expected = {
+      '32L': { parallel: '32R', reciprocal: '14R', physical: '32L' },
+      '32R': { parallel: '32L', reciprocal: '14L', physical: '32R' },
+      '14L': { parallel: '14R', reciprocal: '32R', physical: '32R' },
+      '14R': { parallel: '14L', reciprocal: '32L', physical: '32L' },
+    } as const;
+    for (const [strip, mapping] of Object.entries(expected) as [
+      ItamiStrip,
+      (typeof expected)[ItamiStrip],
+    ][]) {
+      expect(parallel(strip)).toBe(mapping.parallel);
+      expect(reciprocal(strip)).toBe(mapping.reciprocal);
+      expect(physicalStrip(strip)).toBe(mapping.physical);
+    }
   });
 });
