@@ -28,7 +28,7 @@ button{cursor:pointer}button:hover{background:#34516c}button:disabled,select:dis
 <label>機種<select id="model" aria-label="機種"></select></label>
 <label>航空会社の塗装<select id="paint" aria-label="航空会社の塗装" disabled></select></label>
 <small id="hidden-paints">全塗装を表示。概略・UV未検証は区別して表示します。</small>
-<div id="views"><button data-view="perspective">斜め</button><button data-view="front">正面</button><button data-view="side">側面</button><button data-view="top">上面</button><button data-view="rear">後面</button><button id="rotate">機体90°</button><button id="reset">拡大リセット</button></div>
+<div id="views"><button data-view="perspective">斜め</button><button data-view="front">正面</button><button data-view="side">右側面</button><button data-view="opposite">左側面</button><button data-view="top">上面</button><button data-view="rear">後面</button><button id="rotate">機体90°</button><button id="reset">拡大リセット</button></div>
 <div id="meta">—</div><div id="status" role="status">ビューアーを読み込み中…</div>
 <label>自作塗装用スロット<select id="slot" disabled></select></label>
 <button id="manual-paint" disabled>選択スロットに適用（試験）</button><label>自作テクスチャ（PNG/JPEG）<input id="upload" type="file" accept="image/png,image/jpeg" disabled></label>
@@ -52,6 +52,10 @@ function projectPaint(a,l){
  const inv=a.group.matrixWorld.clone().invert(),bounds=new T.Box3(),p=new T.Vector3();
  a.group.traverse(o=>{if(!o.isMesh)return;const attr=o.geometry.attributes.position,mat=inv.clone().multiply(o.matrixWorld);for(let i=0;i<attr.count;i++){p.fromBufferAttribute(attr,i).applyMatrix4(mat);bounds.expandByPoint(p);}});
  const size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
+ // Estimate the cylindrical fuselage section from the centerline vertices, not the full tail height.
+ const bodyYs=[];a.group.traverse(o=>{if(!o.isMesh)return;const at=o.geometry.attributes.position,mat=inv.clone().multiply(o.matrixWorld);for(let i=0;i<at.count;i++){p.fromBufferAttribute(at,i).applyMatrix4(mat);const z=(p.z-bounds.min.z)/size.z;if(z>.22&&z<.63&&Math.abs(p.x-center.x)<size.x*.052)bodyYs.push(p.y);}});
+ bodyYs.sort((x,y)=>x-y);const yAt=(f,fallback)=>bodyYs.length>20?(bodyYs[Math.floor((bodyYs.length-1)*f)]-bounds.min.y)/size.y:fallback;
+ const bodyBottom=Math.max(.02,yAt(.08,.12)),bodyTop=Math.max(bodyBottom+.16,Math.min(.73,yAt(.92,.48)));
  // Most models have wingspans comparable to length; source frame is nose -Z.
  const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=512;
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,2048,512);
@@ -68,12 +72,12 @@ function projectPaint(a,l){
  const style=l.style;
  if(style==='full'||style==='black'||style==='red'||style==='honu')rect(0,0,1,1,style==='honu'?Tail:C);
  if(style==='ana'){rect(0,.57,1,.065,C);rect(0,.635,1,.025,'#63bce2');poly([[.72,0],[1,0],[1,.51],[.87,.52]],Tail);text('ANA',.91,.28,.13,'white',60);}
- if(style==='jal'){circle(.91,.24,.025,C);text('JAL',.91,.24,.043,'white',27);}
+ if(style==='jal'){circle(.86,.22,.021,C);text('JAL',.86,.22,.036,'white',25);}
  if(style==='gov'||style==='govold'){
   if(style==='govold'){rect(.02,.57,.98,.055,C);}else{poly([[0,.61],[.37,.61],[.72,.57],[1,.36],[1,.42],[.73,.65],[.36,.68],[0,.68]],C);}
-  circle(.91,.23,.028,C);circle(.68,.53,.016,C);
+  circle(.86,.22,.024,C);circle(.68,.53,.016,C);
   const reg=l.id==='JAF-801111'?'80-1111':l.id==='JAF-801112'?'80-1112':l.id==='JAF-201101'?'20-1101':'20-1102';
-  text('日本国',.27,.51,.15,'#242424',46);text('JAPAN',.27,.61,.18,'#242424',40);text(reg,.91,.43,.11,'#222',29);
+  text('日本国',.25,.48,.15,'#242424',43);text('JAPAN',.25,.56,.16,'#242424',36);text(reg,.87,.36,.11,'#222',29);
  }else if(style==='peach'){poly([[.72,0],[1,0],[1,1],[.80,1],[.55,.70]],C);poly([[.87,0],[1,0],[1,.48],[.94,.45]],Tail);}
  else if(style==='sky'){poly([[.72,0],[1,0],[1,.45],[.90,.50]],C);text('★',.91,.25,.08,Tail,95);}
  else if(style==='solaseed'||style==='green'){poly([[.74,0],[1,0],[1,.50],[.90,.55]],C);rect(.04,.67,.92,.045,C);text('☺',.91,.27,.11,'white',66);}
@@ -82,7 +86,7 @@ function projectPaint(a,l){
  else if(style==='vanilla'){poly([[.72,0],[1,0],[1,.52],[.86,.54]],C);rect(.05,.65,.9,.05,Tail);}
  else if(style==='zip'||style==='airjapan'||style==='ibex'||style==='orc'){poly([[.72,0],[1,0],[1,.56],[.86,.56]],Tail);poly([[.80,.10],[1,.12],[1,.27],[.87,.25]],C);rect(.08,.67,.84,.025,C);}
  else if(style==='honu'){for(let i=0;i<7;i++)circle(.10+i*.12,.62+(i%2)*.08,.036,C);}
- if(style!=='gov'&&style!=='govold')text(l.label,.33,.48,.47,['full','black','red'].includes(style)?'white':style==='honu'?'#163d57':style==='jal'?'#202020':C,l.label.length>22?43:64);
+ if(style!=='gov'&&style!=='govold')text(l.label,.33,.50,.47,['full','black','red'].includes(style)?'white':style==='honu'?'#163d57':style==='jal'?'#202020':C,l.label.length>22?43:64);
  back.getContext('2d').drawImage(canvas,0,0);back.getContext('2d').drawImage(backLabels,0,0);ctx.drawImage(labels,0,0);
  const texture=new T.CanvasTexture(canvas),backTexture=new T.CanvasTexture(back);for(const t of [texture,backTexture]){t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.anisotropy=8;}
  const items=[];
@@ -92,24 +96,31 @@ function projectPaint(a,l){
   const painted=[].concat(old).map(original=>{
    const m=original.clone();if(!m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial)return m;
    m.onBeforeCompile=shader=>{
-    shader.uniforms.jpPaint={value:texture};shader.uniforms.jpBackPaint={value:backTexture};shader.uniforms.jpFrame={value:mat};shader.uniforms.jpMin={value:bounds.min};shader.uniforms.jpSize={value:size};shader.uniforms.jpCenter={value:center};
+    shader.uniforms.jpPaint={value:texture};shader.uniforms.jpBackPaint={value:backTexture};shader.uniforms.jpFrame={value:mat};shader.uniforms.jpMin={value:bounds.min};shader.uniforms.jpSize={value:size};shader.uniforms.jpCenter={value:center};shader.uniforms.jpBody={value:new T.Vector2(bodyBottom,bodyTop)};
     shader.vertexShader='varying vec3 vJpPos; uniform mat4 jpFrame;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvJpPos=(jpFrame*vec4(position,1.0)).xyz;');
-    shader.fragmentShader='varying vec3 vJpPos; uniform sampler2D jpPaint; uniform sampler2D jpBackPaint; uniform vec3 jpMin; uniform vec3 jpSize; uniform vec3 jpCenter;\n'+shader.fragmentShader;
+    shader.fragmentShader='varying vec3 vJpPos; uniform sampler2D jpPaint; uniform sampler2D jpBackPaint; uniform vec3 jpMin; uniform vec3 jpSize; uniform vec3 jpCenter; uniform vec2 jpBody;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
     vec3 q=(vJpPos-jpMin)/max(jpSize,vec3(0.0001));
     float width=abs(vJpPos.x-jpCenter.x)/max(jpSize.x,0.0001);
-    bool fuselage=width<0.105 && q.y>0.12;
-    bool tail=width<0.035 && q.z>0.68 && q.y>0.48;
+    float bodyY=clamp((q.y-jpBody.x)/max(jpBody.y-jpBody.x,0.12),0.0,1.0);
+    bool fuselage=width<0.095 && q.y<=jpBody.y+0.06 && q.y>=jpBody.x-0.045;
+    bool tail=width<0.043 && q.z>0.64 && q.y>jpBody.y+0.01;
     if(fuselage||tail){
-     // Keep the color pattern longitudinally fixed; reverse only glyphs on the opposite side.
-     vec4 art=vJpPos.x>jpCenter.x?texture2D(jpBackPaint,vec2(q.z,1.0-q.y)):texture2D(jpPaint,vec2(q.z,1.0-q.y));
-     float lum=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
-     float detail=smoothstep(0.015,0.46,lum);
-     diffuseColor.rgb=mix(diffuseColor.rgb,art.rgb,detail*art.a);
+     float canvasY=tail?0.43*(1.0-clamp((q.y-jpBody.y)/max(1.0-jpBody.y,0.1),0.0,1.0)):mix(0.88,0.43,bodyY);
+     vec2 uv=vec2(q.z,canvasY);
+     vec4 art=vJpPos.x>jpCenter.x?texture2D(jpBackPaint,uv):texture2D(jpPaint,uv);
+     // Never blend the old airline lettering/house colors back into a new livery.
+     // Retain only very dark, nearly neutral window pixels in the cabin-window belt and cockpit.
+     vec3 old=diffuseColor.rgb;
+     float mx=max(old.r,max(old.g,old.b)),mn=min(old.r,min(old.g,old.b));
+     float lum=dot(old,vec3(0.2126,0.7152,0.0722));
+     bool windowBelt=fuselage&&((bodyY>0.42&&bodyY<0.76)||(q.z<0.12&&bodyY>0.42));
+     float preserve=windowBelt?(1.0-smoothstep(0.055,0.19,lum))*(1.0-smoothstep(0.04,0.18,mx-mn)):0.0;
+     diffuseColor.rgb=mix(art.rgb,vec3(lum),preserve*0.92);
     }`);
    };
-   m.customProgramCacheKey=()=> 'jp-projected-v1';
+   m.customProgramCacheKey=()=> 'jp-projected-v2';
    m.needsUpdate=true;return m;
   });items.push([o,old,painted]);o.material=Array.isArray(old)?painted:painted[0];
  });
@@ -136,7 +147,7 @@ controls.enableDamping=true;controls.minZoom=.25;controls.maxZoom=10;
 scene.add(new T.HemisphereLight('#f0f7ff','#68778c',2.5));
 for(const [color,intensity,pos] of [['#fff2e0',3,[-22,38,-29]],['#c9dcff',1.4,[25,14,18]]]){const light=new T.DirectionalLight(color,intensity);light.position.set(...pos);scene.add(light);}
 function resize(){const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),r=w/h;renderer.setSize(w,h);camera.left=-23*Math.max(1,r);camera.right=-camera.left;camera.top=23*Math.max(1,1/r);camera.bottom=-camera.top;camera.updateProjectionMatrix();}
-function view(name){const positions={perspective:[50,23,-62],front:[0,0,-90],side:[90,0,0],top:[0,90,.01],rear:[0,0,90]};camera.position.set(...(positions[name]||positions.perspective));controls.target.set(0,0,0);camera.lookAt(controls.target);controls.update();}
+function view(name){const positions={perspective:[50,23,-62],front:[0,0,-90],side:[90,0,0],opposite:[-90,0,0],top:[0,90,.01],rear:[0,0,90]};camera.position.set(...(positions[name]||positions.perspective));controls.target.set(0,0,0);camera.lookAt(controls.target);controls.update();}
 new ResizeObserver(resize).observe(host);resize();view('perspective');
 renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
 // Convert legacy GLB 1 in memory. No third-party binary is stored on Pages.
@@ -215,7 +226,7 @@ async function load(){
  }catch(e){if(token===request)status('読み込みに失敗：'+e.message,true);}
 }
 function fillPaints(a){
- const old=paint.value;paint.replaceChildren();add(paint,'original','元の塗装');
+ const old=paint.value;paint.replaceChildren();add(paint,'original',catalog.models.find(m=>m.id===a.id)?.originalName||'元の塗装');
  const entries=catalog.liveries.filter(x=>x.model===a.id).sort((a,b)=>(b.region==='JP')-(a.region==='JP')||a.name.localeCompare(b.name,'ja'));
  for(const l of entries)add(paint,l.id,l.name+(l.kind==='projected'?' · 概略':l.candidate?' · UV確認中':''));
  paint.value=[...paint.options].some(o=>o.value===old)?old:'original';

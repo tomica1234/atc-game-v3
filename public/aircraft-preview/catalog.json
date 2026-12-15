@@ -20,7 +20,8 @@
     {
       "id": "A321",
       "file": "models/a321.glb",
-      "bytes": 3139604
+      "bytes": 3139604,
+      "originalName": "元の塗装（Airbusハウスカラー）"
     },
     {
       "id": "A332",
@@ -35,22 +36,26 @@
     {
       "id": "A343",
       "file": "models/a343.glb",
-      "bytes": 7744625
+      "bytes": 7744625,
+      "originalName": "元の塗装（Airbusハウスカラー）"
     },
     {
       "id": "A346",
       "file": "models/a346.glb",
-      "bytes": 3141359
+      "bytes": 3141359,
+      "originalName": "元の塗装（Airbusハウスカラー）"
     },
     {
       "id": "A359",
       "file": "models/a359.glb",
-      "bytes": 5151142
+      "bytes": 5151142,
+      "originalName": "元の塗装（Airbusハウスカラー）"
     },
     {
       "id": "A388",
       "file": "models/a380.glb",
-      "bytes": 6483204
+      "bytes": 6483204,
+      "originalName": "元の塗装（Airbusハウスカラー）"
     },
     {
       "id": "ASK21",
@@ -85,7 +90,8 @@
     {
       "id": "B744",
       "file": "models/b744.glb",
-      "bytes": 3342793
+      "bytes": 3342793,
+      "originalName": "元の塗装（Boeingハウスカラー）"
     },
     {
       "id": "B748",
@@ -95,7 +101,8 @@
     {
       "id": "B752",
       "file": "models/b752.glb",
-      "bytes": 4638097
+      "bytes": 4638097,
+      "originalName": "元の塗装（Finnair）"
     },
     {
       "id": "B753",
@@ -120,7 +127,8 @@
     {
       "id": "B772",
       "file": "models/b772.glb",
-      "bytes": 1956653
+      "bytes": 1956653,
+      "originalName": "元の塗装（Boeingハウスカラー）"
     },
     {
       "id": "B773",
@@ -130,12 +138,14 @@
     {
       "id": "B788",
       "file": "models/b788.glb",
-      "bytes": 2254139
+      "bytes": 2254139,
+      "originalName": "元の塗装（Boeingハウスカラー）"
     },
     {
       "id": "B789",
       "file": "models/b789.glb",
-      "bytes": 1336476
+      "bytes": 1336476,
+      "originalName": "元の塗装（Boeingハウスカラー）"
     },
     {
       "id": "BAE146",
@@ -195,7 +205,8 @@
     {
       "id": "DH8D",
       "file": "models/q400.glb",
-      "bytes": 2374135
+      "bytes": 2374135,
+      "originalName": "元の塗装（Q400ハウスカラー）"
     },
     {
       "id": "B77W",
@@ -1767,7 +1778,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-203/AFR.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1778,7 +1789,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-203/KLM.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1789,7 +1800,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-203/QFA.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1800,7 +1811,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-203/QTR.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1811,7 +1822,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-203/THY.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1822,7 +1833,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-223/AIC.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1833,7 +1844,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-223/DAL.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1844,7 +1855,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-223/KAL.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1855,7 +1866,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-223/MAS.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1866,7 +1877,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-223/SWR.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1877,7 +1888,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-243/AAL.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1888,7 +1899,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-243/CCA.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1899,7 +1910,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-243/CES.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1910,7 +1921,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-243/ETD.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1921,7 +1932,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-243/GIA.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1932,7 +1943,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-243/FJI.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1943,7 +1954,7 @@
       "source": "FGMEMBERS/A330-200",
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-203/EVA.png",
-      "slot": "203_blank,223_blank,243_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1954,7 +1965,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-303/FIN.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1965,7 +1976,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-303/KLM.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1976,7 +1987,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-303/QFA.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1987,7 +1998,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-303/QTR.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -1998,7 +2009,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-323/AAR.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2009,7 +2020,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-323/DAL.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2020,7 +2031,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-323/KAL.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2031,7 +2042,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-323/MAS.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2042,7 +2053,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/ACA.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2053,7 +2064,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/CCA.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2064,7 +2075,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/CPA.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2075,7 +2086,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/CES.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2086,7 +2097,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/DLH.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2097,7 +2108,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/SIA.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2108,7 +2119,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/SWR.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2119,7 +2130,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/THA.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2130,7 +2141,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/THY.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2141,7 +2152,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/VIR.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2152,7 +2163,7 @@
       "source": "FGMEMBERS/A330-300",
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/XAX.png",
-      "slot": "303_blank,323_blank,343_blank",
+      "slot": "_23_blank,_03_blank",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2471,7 +2482,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-600/AUA-600.png",
-      "slot": "_37-600",
+      "slot": "_37-600,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2482,7 +2493,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-600/CCA-600.png",
-      "slot": "_37-600",
+      "slot": "_37-600,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2493,7 +2504,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-600/SAS-600.png",
-      "slot": "_37-600",
+      "slot": "_37-600,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2504,7 +2515,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-600/WJA-600.png",
-      "slot": "_37-600",
+      "slot": "_37-600,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2515,7 +2526,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/AAH.png",
-      "slot": "737-700",
+      "slot": "_37-700,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2526,7 +2537,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/ARE.png",
-      "slot": "737-700",
+      "slot": "_37-700,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2537,7 +2548,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/ARG-700.png",
-      "slot": "737-700",
+      "slot": "_37-700,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2548,7 +2559,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/BER.png",
-      "slot": "737-700",
+      "slot": "_37-700,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2559,7 +2570,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/COA-SA-700.png",
-      "slot": "737-700",
+      "slot": "_37-700,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2570,7 +2581,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/DAL-700.png",
-      "slot": "737-700",
+      "slot": "_37-700,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2581,7 +2592,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/EZY-700.png",
-      "slot": "737-700",
+      "slot": "_37-700,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2592,7 +2603,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/GOL-700.png",
-      "slot": "737-700",
+      "slot": "_37-700,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2603,7 +2614,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/KAL-700.png",
-      "slot": "737-700",
+      "slot": "_37-700,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2614,7 +2625,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/SWA-700.png",
-      "slot": "737-700",
+      "slot": "_37-700,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2625,7 +2636,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/TRS-700.png",
-      "slot": "737-700",
+      "slot": "_37-700,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2636,7 +2647,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/VOZ-700.png",
-      "slot": "737-700",
+      "slot": "_37-700,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2647,7 +2658,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/ASA-900.png",
-      "slot": "737-900",
+      "slot": "_37-900,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2658,7 +2669,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/COA.png",
-      "slot": "737-900",
+      "slot": "_37-900,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2669,7 +2680,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/JAI.png",
-      "slot": "737-900",
+      "slot": "_37-900,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2680,7 +2691,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/KAL-900.png",
-      "slot": "737-900",
+      "slot": "_37-900,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2691,7 +2702,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/KLM.png",
-      "slot": "737-900",
+      "slot": "_37-900,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2702,7 +2713,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/LNI-900.png",
-      "slot": "737-900",
+      "slot": "_37-900,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2713,7 +2724,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/SHY.png",
-      "slot": "737-900",
+      "slot": "_37-900,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2724,7 +2735,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/TFL-900.png",
-      "slot": "737-900",
+      "slot": "_37-900,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2735,7 +2746,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/UAL-900.png",
-      "slot": "737-900",
+      "slot": "_37-900,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2746,7 +2757,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/UAL-eco.png",
-      "slot": "737-900",
+      "slot": "_37-900,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -2757,7 +2768,7 @@
       "source": "FGMEMBERS/737NG",
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/UTA-900.png",
-      "slot": "737-900",
+      "slot": "_37-900,_37-800",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3196,11 +3207,11 @@
     {
       "model": "B753",
       "id": "BLN",
-      "name": "BLN",
+      "name": "Blue Line（要素材再確認）",
       "source": "FGMEMBERS/757-200",
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/BLN-300.png",
-      "slot": "BLN-300,CFG-300,BOE",
+      "slot": "CFG-300,FIN",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3211,7 +3222,7 @@
       "source": "FGMEMBERS/757-200",
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/CFG-300.png",
-      "slot": "BLN-300,CFG-300,BOE",
+      "slot": "CFG-300,FIN",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3222,7 +3233,7 @@
       "source": "FGMEMBERS/757-200",
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/CFG-300-New.png",
-      "slot": "BLN-300,CFG-300,BOE",
+      "slot": "CFG-300,FIN",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3233,7 +3244,7 @@
       "source": "FGMEMBERS/757-200",
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/UAL-300.png",
-      "slot": "BLN-300,CFG-300,BOE",
+      "slot": "CFG-300,FIN",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3244,7 +3255,7 @@
       "source": "FGMEMBERS/767",
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/AVA.png",
-      "slot": "DAL",
+      "slot": "Pegasus",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3255,7 +3266,7 @@
       "source": "FGMEMBERS/767",
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/CCA.png",
-      "slot": "DAL",
+      "slot": "Pegasus",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3266,7 +3277,7 @@
       "source": "FGMEMBERS/767",
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/DAL.png",
-      "slot": "DAL",
+      "slot": "Pegasus",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3277,7 +3288,7 @@
       "source": "FGMEMBERS/767",
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/JAL.png",
-      "slot": "DAL",
+      "slot": "Pegasus",
       "candidate": true,
       "region": "JP",
       "quality": "unverified-uv"
@@ -3289,7 +3300,7 @@
       "source": "FGMEMBERS/767",
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/LOT.png",
-      "slot": "DAL",
+      "slot": "Pegasus",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3300,7 +3311,7 @@
       "source": "FGMEMBERS/767",
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/RBA.png",
-      "slot": "DAL",
+      "slot": "Pegasus",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3311,7 +3322,7 @@
       "source": "FGMEMBERS/767",
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/DAL_1962-1997.png",
-      "slot": "DAL",
+      "slot": "Pegasus",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3322,7 +3333,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/ANA.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "region": "JP",
       "quality": "unverified-uv"
@@ -3334,7 +3345,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/JAL.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "region": "JP",
       "quality": "unverified-uv"
@@ -3346,7 +3357,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/ACA.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3357,7 +3368,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/AFR.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3368,7 +3379,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/AMX.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3379,7 +3390,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/ANZ.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3390,7 +3401,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/AUA.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3401,7 +3412,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/AVA.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3412,7 +3423,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/BAW.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3423,7 +3434,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/CCA.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3434,7 +3445,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/DAL.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3445,7 +3456,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/ETD.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3456,7 +3467,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/ETH.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3467,7 +3478,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/KLM.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3478,7 +3489,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/LAN.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3489,7 +3500,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/LOT.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3500,7 +3511,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/QFA.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3511,7 +3522,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/UAL.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3522,7 +3533,7 @@
       "source": "FGMEMBERS/767-300",
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/DHK.png",
-      "slot": "BOE,DAL,AAL",
+      "slot": "TFL",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -3532,7 +3543,7 @@
       "name": "Delta Air Lines",
       "source": "FGMEMBERS/767",
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
-      "path": "Models/Liveries/767-400ER/DAL.png",
+      "path": "Models/Liveries/767-300ER/DAL.png",
       "slot": "DAL",
       "candidate": true,
       "quality": "unverified-uv"
@@ -4110,7 +4121,7 @@
     {
       "model": "B789",
       "id": "ANA",
-      "name": "All Nippon Airways",
+      "name": "ANA R2-D2 STAR WARS特別塗装",
       "source": "FGMEMBERS/787-9",
       "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
       "path": "Models/Liveries/ANA.png",
@@ -4226,7 +4237,7 @@
       "source": "FGMEMBERS/ATR-42-500",
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/Liveries/AXL.png",
-      "slot": "ATR,ADL,ARN",
+      "slot": "KFR",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -4237,7 +4248,7 @@
       "source": "FGMEMBERS/ATR-42-500",
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/Liveries/BAW.png",
-      "slot": "ATR,ADL,ARN",
+      "slot": "KFR",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -4248,7 +4259,7 @@
       "source": "FGMEMBERS/ATR-42-500",
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/Liveries/N19452.png",
-      "slot": "ATR,ADL,ARN",
+      "slot": "KFR",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -4259,7 +4270,7 @@
       "source": "FGMEMBERS/ATR-42-500",
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/ADL.png",
-      "slot": "ATR,ADL,ARN",
+      "slot": "KFR",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -4270,7 +4281,7 @@
       "source": "FGMEMBERS/ATR-42-500",
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/ARN.png",
-      "slot": "ATR,ADL,ARN",
+      "slot": "KFR",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -4281,7 +4292,7 @@
       "source": "FGMEMBERS/ATR-42-500",
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/CEBU.png",
-      "slot": "ATR,ADL,ARN",
+      "slot": "KFR",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -4292,7 +4303,7 @@
       "source": "FGMEMBERS/ATR-42-500",
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/CNA.png",
-      "slot": "ATR,ADL,ARN",
+      "slot": "KFR",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -4303,7 +4314,7 @@
       "source": "FGMEMBERS/ATR-42-500",
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/CSA.png",
-      "slot": "ATR,ADL,ARN",
+      "slot": "KFR",
       "candidate": true,
       "quality": "unverified-uv"
     },
@@ -4502,7 +4513,7 @@
       "source": "naviat-dev/FG-Liveries",
       "ref": "eae9eaf1d079afd4a558ad115209d25cf9346205",
       "path": "737/Liveries-700/ANA.png",
-      "slot": "_37-700",
+      "slot": "_37-700,_37-800",
       "previousApproximation": {
         "style": "ana",
         "color": "#0874bc",

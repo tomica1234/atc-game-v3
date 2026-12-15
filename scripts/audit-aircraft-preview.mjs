@@ -41,7 +41,15 @@ for(const [i,m] of catalog.models.entries()){
     const ok=await page.locator('body').getAttribute('data-paint-ready')===l.id&&errors.length===n;
     const result={model:m.id,id:l.id,kind:l.kind||'texture',ok,status:await status(),errors:errors.slice(n)};
     results.push(result);console.log('PAINT',JSON.stringify(result));
-    if(ok)await page.locator('#stage').screenshot({path:path.join(out,m.id+'-'+l.id+'.png')});
+    if(ok){
+    await page.locator('#stage').screenshot({path:path.join(out,m.id+'-'+l.id+'.png')});
+    for(const view of ['opposite','perspective','top']){
+      await page.locator('[data-view="'+view+'"]').click();
+      await page.waitForTimeout(100);
+      await page.locator('#stage').screenshot({path:path.join(out,m.id+'-'+l.id+'--'+view+'.png')});
+    }
+    await page.locator('[data-view="side"]').click();await page.waitForTimeout(100);
+   }
    }catch(e){const result={model:m.id,id:l.id,kind:l.kind||'texture',ok:false,status:String(e),errors:errors.slice(n)};results.push(result);console.log('PAINT',JSON.stringify(result));}
   }
  }catch(e){const result={model:m.id,kind:'model',ok:false,status:String(e),errors:errors.slice(start)};results.push(result);console.log('MODEL_ERROR',JSON.stringify(result));}

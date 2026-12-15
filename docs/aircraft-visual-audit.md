@@ -1,0 +1,7 @@
+# Visual livery audit — 435 entries
+
+Run 49502829919: all 48 models loaded; 363 livery selections succeeded and 72 failed. The workflow's success only meant the audit completed. All 411 side-view PNGs were retrieved. Pixel comparison against each original found B753 BLN changed under 1% of aircraft pixels, and 25 selections with effectively unchanged upper-tail pixels, primarily 737-600/-700/-900. Side contact sheets showed unpainted fins on these variants, original Boeing paint showing through Japanese 787-8 and 747 government projections, Q400 house branding showing through Q400 projections, missing projected wordmarks, and inaccurate projected logos. ANA 787-9 was specifically R2-D2, not normal ANA. A380 Flying Honu external textures rendered recognizably on the inspected side.
+
+Changes: 737 family secondary 737-800 tail atlas added, confirmed upstream VertStab.ac uses it; explicit observed slot names for A330, B763, AT43, B762, and B753. B762 Pegasus layout is a compatibility candidate, not proven. B764 corrected path from source XML. Neutral projection no longer mixes original colored artwork back into new paint; fuselage height estimated separately from fin; preserve only dark neutral cabin-window pixels. These projected paints are still approximations. A new audit saves both sides, perspective, and top for every successful selection. No entries removed.
+
+Still requires visual review of the new output, and real compatible textures for projected schemes. Neither a successful loader nor a pixel change proves livery correctness.
