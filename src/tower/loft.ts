@@ -1,69 +1,25 @@
 import * as T from 'three';
 import type { Aircraft } from './operations';
-import { lengths, spans } from './itami';
+import { getAircraftDefinition, modelDimensions } from '../content/aircraft/catalog';
 
-// Boeing D6-58325-7 §2.2.6 and D6-58333 §2.2.1. Dimensions in metres.
-// The renderer uses 38 local units nose to tail, with the centre at z=0.
-type Dimensions = Record<
-  'length' | 'unit' | 'span' | 'ground' | 'height' | 'track' | 'nose' | 'main' | 'engine' | 'inlet',
-  number
->;
-export function dimensions(wide: boolean): Dimensions {
-  const length = wide ? 56.72 : 39.47;
-  const unit = 38 / length;
-  return {
-    length,
-    unit,
-    span: (wide ? 60.12 : 35.79) * unit,
-    ground: (wide ? 5.04 : 3.01) * unit,
-    height: (wide ? 16.92 : 12.55) * unit,
-    track: (wide ? 9.8 : 5.72) * unit,
-    nose: (wide ? 5.41 : 4.09) * unit - 19,
-    main: (wide ? 28.19 : 19.69) * unit - 19,
-    engine: (wide ? 9.73 : 4.83) * unit,
-    inlet: (wide ? 17.76 : 13.36) * unit - 19,
-  };
+// Preserve the legacy model's 38-unit nose-to-tail frame.
+export function dimensions(wide: boolean) {
+  return airframe(wide ? 'B788' : 'B738');
 }
 
-// The regional aircraft keep their own gear, centreline, engines and planforms.
-export function airframe(type: Aircraft): Dimensions {
-  if (type === 'B738' || type === 'B788') return dimensions(type === 'B788');
-  const prop = type === 'DH8D',
-    length = lengths[type],
-    unit = 38 / length;
-  const nose = (prop ? 1.84 : 4.12) * unit - 19;
-  return {
-    length,
-    unit,
-    span: spans[type] * unit,
-    ground: (prop ? 2.42 : 2.75) * unit,
-    height: (prop ? 8.34 : 9.85) * unit,
-    track: (prop ? 8.8 : 5.44) * unit,
-    nose,
-    main: nose + (prop ? 13.94 : 10.6) * unit,
-    engine: (prop ? 4.4 : 4.55) * unit,
-    inlet: (prop ? 9.21 : 9.95) * unit - 19,
-  };
+export function airframe(type: Aircraft) {
+  return modelDimensions(getAircraftDefinition(type));
 }
 
-// Approximate elastic deflection in local units, anchored through the carry-through box.
 export function wingRise(type: Aircraft, fraction: number): number {
-  const metres = { B738: 0.82, B788: 2.88, DH8D: 0.36, E170: 0.56 }[type];
+  const definition = getAircraftDefinition(type);
   const f = Math.min(1, Math.max(0, (Math.abs(fraction) - 0.14) / 0.86));
-  return ((metres * 38) / lengths[type]) * f * f * (1.38 - 0.38 * f);
+  return ((definition.wingFlex * 38) / definition.length) * f * f * (1.38 - 0.38 * f);
 }
+
 export function lightStation(type: Aircraft): [number, number, number] {
-  const half = airframe(type).span / 2;
-  switch (type) {
-    case 'B788':
-      return [half * 0.975, 1.01, 7.22];
-    case 'B738':
-      return [half * 0.939, 0.52, 3.34];
-    case 'E170':
-      return [half * 0.935, 0.51, 2.66];
-    case 'DH8D':
-      return [half * 0.994, 1.86, -2.12];
-  }
+  const [fraction, y, z] = getAircraftDefinition(type).light;
+  return [(airframe(type).span / 2) * fraction, y, z];
 }
 
 // Semi-span fraction, leading and trailing edges, vertical rise, airfoil half-depth.

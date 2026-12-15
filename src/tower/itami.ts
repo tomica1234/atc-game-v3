@@ -17,7 +17,14 @@ import {
 
 // Metres along and to the right of the 32L centreline (northwest, northeast).
 // Airport, map, symbology and vehicle motion all share this frame.
-export type XY = [number, number];
+export type { XY } from '../content/airports/types';
+import type { XY } from '../content/airports/types';
+import { activeAirport } from '../content/airports';
+import { lengths } from '../content/aircraft/catalog';
+import { spots, hold, line, exit, crossEnd, returnStop } from '../content/airports/rjoo';
+export { lengths, spans } from '../content/aircraft/catalog';
+export { spots, hold, line, signs, apronAircraft } from '../content/airports/rjoo';
+
 export interface Airport {
   taxi: [string, XY[]][];
   edges: XY[][];
@@ -29,105 +36,7 @@ export interface Airport {
   hold: XY[][];
 }
 export const strips: Strip[] = ['32L', '32R'];
-export const tower: XY = [1788.4, 773.5];
-export const lengths: Record<Aircraft, number> = {
-  B738: 39.47,
-  B788: 56.72,
-  E170: 29.9,
-  DH8D: 32.83,
-};
-export const spans: Record<Aircraft, number> = { B738: 35.79, B788: 60.12, E170: 26, DH8D: 28.42 };
-export const apronAircraft = [
-  [6, 'B738', 'ANA'],
-  [9, 'B788', 'ANA'],
-  [22, 'B738', 'JAL'],
-  [20, 'B738', 'JAL'],
-  [25, 'B738', 'JAL'],
-  [27, 'B738', 'JAL'],
-] as const;
-// Lead-in and nose-stop reference on the terminal apron. Rounded OSM coordinates.
-export const spots: Record<number, [XY, XY]> = {
-  6: [
-    [1605, 588],
-    [1713, 668],
-  ],
-  7: [
-    [1691, 507],
-    [1722, 624],
-  ],
-  8: [
-    [1809, 507],
-    [1788, 614],
-  ],
-  9: [
-    [1889, 547],
-    [1834, 676],
-  ],
-  10: [
-    [1888, 568],
-    [1928, 684],
-  ],
-  11: [
-    [1975, 507],
-    [1966, 613],
-  ],
-  12: [
-    [2115, 576],
-    [2058, 588],
-  ],
-  13: [
-    [2115, 576],
-    [2070, 684],
-  ],
-  14: [
-    [2127, 563],
-    [2169, 684],
-  ],
-  15: [
-    [2220, 507],
-    [2201, 616],
-  ],
-  16: [
-    [2369, 545],
-    [2313, 590],
-  ],
-  17: [
-    [2369, 545],
-    [2310, 685],
-  ],
-  18: [
-    [2369, 545],
-    [2407, 680],
-  ],
-  19: [
-    [2458, 507],
-    [2458, 622],
-  ],
-  20: [
-    [2538, 462],
-    [2550, 567],
-  ],
-  21: [
-    [2635, 675],
-    [2546, 644],
-  ],
-  22: [
-    [2625, 730],
-    [2523, 698],
-  ],
-  25: [
-    [2617, 784],
-    [2613, 870],
-  ],
-  26: [
-    [2661, 807],
-    [2661, 870],
-  ],
-  27: [
-    [2717, 806],
-    [2717, 858],
-  ],
-};
+export const tower = activeAirport.tower;
 export const distance = (a: XY, b: XY): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const lerp = (a: XY, b: XY, t: number): XY => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
 export function stand(spot: number, type: Aircraft): XY {
@@ -140,49 +49,6 @@ function heading(a: XY, b: XY): number {
 export function standYaw(spot: number): number {
   return heading(...spots[spot]!);
 }
-export const hold: Record<Entry, XY> = { C1: [1500, 394], W1: [-9, 76], W2: [306, 83] };
-export const line: Record<Entry, XY> = { C1: [1510, 308], W1: [104, 0], W2: [361, 0] };
-const exit: Record<Strip, XY> = {
-  '32L': [2504, 395],
-  '32R': [3014, 384],
-  '14R': [2504, 395],
-  '14L': [3014, 384],
-};
-const crossEnd: XY = [1282, 199],
-  returnStop: XY = [2501, 224];
-export const signs: [string, number, number][] = [
-  ['A1', 1630, 425],
-  ['A2', 1990, 425],
-  ['A3', 2320, 425],
-  ['A4', 2840, 425],
-  ['A5', 3170, 425],
-  ['B1', 260, 199],
-  ['B2', 660, 199],
-  ['B3', 1025, 199],
-  ['B4', 1350, 244],
-  ['C1', 1490, 384],
-  ['C2', 1740, 365],
-  ['C3', 2140, 367],
-  ['C4', 2520, 372],
-  ['C5', 2624, 375],
-  ['C6', 3014, 366],
-  ['W1', -12, 98],
-  ['W2', 312, 95],
-  ['W3', 726, 100],
-  ['W4', 1140, 89],
-  ['W5', 1378, 97],
-  ['W6', 1620, 81],
-  ['W7', 1850, 96],
-  ['W8', 2016, 99],
-  ['W9', 2310, 92],
-  ['W10', 3014, 109],
-  ['E1', 1564, 459],
-  ['E2', 1741, 465],
-  ['E3', 1901, 463],
-  ['E4', 2140, 462],
-  ['E5', 2356, 462],
-];
-
 // Piecewise quadratic fillets leave the endpoints (hold lines) exactly fixed.
 function roundCorners(points: XY[], radius = 31): XY[] {
   const samples: XY[] = [points[0]!];

@@ -1,3 +1,4 @@
+import { activeAirport, airportAsset, tileToWorld } from '../content/airports';
 import { rainfall, visibility } from './weather';
 import { parks } from './trees';
 import { streetLights } from './illumination';
@@ -8,16 +9,9 @@ import { districts, type Coverage } from './districts';
 import { Instances, seeded, texture } from './geometry';
 import { compactTextures, type Quality } from './interface';
 
-const reference = [14356.565879466667, 6502.306499808049];
-// Second-order expansion of Web Mercator tile coordinates (z14) into the local UTM 53N frame.
-// Coefficients sampled with the same EPSG:32653 transform used by scripts/itami/airport.py.
+// Map the currently selected airport's terrain tiles into its own metric frame.
 export function toWorld(u: number, v: number): XY {
-  const a = u - reference[0]!,
-    b = v - reference[1]!;
-  return [
-    -1421.72484 * a - 1416.36762 * b + 0.154143 * a * a - 0.151348 * b * b - 0.312461 * a * b,
-    1422.80846 * a - 1415.28891 * b + 0.15694 * a * a - 0.154121 * b * b + 0.306816 * a * b,
-  ];
+  return tileToWorld(activeAirport, u, v);
 }
 interface Atlas {
   canvas: HTMLCanvasElement;
@@ -26,7 +20,7 @@ interface Atlas {
   width: number;
 }
 async function tiles(name: string, limit: number): Promise<Atlas> {
-  const res = await fetch('./itm/' + name + '.bin');
+  const res = await fetch(airportAsset(activeAirport, name + '.bin'));
   if (!res.ok) throw new Error('terrain ' + res.status);
   const bytes = await res.arrayBuffer();
   const view = new DataView(bytes);
@@ -359,7 +353,7 @@ export function skyAndTerrain(
     return () => false;
   });
   const planting = parks(scene, quality).then(changed);
-  const city = fetch('./itm/city.json')
+  const city = fetch(airportAsset(activeAirport, 'city.json'))
     .then((r) => r.json())
     .then(async (data) => {
       if (evening) streetLights(scene, data as number[][]);

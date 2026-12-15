@@ -1,3 +1,4 @@
+import { activeAirport, airportAsset } from '../content/airports';
 import * as T from 'three';
 import type { Quality } from './interface';
 
@@ -67,7 +68,7 @@ export async function districts(
   ground?: (x: number, z: number) => number,
 ): Promise<Coverage> {
   if (quality === 'lite' || typeof DecompressionStream === 'undefined') return () => false;
-  const res = await fetch(ground ? './itm/skyline.bin' : './itm/urban.bin');
+  const res = await fetch(airportAsset(activeAirport, ground ? 'skyline.bin' : 'urban.bin'));
   if (!res.ok || !res.body) throw new Error('City mesh ' + res.status);
   const buffer = await new Response(
     res.body.pipeThrough(new DecompressionStream('gzip')),

@@ -10,115 +10,16 @@ import {
   type Pose,
 } from './flightpath';
 export { miles } from './flightpath';
-export type Strip = '32L' | '32R' | '14L' | '14R';
-export const reciprocal = (s: Strip): Strip =>
-  s === '32L' ? '14R' : s === '14R' ? '32L' : s === '32R' ? '14L' : '32R';
-export const parallel = (s: Strip): Strip =>
-  s.endsWith('L') ? (s.startsWith('32') ? '32R' : '14R') : s.startsWith('32') ? '32L' : '14L';
+import { runwayEnd, activeAirport } from '../content/airports';
+import { routes, type Day, type Entry, type Strip } from '../content/airports/rjoo';
+import type { Aircraft } from '../content/aircraft/catalog';
+export { days, routes, type Entry, type Strip } from '../content/airports/rjoo';
+export { aircraft, type Aircraft } from '../content/aircraft/catalog';
+
+export const reciprocal = (s: Strip): Strip => runwayEnd(activeAirport, s).reciprocal as Strip;
+export const parallel = (s: Strip): Strip => runwayEnd(activeAirport, s).parallel as Strip;
 export const physicalStrip = (s: Strip): '32L' | '32R' =>
-  s === '14R' ? '32L' : s === '14L' ? '32R' : s;
-export type Aircraft = 'B738' | 'B788' | 'E170' | 'DH8D';
-export type Entry = 'W1' | 'W2' | 'C1';
-export const aircraft: Record<Aircraft, string> = {
-  B738: 'B737-800',
-  B788: 'B787-8',
-  E170: 'E170',
-  DH8D: 'DHC-8-Q400',
-};
-interface Day {
-  title: string;
-  hour: number;
-  limit: number;
-  out: number[];
-  incoming: number[];
-  brief: string;
-  closure?: [number, number];
-  wind: [number, number];
-  departures: Aircraft[];
-  arrivals: Aircraft[];
-  reassign?: boolean;
-  rain?: boolean;
-}
-export const days: Day[] = [
-  {
-    title: '伊丹の朝',
-    hour: 7,
-    limit: 1800,
-    wind: [310, 5],
-    out: [0, 460, 1050],
-    incoming: [300, 920, 1500],
-    departures: ['B738', 'E170', 'B738'],
-    arrivals: ['DH8D', 'B738', 'B788'],
-    brief:
-      '北ターミナルから朝一番の便を送り出そう。到着便が8海里まで近づいたら着陸許可を忘れずに。',
-  },
-  {
-    title: '交差する便',
-    hour: 10,
-    limit: 1800,
-    wind: [330, 8],
-    out: [0, 230, 680, 1100],
-    incoming: [255, 585, 990, 1510],
-    departures: ['E170', 'B738', 'B738', 'E170'],
-    arrivals: ['B738', 'B788', 'B738', 'DH8D'],
-    reassign: true,
-    brief: '到着便と出発便が誘導路で交差します。滑走路の空き時間を見て、横断の順番を決めましょう。',
-  },
-  {
-    title: '滑走路の点検',
-    hour: 14,
-    rain: true,
-    limit: 1800,
-    wind: [300, 11],
-    out: [0, 180, 615, 980, 1230],
-    incoming: [290, 630, 1050, 1530],
-    departures: ['B738', 'E170', 'E170', 'B738', 'E170'],
-    arrivals: ['DH8D', 'B738', 'B788', 'B738'],
-    closure: [740, 855],
-    reassign: true,
-    brief:
-      '雨の伊丹。14:12:20から32Rを1分55秒間点検します。レーダーで進入機を確認し、離陸の順番を決めよう。',
-  },
-  {
-    title: '夕暮れのラッシュ',
-    hour: 17,
-    limit: 1800,
-    wind: [340, 9],
-    out: [0, 125, 460, 870, 1180],
-    incoming: [240, 540, 950, 1540],
-    departures: ['E170', 'B738', 'E170', 'B738', 'B738'],
-    arrivals: ['B738', 'B788', 'DH8D', 'B788'],
-    closure: [730, 830],
-    reassign: true,
-    brief: '夕方に9便が集中。17:12:10からの32R点検を見越し、進入機とC1の待機列をさばこう。',
-  },
-  {
-    title: '大型機の出発',
-    hour: 15,
-    limit: 1800,
-    wind: [320, 13],
-    out: [0, 255, 660, 1060],
-    incoming: [350, 615, 1020, 1470],
-    departures: ['B788', 'B738', 'E170', 'B788'],
-    arrivals: ['B738', 'B788', 'DH8D', 'B738'],
-    reassign: true,
-    brief: '787は32Lの端まで走行します。C1の通過と到着便の横断を組み合わせて地上待ちを短くしよう。',
-  },
-  {
-    title: '薄暮の並行運用',
-    hour: 18,
-    limit: 1800,
-    wind: [300, 12],
-    out: [0, 145, 450, 865, 1210],
-    incoming: [325, 535, 1090, 1490],
-    departures: ['B788', 'E170', 'B788', 'B738', 'E170'],
-    arrivals: ['B738', 'B788', 'B738', 'B788'],
-    reassign: true,
-    closure: [750, 885],
-    brief:
-      '18:12:30から32Rを2分15秒間閉鎖します。着陸先の変更は接地3分前まで。全便定刻を目指そう。',
-  },
-];
+  runwayEnd(activeAirport, s).physicalId as '32L' | '32R';
 export type Phase =
   | 'crossWait'
   | 'crossOut'
@@ -273,10 +174,6 @@ export const timing = {
   circuit: circuitSeconds,
   spacing: 8,
 } as const;
-export const routes = {
-  out: ['東京羽田', '福岡', '新千歳', '那覇', '仙台'],
-  incoming: ['松山', '東京羽田', '新千歳', '福岡'],
-};
 export function duration(s: number): string {
   const t = Math.max(0, Math.ceil(s));
   return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
