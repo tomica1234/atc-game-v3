@@ -72,3 +72,15 @@ Itami-specific phase vocabulary or rendering/route adapters.
 The headless single-runway fixture verifies departures, arrivals, runway reversal,
 physical-runway inspection, and deterministic reset without adding airport content.
 Crossing runway selection can be supplied by the policy per aircraft.
+
+## Aircraft geometry profiles and model viewer
+
+The visual model registry is separate from the operational fleet catalog. Each
+JSON profile under `src/content/aircraft/models` defines the fuselage stations,
+wing and tail sections, fin outline, gear hinges and wheel axles, engine placement,
+flap fairings and cabin window rows. All five profiles use `airliner()` to assemble
+actual Three.js meshes. The previous aircraft retain their original livery artwork
+and component dimensions. A388 is a visual prototype, not an Itami schedule type.
+Use `?model=A388` (or B738, B788, E170, DH8D) in the game URL to inspect the same
+renderer with orbit and orthographic views. Its geometry is an approximation, not
+manufacturer CAD. Preview CI publishes actual WebGL screenshots as artifacts.

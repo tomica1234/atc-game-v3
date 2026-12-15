@@ -40,7 +40,7 @@ export function modelPaint(data: ModelProfile, compact = false): T.CanvasTexture
       for (const x of row.doors) {
         rect(x, row.y + 0.28, 0.46, 1.1, '#ffffff00', '#8d99a5');
         rect(x, row.y - 0.13, 0.105, 0.17, '#253b50', '#e9eef3');
-        rect(x - 0.10, row.y + 0.24, 0.15, 0.045, '#8995a0', '#48505b');
+        rect(x - 0.1, row.y + 0.24, 0.15, 0.045, '#8995a0', '#48505b');
       }
       for (let x = row.first; x < row.last; x += row.pitch) {
         if (row.doors.some((door) => Math.abs(x - door) < row.doorGap)) continue;

@@ -59,7 +59,15 @@ export function airliner(airline: Airline, type: ModelId = 'B738', compact = fal
   const wing = data.wing;
   const tail = data.tail;
   add(
-    airfoil(wing.half, wing.sections, wing.start, wing.winglets, type === 'B738' && airline === 'ANA', false, flexAt),
+    airfoil(
+      wing.half,
+      wing.sections,
+      wing.start,
+      wing.winglets,
+      type === 'B738' && airline === 'ANA',
+      false,
+      flexAt,
+    ),
     wingSkin,
   ).name = 'wing';
   add(airfoil(tail.half, tail.sections, tail.start, tail.winglets, false, true, flexAt), skin);
