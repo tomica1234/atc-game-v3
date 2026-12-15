@@ -72,10 +72,10 @@ function projectPaint(a,l){
  const style=l.style;
  if(style==='full'||style==='black'||style==='red'||style==='honu')rect(0,0,1,1,style==='honu'?Tail:C);
  if(style==='ana'){rect(0,.57,1,.065,C);rect(0,.635,1,.025,'#63bce2');poly([[.72,0],[1,0],[1,.51],[.87,.52]],Tail);text('ANA',.91,.28,.13,'white',60);}
- if(style==='jal'){circle(.86,.22,.021,C);text('JAL',.86,.22,.036,'white',25);}
+ if(style==='jal'){circle(.90,.22,.027,C);text('JAL',.90,.22,.044,'white',29);}
  if(style==='gov'||style==='govold'){
   if(style==='govold'){rect(.02,.57,.98,.055,C);}else{poly([[0,.61],[.37,.61],[.72,.57],[1,.36],[1,.42],[.73,.65],[.36,.68],[0,.68]],C);}
-  circle(.86,.22,.024,C);circle(.68,.53,.016,C);
+  circle(.90,.22,.027,C);
   const reg=l.id==='JAF-801111'?'80-1111':l.id==='JAF-801112'?'80-1112':l.id==='JAF-201101'?'20-1101':'20-1102';
   text('日本国',.25,.48,.15,'#242424',43);text('JAPAN',.25,.56,.16,'#242424',36);text(reg,.87,.36,.11,'#222',29);
  }else if(style==='peach'){poly([[.72,0],[1,0],[1,1],[.80,1],[.55,.70]],C);poly([[.87,0],[1,0],[1,.48],[.94,.45]],Tail);}
@@ -87,6 +87,16 @@ function projectPaint(a,l){
  else if(style==='zip'||style==='airjapan'||style==='ibex'||style==='orc'){poly([[.72,0],[1,0],[1,.56],[.86,.56]],Tail);poly([[.80,.10],[1,.12],[1,.27],[.87,.25]],C);rect(.08,.67,.84,.025,C);}
  else if(style==='honu'){for(let i=0;i<7;i++)circle(.10+i*.12,.62+(i%2)*.08,.036,C);}
  if(style!=='gov'&&style!=='govold')text(l.label,.33,.50,.47,['full','black','red'].includes(style)?'white':style==='honu'?'#163d57':style==='jal'?'#202020':C,l.label.length>22?43:64);
+ // Projected paints replace the source albedo, so draw a neutral cabin-window
+ // row here instead of preserving every dark source pixel (which also kept
+ // airline wordmarks and decals visible on top of the new paint).
+ const windows={A318:26,A319:28,A320:30,A321:32,A332:40,A333:43,A343:50,A346:56,A359:44,A388:68,B736:25,B737:28,B738:30,B739:30,B744:52,B748:56,B752:34,B753:36,B762:36,B763:40,B764:42,B772:48,B773:52,B77W:52,B788:42,B789:44,E170:17,E190:20,DH8D:12,AT43:12,AT72:18,CRJ2:12,CRJ7:15,CRJ9:17,SF34:12};
+ ctx.fillStyle='#263746';
+ const count=windows[l.model]||28;
+ for(let i=0;i<count;i++){
+  const x=(.12+.76*i/Math.max(1,count-1))*W;
+  ctx.beginPath();ctx.roundRect(x,.605*H,Math.max(2,W*.00145),H*.014,2);ctx.fill();
+ }
  back.getContext('2d').drawImage(canvas,0,0);back.getContext('2d').drawImage(backLabels,0,0);ctx.drawImage(labels,0,0);
  const texture=new T.CanvasTexture(canvas),backTexture=new T.CanvasTexture(back);for(const t of [texture,backTexture]){t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.anisotropy=8;}
  const items=[];
@@ -106,21 +116,21 @@ function projectPaint(a,l){
     float bodyY=clamp((q.y-jpBody.x)/max(jpBody.y-jpBody.x,0.12),0.0,1.0);
     bool fuselage=width<0.095 && q.y<=jpBody.y+0.06 && q.y>=jpBody.x-0.045;
     bool tail=width<0.043 && q.z>0.64 && q.y>jpBody.y+0.01;
-    if(fuselage||tail){
      float canvasY=tail?0.43*(1.0-clamp((q.y-jpBody.y)/max(1.0-jpBody.y,0.1),0.0,1.0)):mix(0.88,0.43,bodyY);
      vec2 uv=vec2(q.z,canvasY);
      vec4 art=vJpPos.x>jpCenter.x?texture2D(jpBackPaint,uv):texture2D(jpPaint,uv);
-     // Never blend the old airline lettering/house colors back into a new livery.
-     // Retain only very dark, nearly neutral window pixels in the cabin-window belt and cockpit.
      vec3 old=diffuseColor.rgb;
      float mx=max(old.r,max(old.g,old.b)),mn=min(old.r,min(old.g,old.b));
-     float lum=dot(old,vec3(0.2126,0.7152,0.0722));
-     bool windowBelt=fuselage&&((bodyY>0.42&&bodyY<0.76)||(q.z<0.12&&bodyY>0.42));
-     float preserve=windowBelt?(1.0-smoothstep(0.055,0.19,lum))*(1.0-smoothstep(0.04,0.18,mx-mn)):0.0;
-     diffuseColor.rgb=mix(art.rgb,vec3(lum),preserve*0.92);
-    }`);
+     float sourceChroma=mx-mn;
+     if(fuselage||tail){diffuseColor.rgb=art.rgb;}
+     else{
+      // Keep neutral structure, but clear saturated airline artwork from
+      // engines and other mapped parts outside the fuselage projection.
+      float removeHousePaint=smoothstep(0.075,0.17,sourceChroma);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.96),removeHousePaint);
+     }`);
    };
-   m.customProgramCacheKey=()=> 'jp-projected-v2';
+   m.customProgramCacheKey=()=> 'jp-projected-v3';
    m.needsUpdate=true;return m;
   });items.push([o,old,painted]);o.material=Array.isArray(old)?painted:painted[0];
  });
