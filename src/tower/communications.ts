@@ -1,4 +1,4 @@
-import { createRadioSpeech } from '../rendering/audio/browser-speech';
+import { createRecordedRadioSpeech } from '../rendering/audio/recorded-speech';
 import { radioReadback, radioReport } from './radio-phrases';
 import type { RadioMessage } from '../core/radio/radio-message';
 import { seconds } from '../core/units/time';
@@ -25,7 +25,7 @@ export function radio(
   stop: () => void | undefined;
   focus: (callsign: string | undefined) => void;
 } {
-  const voice = createRadioSpeech();
+  const voice = createRecordedRadioSpeech();
   const reports = new Map<Plane, string>(),
     warned = new Set<Plane>();
   const replies: { at: number; p: Plane; text: string; ground: boolean }[] = [];
