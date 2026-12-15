@@ -4594,18 +4594,6 @@
       "candidate": true
     },
     {
-      "model": "DH8C",
-      "id": "ORC",
-      "name": "オリエンタルエアブリッジ",
-      "kind": "projected",
-      "style": "orc",
-      "color": "#1684c6",
-      "tail": "#45b5cb",
-      "label": "ORC",
-      "region": "JP",
-      "candidate": true
-    },
-    {
       "model": "B77W",
       "id": "JAF-801111",
       "name": "政府専用機 80-1111（現行）",
@@ -4719,6 +4707,18 @@
       "slot": "a350xwb",
       "candidate": true,
       "region": "JP"
+    },
+    {
+      "model": "DH8D",
+      "id": "ORC",
+      "name": "オリエンタルエアブリッジ",
+      "kind": "projected",
+      "style": "orc",
+      "color": "#1684c6",
+      "tail": "#45b5cb",
+      "label": "ORC",
+      "region": "JP",
+      "candidate": true
     }
   ]
 }

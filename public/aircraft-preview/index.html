@@ -44,21 +44,24 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 function clearProjected(a){
  if(!a.projected)return;
  for(const [mesh,old,painted] of a.projected.items){mesh.material=old;for(const m of painted)m.dispose();}
- a.projected.texture.dispose();a.projected=null;
+ a.projected.texture.dispose();a.projected.backTexture.dispose();a.projected=null;
 }
 function projectPaint(a,l){
  clearProjected(a);a.group.updateMatrixWorld(true);
  const inv=a.group.matrixWorld.clone().invert(),bounds=new T.Box3(),p=new T.Vector3();
  a.group.traverse(o=>{if(!o.isMesh)return;const attr=o.geometry.attributes.position,mat=inv.clone().multiply(o.matrixWorld);for(let i=0;i<attr.count;i++){p.fromBufferAttribute(attr,i).applyMatrix4(mat);bounds.expandByPoint(p);}});
- const size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3()),longZ=size.z>=size.x*.70;
+ const size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
  // Most models have wingspans comparable to length; source frame is nose -Z.
  const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=512;
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,2048,512);
+ const labels=document.createElement('canvas'),backLabels=document.createElement('canvas'),back=document.createElement('canvas');
+ for(const c of [labels,backLabels,back]){c.width=2048;c.height=512;}
+ const frontText=labels.getContext('2d'),backText=backLabels.getContext('2d');
  const W=2048,H=512,C=l.color,Tail=l.tail;
  const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x*W,y*H,w*W,h*H);};
  const poly=(points,color)=>{ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x*W,y*H):ctx.moveTo(x*W,y*H));ctx.closePath();ctx.fill();};
  const circle=(x,y,r,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x*W,y*H,r*W,r*W,0,0,2*Math.PI);ctx.fill();};
- const text=(str,x,y,max,fill,sz=65)=>{ctx.fillStyle=fill;ctx.font='bold '+sz+'px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(str,x*W,y*H,max*W);};
+ const text=(str,x,y,max,fill,sz=65)=>{for(const [t,mirror] of [[frontText,false],[backText,true]]){t.save();t.translate(x*W,y*H);if(mirror)t.scale(-1,1);t.fillStyle=fill;t.font='bold '+sz+'px Arial,sans-serif';t.textAlign='center';t.textBaseline='middle';t.fillText(str,0,0,max*W);t.restore();}};
  // Canvas maps nose at left and tail at right; fin is the upper rear.
  rect(0,0,1,1,'#f7f7f5');
  const style=l.style;
@@ -79,7 +82,8 @@ function projectPaint(a,l){
  else if(style==='zip'||style==='airjapan'||style==='ibex'||style==='orc'){poly([[.72,0],[1,0],[1,.56],[.86,.56]],Tail);poly([[.80,.10],[1,.12],[1,.27],[.87,.25]],C);rect(.08,.67,.84,.025,C);}
  else if(style==='honu'){for(let i=0;i<7;i++)circle(.10+i*.12,.62+(i%2)*.08,.036,C);}
  if(style!=='gov'&&style!=='govold')text(l.label,.33,.48,.47,['full','black','red'].includes(style)?'white':style==='honu'?'#163d57':style==='jal'?'#202020':C,l.label.length>22?43:64);
- const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.flipY=false;texture.anisotropy=8;
+ back.getContext('2d').drawImage(canvas,0,0);back.getContext('2d').drawImage(backLabels,0,0);ctx.drawImage(labels,0,0);
+ const texture=new T.CanvasTexture(canvas),backTexture=new T.CanvasTexture(back);for(const t of [texture,backTexture]){t.colorSpace=T.SRGBColorSpace;t.flipY=false;t.anisotropy=8;}
  const items=[];
  a.group.traverse(o=>{
   if(!o.isMesh)return;
@@ -87,19 +91,18 @@ function projectPaint(a,l){
   const painted=[].concat(old).map(original=>{
    const m=original.clone();if(!m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial)return m;
    m.onBeforeCompile=shader=>{
-    shader.uniforms.jpPaint={value:texture};shader.uniforms.jpFrame={value:mat};shader.uniforms.jpMin={value:bounds.min};shader.uniforms.jpSize={value:size};shader.uniforms.jpCenter={value:center};
+    shader.uniforms.jpPaint={value:texture};shader.uniforms.jpBackPaint={value:backTexture};shader.uniforms.jpFrame={value:mat};shader.uniforms.jpMin={value:bounds.min};shader.uniforms.jpSize={value:size};shader.uniforms.jpCenter={value:center};
     shader.vertexShader='varying vec3 vJpPos; uniform mat4 jpFrame;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvJpPos=(jpFrame*vec4(position,1.0)).xyz;');
-    shader.fragmentShader='varying vec3 vJpPos; uniform sampler2D jpPaint; uniform vec3 jpMin; uniform vec3 jpSize; uniform vec3 jpCenter;\n'+shader.fragmentShader;
+    shader.fragmentShader='varying vec3 vJpPos; uniform sampler2D jpPaint; uniform sampler2D jpBackPaint; uniform vec3 jpMin; uniform vec3 jpSize; uniform vec3 jpCenter;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
     vec3 q=(vJpPos-jpMin)/max(jpSize,vec3(0.0001));
     float width=abs(vJpPos.x-jpCenter.x)/max(jpSize.x,0.0001);
     bool fuselage=width<0.105 && q.y>0.12;
     bool tail=width<0.035 && q.z>0.68 && q.y>0.48;
     if(fuselage||tail){
-     float u=vJpPos.x<jpCenter.x?q.z:1.0-q.z;
-     // Mirror the artwork on the opposite side, but maintain longitudinal paint placement.
-     vec4 art=texture2D(jpPaint,vec2(q.z,1.0-q.y));
+     // Keep the color pattern longitudinally fixed; reverse only glyphs on the opposite side.
+     vec4 art=vJpPos.x>jpCenter.x?texture2D(jpBackPaint,vec2(q.z,1.0-q.y)):texture2D(jpPaint,vec2(q.z,1.0-q.y));
      float lum=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
      float detail=smoothstep(0.015,0.46,lum);
      diffuseColor.rgb=mix(diffuseColor.rgb,art.rgb,detail*art.a);
@@ -109,7 +112,7 @@ function projectPaint(a,l){
    m.needsUpdate=true;return m;
   });items.push([o,old,painted]);o.material=Array.isArray(old)?painted:painted[0];
  });
- a.projected={items,texture};
+ a.projected={items,texture,backTexture};
 }
 
 const $=id=>document.getElementById(id);
