@@ -27,12 +27,13 @@ button{cursor:pointer}button:hover{background:#34516c}button:disabled,select:dis
 <aside>
 <label>機種<select id="model" aria-label="機種"></select></label>
 <label>航空会社の塗装<select id="paint" aria-label="航空会社の塗装" disabled></select></label>
+<label style="display:flex;align-items:center"><input id="experimental" type="checkbox"> 未検証・概略塗装も表示</label><small id="hidden-paints"></small>
 <div id="views"><button data-view="perspective">斜め</button><button data-view="front">正面</button><button data-view="side">側面</button><button data-view="top">上面</button><button data-view="rear">後面</button><button id="rotate">機体90°</button><button id="reset">拡大リセット</button></div>
 <div id="meta">—</div><div id="status" role="status">ビューアーを読み込み中…</div>
 <label>自作塗装用スロット<select id="slot" disabled></select></label>
 <button id="manual-paint" disabled>選択スロットに適用（試験）</button><label>自作テクスチャ（PNG/JPEG）<input id="upload" type="file" accept="image/png,image/jpeg" disabled></label>
 <small>ドラッグで回転、ホイール／ピンチで拡大。元の機体データを表示し、ゲーム本体には変更を加えません。</small>
-<div id="credits"><a href="https://github.com/Flightradar24/fr24-3d-models" target="_blank" rel="noopener">機体モデル：FR24 / FlightGear</a><br><a id="paint-source" hidden target="_blank" rel="noopener">塗装の出典</a><br>FR24素材は原本を取得し、追加GLBはPagesに同梱します。非公式の確認用であり、現行機材・正確な寸法やアニメーションを保証しません。「試験」はUV配置を実機表示で未確認の素材です。「概略塗装」は投影で再現した色・文字であり、正規テクスチャではありません。<br><a href="https://github.com/stagworksde/skytrails-aircraft-models/tree/v0.2.0" target="_blank" rel="noopener">追加機種：Skytrails / FlightGear (GPL-2.0、ソース・著作権表示)</a></div>
+<div id="credits"><a href="https://github.com/Flightradar24/fr24-3d-models" target="_blank" rel="noopener">機体モデル：FR24 / FlightGear</a><br><a id="paint-source" hidden target="_blank" rel="noopener">塗装の出典</a><br>FR24素材は原本を取得し、追加GLBはPagesに同梱します。非公式の確認用であり、現行機材・正確な寸法やアニメーションを保証しません。「試験」はUV配置を実機表示で未確認の素材です。「概略塗装」は投影で再現した色・文字であり、正規テクスチャではありません。UV未検証・概略塗装は標準では非表示にしています。<br><a href="https://github.com/stagworksde/skytrails-aircraft-models/tree/v0.2.0" target="_blank" rel="noopener">追加機種：Skytrails / FlightGear (GPL-2.0、ソース・著作権表示)</a></div>
 </aside><section id="stage" aria-label="3D機体ビュー"></section>
 </main>
 <script type="module">
@@ -124,6 +125,7 @@ const model=$('model'),paint=$('paint'),slot=$('slot'),upload=$('upload'),host=$
 const add=(el,value,text=value)=>el.add(new Option(text,value));
 for(const m of catalog.models){const n=catalog.liveries.filter(l=>l.model===m.id).length;add(model,m.id,m.id+(m.name?' '+m.name:'')+'  ·  '+n+' 塗装');}
 const params=new URLSearchParams(location.search);
+$('experimental').checked=params.get('experimental')==='1'||!!params.get('airline');
 model.value=catalog.models.some(m=>m.id===params.get('model'))?params.get('model'):'A388';
 const gltf=new GLTFLoader(),texLoader=new T.TextureLoader();
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
@@ -202,21 +204,32 @@ async function load(){
   const next={id,group,slots,originals,active:null};
   if(token!==request){dispose(next);return;}
   current=next;scene.add(group);
-  add(paint,'original','元の塗装');for(const l of catalog.liveries.filter(x=>x.model===id).sort((a,b)=>(b.region==='JP')-(a.region==='JP')||a.name.localeCompare(b.name,'ja')))add(paint,l.id,l.name+(l.kind==='projected'?' · 概略塗装':l.candidate?' · 試験':''));
+  fillPaints(next);
   for(const key of slots.keys())add(slot,key);
   const first=catalog.liveries.find(l=>l.model===id);if(first){const matched=resolveSlot(next,first);if(matched)slot.value=matched;}
   paint.disabled=false;slot.disabled=upload.disabled=$('manual-paint').disabled=!slots.size;
   $('meta').textContent=id+' / '+Math.round(triangles).toLocaleString()+' triangles / '+slots.size+' paint slots';
-  document.body.dataset.modelReady=id;document.body.dataset.paintReady='original';
+  document.body.dataset.modelReady=id;document.body.dataset.paintReady='original';document.body.dataset.slots=JSON.stringify([...slots.keys()]);
   status('表示中：'+id);camera.zoom=1;resize();view('perspective');
   const requested=params.get('airline');if(requested&&[...paint.options].some(o=>o.value===requested)){paint.value=requested;await applyPaint();}
  }catch(e){if(token===request)status('読み込みに失敗：'+e.message,true);}
 }
+function fillPaints(a){
+ const old=paint.value;paint.replaceChildren();add(paint,'original','元の塗装');
+ const entries=catalog.liveries.filter(x=>x.model===a.id).sort((a,b)=>(b.region==='JP')-(a.region==='JP')||a.name.localeCompare(b.name,'ja'));
+ let hidden=0;for(const l of entries){const risky=l.kind==='projected'||l.candidate||!resolveSlot(a,l);if(risky&&!$('experimental').checked){hidden++;continue;}add(paint,l.id,l.name+(l.kind==='projected'?' · 概略':risky?' · 未検証':''));}
+ paint.value=[...paint.options].some(o=>o.value===old)?old:'original';$('hidden-paints').textContent=hidden?hidden+'種類の未検証塗装を非表示中':'';
+}
+$('experimental').onchange=()=>{if(!current)return;fillPaints(current);void applyPaint();};
 function restore(a){clearProjected(a);if(a.active)a.active.dispose();a.active=null;for(const [m,map] of a.originals){m.map=map;m.needsUpdate=true;}}
-async function setPaint(a,key,url,token){
+async function setPaint(a,key,url,token,manual=false){
  const mats=a.slots.get(key);if(!mats?.size)throw Error('このモデルに対応する塗装スロットがありません: '+key);
  const tex=await texLoader.loadAsync(url);if(token!==paintRequest||a!==current){tex.dispose();return false;}
- restore(a);const original=a.originals.get([...mats][0]);
+ const original=a.originals.get([...mats][0]);
+ const dimensions=t=>[t.image?.width||t.image?.videoWidth||0,t.image?.height||t.image?.videoHeight||0];
+ const [w,h]=dimensions(tex),[ow,oh]=dimensions(original);
+ if(!manual&&w&&h&&ow&&oh&&Math.abs(Math.log((w/h)/(ow/oh)))>0.12){tex.dispose();throw Error('元テクスチャと縦横比が違います ('+w+'×'+h+' / '+ow+'×'+oh+')。UV不一致の可能性があるため適用を停止しました。');}
+ restore(a);
  tex.flipY=original.flipY;tex.colorSpace=T.SRGBColorSpace;tex.wrapS=original.wrapS;tex.wrapT=original.wrapT;tex.repeat.copy(original.repeat);tex.offset.copy(original.offset);tex.rotation=original.rotation;tex.anisotropy=8;
  a.active=tex;for(const m of mats){m.map=tex;m.needsUpdate=true;}return true;
 }
@@ -229,15 +242,15 @@ function resolveSlot(a,l){
 }
 async function applyPaint(){
  const a=current,token=++paintRequest;if(!a)return;
- delete document.body.dataset.paintReady;const l=catalog.liveries.find(x=>x.model===a.id&&x.id===paint.value);$('paint-source').hidden=true;
+ delete document.body.dataset.paintReady;restore(a);const l=catalog.liveries.find(x=>x.model===a.id&&x.id===paint.value);$('paint-source').hidden=true;
  if(!l){restore(a);document.body.dataset.paintReady='original';status('元の塗装');return;}
  if(l.kind==='projected'){try{restore(a);projectPaint(a,l);document.body.dataset.paintReady=l.id;status('表示中：'+l.name+'（概略塗装・実機未検証）');}catch(e){status('概略塗装エラー：'+e.message,true);}return;}
  status(l.name+' の塗装を読み込み中…');
  try{const target=resolveSlot(a,l);if(!target){status('自動判定できない塗装スロットです。候補を選択し「選択スロットに適用」を押してください。',true);return;}slot.value=target;if(await setPaint(a,target,raw(l.source,l.ref,l.path),token)){document.body.dataset.paintReady=l.id;status('表示中：'+l.name);$('paint-source').href='https://github.com/'+l.source+'/blob/'+l.ref+'/'+l.path.split('/').map(encodeURIComponent).join('/');$('paint-source').hidden=false;}}catch(e){if(token===paintRequest){status('塗装の読み込みに失敗：'+e.message,true);}}
 }
-$('manual-paint').onclick=async()=>{const a=current,l=catalog.liveries.find(x=>x.model===a?.id&&x.id===paint.value);if(!a||!l)return;if(l.kind==='projected'){void applyPaint();return;}const token=++paintRequest;try{if(await setPaint(a,slot.value,raw(l.source,l.ref,l.path),token)){document.body.dataset.paintReady=l.id;status('試験適用：'+l.name+' / '+slot.value);$('paint-source').href='https://github.com/'+l.source+'/blob/'+l.ref+'/'+l.path.split('/').map(encodeURIComponent).join('/');$('paint-source').hidden=false;}}catch(e){if(token===paintRequest)status(e.message,true);}};
+$('manual-paint').onclick=async()=>{const a=current,l=catalog.liveries.find(x=>x.model===a?.id&&x.id===paint.value);if(!a||!l)return;if(l.kind==='projected'){void applyPaint();return;}const token=++paintRequest;try{if(await setPaint(a,slot.value,raw(l.source,l.ref,l.path),token,true)){document.body.dataset.paintReady=l.id;status('試験適用：'+l.name+' / '+slot.value);$('paint-source').href='https://github.com/'+l.source+'/blob/'+l.ref+'/'+l.path.split('/').map(encodeURIComponent).join('/');$('paint-source').hidden=false;}}catch(e){if(token===paintRequest)status(e.message,true);}};
 model.onchange=()=>{void load();};paint.onchange=()=>{void applyPaint();};
-upload.onchange=async()=>{const a=current,f=upload.files?.[0];if(!a||!f)return;const token=++paintRequest,url=URL.createObjectURL(f);delete document.body.dataset.paintReady;try{if(await setPaint(a,slot.value,url,token)){status('自作塗装を適用しました');$('paint-source').hidden=true;paint.value='';document.body.dataset.paintReady='custom';}}catch(e){if(token===paintRequest)status(e.message,true);}finally{URL.revokeObjectURL(url);upload.value='';}};
+upload.onchange=async()=>{const a=current,f=upload.files?.[0];if(!a||!f)return;const token=++paintRequest,url=URL.createObjectURL(f);delete document.body.dataset.paintReady;try{if(await setPaint(a,slot.value,url,token,true)){status('自作塗装を適用しました');$('paint-source').hidden=true;paint.value='';document.body.dataset.paintReady='custom';}}catch(e){if(token===paintRequest)status(e.message,true);}finally{URL.revokeObjectURL(url);upload.value='';}};
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>view(b.dataset.view);
 $('rotate').onclick=()=>{if(current)current.group.rotation.y+=Math.PI/2;};
 $('reset').onclick=()=>{camera.zoom=1;camera.updateProjectionMatrix();view('perspective');};

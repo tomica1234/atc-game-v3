@@ -287,7 +287,8 @@
       "source": "FGMEMBERS/A380-omega",
       "ref": "0d1e6ad7e33853a9eb94e2f590cdb86411fb5c2b",
       "path": "Models/Liveries/A6-EDA.png",
-      "slot": "F-WWDD_png"
+      "slot": "F-WWDD_png",
+      "quality": "source-texture"
     },
     {
       "model": "A388",
@@ -296,7 +297,8 @@
       "source": "FGMEMBERS/A380-omega",
       "ref": "0d1e6ad7e33853a9eb94e2f590cdb86411fb5c2b",
       "path": "Models/Liveries/9V-5KA.png",
-      "slot": "F-WWDD_png"
+      "slot": "F-WWDD_png",
+      "quality": "source-texture"
     },
     {
       "model": "A388",
@@ -305,7 +307,8 @@
       "source": "FGMEMBERS/A380-omega",
       "ref": "0d1e6ad7e33853a9eb94e2f590cdb86411fb5c2b",
       "path": "Models/Liveries/D-AIMB.png",
-      "slot": "F-WWDD_png"
+      "slot": "F-WWDD_png",
+      "quality": "source-texture"
     },
     {
       "model": "A388",
@@ -314,7 +317,8 @@
       "source": "FGMEMBERS/A380-omega",
       "ref": "0d1e6ad7e33853a9eb94e2f590cdb86411fb5c2b",
       "path": "Models/Liveries/VH-OQB.png",
-      "slot": "F-WWDD_png"
+      "slot": "F-WWDD_png",
+      "quality": "source-texture"
     },
     {
       "model": "A388",
@@ -323,7 +327,8 @@
       "source": "FGMEMBERS/A380-omega",
       "ref": "0d1e6ad7e33853a9eb94e2f590cdb86411fb5c2b",
       "path": "Models/Liveries/G-XLEA.png",
-      "slot": "F-WWDD_png"
+      "slot": "F-WWDD_png",
+      "quality": "source-texture"
     },
     {
       "model": "A388",
@@ -332,7 +337,8 @@
       "source": "FGMEMBERS/A380-omega",
       "ref": "0d1e6ad7e33853a9eb94e2f590cdb86411fb5c2b",
       "path": "Models/Liveries/F-HPJC.png",
-      "slot": "F-WWDD_png"
+      "slot": "F-WWDD_png",
+      "quality": "source-texture"
     },
     {
       "model": "A388",
@@ -341,7 +347,8 @@
       "source": "FGMEMBERS/A380-omega",
       "ref": "0d1e6ad7e33853a9eb94e2f590cdb86411fb5c2b",
       "path": "Models/Liveries/9M-MNA.png",
-      "slot": "F-WWDD_png"
+      "slot": "F-WWDD_png",
+      "quality": "source-texture"
     },
     {
       "model": "A388",
@@ -350,7 +357,8 @@
       "source": "FGMEMBERS/A380-omega",
       "ref": "0d1e6ad7e33853a9eb94e2f590cdb86411fb5c2b",
       "path": "Models/Liveries/ETD.png",
-      "slot": "F-WWDD_png"
+      "slot": "F-WWDD_png",
+      "quality": "source-texture"
     },
     {
       "model": "B738",
@@ -360,7 +368,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/JEX.png",
       "slot": "_37-800_png_001",
-      "region": "JP"
+      "region": "JP",
+      "quality": "source-texture"
     },
     {
       "model": "B738",
@@ -369,7 +378,8 @@
       "source": "FGMEMBERS/737-800",
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/KAL.png",
-      "slot": "_37-800_png_001"
+      "slot": "_37-800_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "B738",
@@ -378,7 +388,8 @@
       "source": "FGMEMBERS/737-800",
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/UAL.png",
-      "slot": "_37-800_png_001"
+      "slot": "_37-800_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "B738",
@@ -387,7 +398,8 @@
       "source": "FGMEMBERS/737-800",
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/AAL.png",
-      "slot": "_37-800_png_001"
+      "slot": "_37-800_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "B738",
@@ -396,7 +408,8 @@
       "source": "FGMEMBERS/737-800",
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/KLM-800.png",
-      "slot": "_37-800_png_001"
+      "slot": "_37-800_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "B738",
@@ -405,7 +418,8 @@
       "source": "FGMEMBERS/737-800",
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/QFA-800.png",
-      "slot": "_37-800_png_001"
+      "slot": "_37-800_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "B738",
@@ -414,7 +428,8 @@
       "source": "FGMEMBERS/737-800",
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/RYR-800.png",
-      "slot": "_37-800_png_001"
+      "slot": "_37-800_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "B788",
@@ -423,25 +438,18 @@
       "source": "FGMEMBERS/787-8",
       "ref": "b79677d148bc7f573c55accb3cb96450b89156a2",
       "path": "Models/Liveries/AAL.png",
-      "slot": "BOE_png_001"
-    },
-    {
-      "model": "B788",
-      "id": "ACA",
-      "name": "Air Canada",
-      "source": "FGMEMBERS/787-8",
-      "ref": "b79677d148bc7f573c55accb3cb96450b89156a2",
-      "path": "Models/Liveries/ACI.png",
-      "slot": "BOE_png_001"
+      "slot": "BOE_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "B788",
       "id": "AIC",
-      "name": "Air India",
+      "name": "Air India (Star Alliance)",
       "source": "FGMEMBERS/787-8",
       "ref": "b79677d148bc7f573c55accb3cb96450b89156a2",
       "path": "Models/Liveries/AIC-SA.png",
-      "slot": "BOE_png_001"
+      "slot": "BOE_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "B788",
@@ -450,7 +458,8 @@
       "source": "FGMEMBERS/787-8",
       "ref": "b79677d148bc7f573c55accb3cb96450b89156a2",
       "path": "Models/Liveries/LATAM-Livery.png",
-      "slot": "BOE_png_001"
+      "slot": "BOE_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "E170",
@@ -459,7 +468,8 @@
       "source": "FGMEMBERS/E-jet-family",
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ170/AirFrance.png",
-      "slot": "blank_png_001"
+      "slot": "blank_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "E170",
@@ -468,7 +478,8 @@
       "source": "FGMEMBERS/E-jet-family",
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ170/BritishAirways.png",
-      "slot": "blank_png_001"
+      "slot": "blank_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "E170",
@@ -477,7 +488,8 @@
       "source": "FGMEMBERS/E-jet-family",
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ170/FINNAIR.png",
-      "slot": "blank_png_001"
+      "slot": "blank_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "E170",
@@ -486,7 +498,8 @@
       "source": "FGMEMBERS/E-jet-family",
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ170/LOT.png",
-      "slot": "blank_png_001"
+      "slot": "blank_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "E170",
@@ -495,7 +508,8 @@
       "source": "FGMEMBERS/E-jet-family",
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ170/Delta.png",
-      "slot": "blank_png_001"
+      "slot": "blank_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "DH8D",
@@ -504,7 +518,8 @@
       "source": "FGMEMBERS/Q400",
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/alaska.png",
-      "slot": "Q400_House_png_001"
+      "slot": "Q400_House_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "DH8D",
@@ -513,7 +528,8 @@
       "source": "FGMEMBERS/Q400",
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/ACA.png",
-      "slot": "Q400_House_png_001"
+      "slot": "Q400_House_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "DH8D",
@@ -522,7 +538,8 @@
       "source": "FGMEMBERS/Q400",
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/QLK.png",
-      "slot": "Q400_House_png_001"
+      "slot": "Q400_House_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "DH8D",
@@ -531,7 +548,8 @@
       "source": "FGMEMBERS/Q400",
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/SAS.png",
-      "slot": "Q400_House_png_001"
+      "slot": "Q400_House_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "DH8D",
@@ -540,7 +558,8 @@
       "source": "FGMEMBERS/Q400",
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/wideroe.png",
-      "slot": "Q400_House_png_001"
+      "slot": "Q400_House_png_001",
+      "quality": "source-texture"
     },
     {
       "model": "A388",
@@ -550,7 +569,8 @@
       "ref": "0d1e6ad7e33853a9eb94e2f590cdb86411fb5c2b",
       "path": "Models/Liveries/A6-EEI.png",
       "slot": "F-WWDD_png",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A388",
@@ -560,7 +580,8 @@
       "ref": "0d1e6ad7e33853a9eb94e2f590cdb86411fb5c2b",
       "path": "Models/Liveries/A6-EOA.png",
       "slot": "F-WWDD_png",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -570,7 +591,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/ASA.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -580,7 +602,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/DAL.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -590,7 +613,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/CAL.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -600,7 +624,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/CMP.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -610,7 +635,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/GIA.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -620,7 +646,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/THY-800.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -630,7 +657,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/TRA-800.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -640,7 +668,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/TUI-800.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -650,7 +679,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/Jet2.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -660,7 +690,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/9M-MXA.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -670,7 +701,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/C-GWSZ.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -680,7 +712,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/nok.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -690,7 +723,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/AVA.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -700,7 +734,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/ARG-800.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -710,7 +745,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/MAH.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -720,7 +756,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/MDA.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -730,7 +767,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/MSR new.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -740,7 +778,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/HLF.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -750,7 +789,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/BER.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -760,7 +800,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/AEA-skyteam.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -770,7 +811,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/KLM-retro-800.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -780,7 +822,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/RYR_santa.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -790,17 +833,19 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/N563AS.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
       "id": "AJA",
-      "name": "Aero Contractors",
+      "name": "AnadoluJet（旧ブランド）",
       "source": "FGMEMBERS/737-800",
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/AJA.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B738",
@@ -810,7 +855,8 @@
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/NOS.png",
       "slot": "_37-800_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B788",
@@ -820,7 +866,8 @@
       "ref": "b79677d148bc7f573c55accb3cb96450b89156a2",
       "path": "Models/Liveries/COA-Livery.png",
       "slot": "BOE_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B788",
@@ -830,7 +877,8 @@
       "ref": "b79677d148bc7f573c55accb3cb96450b89156a2",
       "path": "Models/Liveries/DAL-Livery.png",
       "slot": "BOE_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "DH8D",
@@ -840,7 +888,8 @@
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/airbaltic.png",
       "slot": "Q400_House_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "DH8D",
@@ -850,7 +899,8 @@
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/airberlin.png",
       "slot": "Q400_House_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "DH8D",
@@ -860,7 +910,8 @@
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/austrian.png",
       "slot": "Q400_House_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "DH8D",
@@ -870,7 +921,8 @@
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/brusselsairlines.png",
       "slot": "Q400_House_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "DH8D",
@@ -880,7 +932,8 @@
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/eurolot.png",
       "slot": "Q400_House_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "DH8D",
@@ -890,7 +943,8 @@
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/flybe.png",
       "slot": "Q400_House_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "DH8D",
@@ -900,7 +954,8 @@
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/luxair.png",
       "slot": "Q400_House_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "DH8D",
@@ -910,7 +965,8 @@
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/porter.png",
       "slot": "Q400_House_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "DH8D",
@@ -920,7 +976,8 @@
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/sata.png",
       "slot": "Q400_House_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "DH8D",
@@ -930,7 +987,8 @@
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/alaska2.png",
       "slot": "Q400_House_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "DH8D",
@@ -940,7 +998,8 @@
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/bangladesh.png",
       "slot": "Q400_House_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E170",
@@ -950,7 +1009,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ170/Alitalia.png",
       "slot": "blank_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E170",
@@ -960,7 +1020,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ170/Frontier.png",
       "slot": "blank_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E170",
@@ -970,7 +1031,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ170/KenyaAirways.png",
       "slot": "blank_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E170",
@@ -980,7 +1042,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ170/USAirways.png",
       "slot": "blank_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E170",
@@ -990,7 +1053,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ170/N640RW.png",
       "slot": "blank_png_001",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1000,7 +1064,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/ACA.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1010,7 +1075,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/Azul.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1020,7 +1086,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/Finnair.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1030,7 +1097,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/HOP.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1040,7 +1108,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/KLM.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1050,7 +1119,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/KLC.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1060,7 +1130,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/KZR.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1070,7 +1141,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/LAM.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1080,7 +1152,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/Lufthansa.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1090,7 +1163,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/MGX.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1100,7 +1174,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/N178JB.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1110,7 +1185,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/N265JB.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1120,7 +1196,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/N267JB.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1130,7 +1207,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/N274JB.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1140,7 +1218,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/TRIP.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1150,7 +1229,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/USAirways.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "E190",
@@ -1160,7 +1240,8 @@
       "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
       "path": "Models/Liveries/ERJ190/VOZ.png",
       "slot": "blank190",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A318",
@@ -1170,7 +1251,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A318-AFR.png",
       "slot": "A318-BAW",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A318",
@@ -1180,7 +1262,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A318-111/LAN.png",
       "slot": "A318-BAW",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A318",
@@ -1190,7 +1273,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A318-111/ROT.png",
       "slot": "A318-BAW",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1200,7 +1284,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-111/ACA.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1210,7 +1295,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-111/AFR.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1220,7 +1306,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-111/DAL.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1230,7 +1317,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-111/DLH-SA.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1240,7 +1328,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-111/EZY.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1250,7 +1339,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-111/A319-AUA.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1260,7 +1350,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-111/AZA.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1270,7 +1361,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-111/TAP.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1280,7 +1372,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-111/TAR.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1290,7 +1383,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-AEE.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1300,7 +1394,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-CCA.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1310,7 +1405,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-UAL.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1320,7 +1416,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-NKS.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A319",
@@ -1330,7 +1427,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A319-JAT.png",
       "slot": "A319-BAW,A319-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1340,7 +1438,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-ACA.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1350,7 +1449,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-AFL.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1360,7 +1460,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-AFR.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1370,7 +1471,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-ANZ.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1380,7 +1482,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-ANZ_LotR.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1390,7 +1493,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-BAW.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1400,7 +1504,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-DAL.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1410,7 +1515,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-DLH.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1420,7 +1526,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-EZY.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1430,7 +1537,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-FIN.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1440,7 +1548,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-IBE.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1450,7 +1559,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-IGO.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1460,7 +1570,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-JST.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1470,7 +1581,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-PAL.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1480,7 +1592,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-SWR.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1490,7 +1603,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-CEB.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1500,7 +1614,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-211/VLG.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1510,7 +1625,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-231/JBU.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1520,7 +1636,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-231/WZZ.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1530,7 +1647,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-231/NKS.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1540,7 +1658,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-AEE.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1550,7 +1669,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-ALK.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1560,7 +1680,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-AVA.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -1570,7 +1691,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A320-EIN.png",
       "slot": "A320-NWA",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A321",
@@ -1580,7 +1702,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A321-211/ACA.png",
       "slot": "A321-House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A321",
@@ -1590,7 +1713,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A321-211/SVA.png",
       "slot": "A321-House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A321",
@@ -1600,7 +1724,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A321-231/A321-AAR-SA.png",
       "slot": "A321-House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A321",
@@ -1610,7 +1735,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A321-231/A321-THY-SA.png",
       "slot": "A321-House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A321",
@@ -1620,7 +1746,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A321-AEE.png",
       "slot": "A321-House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A321",
@@ -1630,7 +1757,8 @@
       "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
       "path": "Models/Liveries/A321-AWE.png",
       "slot": "A321-House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1640,7 +1768,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-203/AFR.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1650,7 +1779,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-203/KLM.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1660,7 +1790,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-203/QFA.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1670,7 +1801,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-203/QTR.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1680,7 +1812,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-203/THY.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1690,7 +1823,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-223/AIC.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1700,7 +1834,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-223/DAL.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1710,7 +1845,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-223/KAL.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1720,7 +1856,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-223/MAS.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1730,7 +1867,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-223/SWR.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1740,7 +1878,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-243/AAL.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1750,7 +1889,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-243/CCA.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1760,7 +1900,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-243/CES.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1770,7 +1911,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-243/ETD.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1780,7 +1922,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-243/GIA.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1790,7 +1933,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-243/FJI.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A332",
@@ -1800,7 +1944,8 @@
       "ref": "59a22737e419783523554fe9123191a7eec721ce",
       "path": "Models/Liveries/A330-203/EVA.png",
       "slot": "203_blank,223_blank,243_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1810,7 +1955,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-303/FIN.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1820,7 +1966,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-303/KLM.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1830,7 +1977,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-303/QFA.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1840,7 +1988,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-303/QTR.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1850,7 +1999,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-323/AAR.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1860,7 +2010,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-323/DAL.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1870,7 +2021,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-323/KAL.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1880,7 +2032,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-323/MAS.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1890,7 +2043,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/ACA.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1900,7 +2054,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/CCA.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1910,7 +2065,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/CPA.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1920,7 +2076,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/CES.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1930,7 +2087,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/DLH.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1940,7 +2098,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/SIA.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1950,7 +2109,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/SWR.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1960,7 +2120,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/THA.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1970,7 +2131,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/THY.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1980,7 +2142,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/VIR.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A333",
@@ -1990,7 +2153,8 @@
       "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
       "path": "Models/Liveries/A330-343/XAX.png",
       "slot": "303_blank,323_blank,343_blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A343",
@@ -2000,7 +2164,8 @@
       "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
       "path": "Models/Liveries/ACA.png",
       "slot": "House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A343",
@@ -2010,7 +2175,8 @@
       "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
       "path": "Models/Liveries/CPA.png",
       "slot": "House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A343",
@@ -2020,7 +2186,8 @@
       "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
       "path": "Models/Liveries/DLH.png",
       "slot": "House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A343",
@@ -2030,7 +2197,8 @@
       "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
       "path": "Models/Liveries/FIN.png",
       "slot": "House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A343",
@@ -2040,7 +2208,8 @@
       "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
       "path": "Models/Liveries/QTR.png",
       "slot": "House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A343",
@@ -2050,7 +2219,8 @@
       "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
       "path": "Models/Liveries/SAA.png",
       "slot": "House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A343",
@@ -2060,7 +2230,8 @@
       "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
       "path": "Models/Liveries/SAS.png",
       "slot": "House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A343",
@@ -2070,7 +2241,8 @@
       "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
       "path": "Models/Liveries/SWR.png",
       "slot": "House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A343",
@@ -2080,7 +2252,8 @@
       "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
       "path": "Models/Liveries/THY.png",
       "slot": "House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A343",
@@ -2090,7 +2263,8 @@
       "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
       "path": "Models/Liveries/VIR.png",
       "slot": "House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A343",
@@ -2100,7 +2274,8 @@
       "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
       "path": "Models/Liveries/CAL.png",
       "slot": "House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A343",
@@ -2110,7 +2285,8 @@
       "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
       "path": "Models/Liveries/9M-XAB.png",
       "slot": "House",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A346",
@@ -2120,7 +2296,8 @@
       "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
       "path": "Models/Liveries/DLH.png",
       "slot": "Default",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A346",
@@ -2130,7 +2307,8 @@
       "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
       "path": "Models/Liveries/ETD.png",
       "slot": "Default",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A346",
@@ -2140,7 +2318,8 @@
       "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
       "path": "Models/Liveries/IBE.png",
       "slot": "Default",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A346",
@@ -2150,7 +2329,8 @@
       "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
       "path": "Models/Liveries/IBEN.png",
       "slot": "Default",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A346",
@@ -2160,7 +2340,8 @@
       "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
       "path": "Models/Liveries/QTR.png",
       "slot": "Default",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A346",
@@ -2170,7 +2351,8 @@
       "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
       "path": "Models/Liveries/SAA.png",
       "slot": "Default",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A346",
@@ -2180,7 +2362,8 @@
       "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
       "path": "Models/Liveries/THA.png",
       "slot": "Default",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A346",
@@ -2190,7 +2373,8 @@
       "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
       "path": "Models/Liveries/VIR.png",
       "slot": "Default",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A346",
@@ -2200,7 +2384,8 @@
       "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
       "path": "Models/Liveries/CES.png",
       "slot": "Default",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A359",
@@ -2210,7 +2395,8 @@
       "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
       "path": "Models/Liveries/AFR.png",
       "slot": "a350xwb",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A359",
@@ -2220,7 +2406,8 @@
       "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
       "path": "Models/Liveries/CPA.png",
       "slot": "a350xwb",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A359",
@@ -2230,7 +2417,8 @@
       "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
       "path": "Models/Liveries/ETH.png",
       "slot": "a350xwb",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A359",
@@ -2240,7 +2428,8 @@
       "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
       "path": "Models/Liveries/FIN.png",
       "slot": "a350xwb",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A359",
@@ -2250,7 +2439,8 @@
       "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
       "path": "Models/Liveries/HVN.png",
       "slot": "a350xwb",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A359",
@@ -2260,7 +2450,8 @@
       "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
       "path": "Models/Liveries/QTR.png",
       "slot": "a350xwb",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A359",
@@ -2270,7 +2461,8 @@
       "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
       "path": "Models/Liveries/TAM-MSBCustom.png",
       "slot": "a350xwb",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B736",
@@ -2280,7 +2472,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-600/AUA-600.png",
       "slot": "737-600",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B736",
@@ -2290,7 +2483,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-600/CCA-600.png",
       "slot": "737-600",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B736",
@@ -2300,7 +2494,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-600/SAS-600.png",
       "slot": "737-600",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B736",
@@ -2310,7 +2505,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-600/WJA-600.png",
       "slot": "737-600",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B737",
@@ -2320,7 +2516,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/AAH.png",
       "slot": "737-700",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B737",
@@ -2330,7 +2527,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/ARE.png",
       "slot": "737-700",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B737",
@@ -2340,7 +2538,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/ARG-700.png",
       "slot": "737-700",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B737",
@@ -2350,7 +2549,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/BER.png",
       "slot": "737-700",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B737",
@@ -2360,7 +2560,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/COA-SA-700.png",
       "slot": "737-700",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B737",
@@ -2370,7 +2571,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/DAL-700.png",
       "slot": "737-700",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B737",
@@ -2380,7 +2582,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/EZY-700.png",
       "slot": "737-700",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B737",
@@ -2390,7 +2593,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/GOL-700.png",
       "slot": "737-700",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B737",
@@ -2400,7 +2604,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/KAL-700.png",
       "slot": "737-700",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B737",
@@ -2410,7 +2615,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/SWA-700.png",
       "slot": "737-700",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B737",
@@ -2420,7 +2626,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/TRS-700.png",
       "slot": "737-700",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B737",
@@ -2430,7 +2637,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-700/VOZ-700.png",
       "slot": "737-700",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B739",
@@ -2440,7 +2648,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/ASA-900.png",
       "slot": "737-900",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B739",
@@ -2450,7 +2659,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/COA.png",
       "slot": "737-900",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B739",
@@ -2460,7 +2670,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/JAI.png",
       "slot": "737-900",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B739",
@@ -2470,7 +2681,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/KAL-900.png",
       "slot": "737-900",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B739",
@@ -2480,7 +2692,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/KLM.png",
       "slot": "737-900",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B739",
@@ -2490,7 +2703,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/LNI-900.png",
       "slot": "737-900",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B739",
@@ -2500,7 +2714,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/SHY.png",
       "slot": "737-900",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B739",
@@ -2510,7 +2725,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/TFL-900.png",
       "slot": "737-900",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B739",
@@ -2520,7 +2736,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/UAL-900.png",
       "slot": "737-900",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B739",
@@ -2530,7 +2747,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/UAL-eco.png",
       "slot": "737-900",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B739",
@@ -2540,7 +2758,8 @@
       "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
       "path": "Models/Liveries-900/UTA-900.png",
       "slot": "737-900",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2550,7 +2769,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/AFR.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2560,7 +2780,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/AIC.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2570,7 +2791,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/BAW.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2580,7 +2802,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/CAL.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2590,7 +2813,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/CCA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2600,7 +2824,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/CPA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2610,7 +2835,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/DAL.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2620,7 +2846,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/DLH.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2630,7 +2857,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/EVA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2640,29 +2868,32 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/GIA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
       "id": "ANA-8957",
-      "name": "ANA JA8957",
+      "name": "ANA ポケモンジェット JA8957（旧）",
       "source": "FGMEMBERS/747-400",
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/JA8957.png",
       "slot": "BOE",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
       "id": "ANA-8958",
-      "name": "ANA JA8958",
+      "name": "ANA JA8958（旧機材）",
       "source": "FGMEMBERS/747-400",
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/JA8958.png",
       "slot": "BOE",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2673,7 +2904,8 @@
       "path": "Models/Liveries/JAL.png",
       "slot": "BOE",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2683,7 +2915,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/KAL.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2693,7 +2926,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/KLM.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2703,7 +2937,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/MAS.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2713,7 +2948,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/QFA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2723,7 +2959,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/SAA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2733,7 +2970,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/SIA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2743,7 +2981,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/SVA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2753,7 +2992,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/UAL.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2763,7 +3003,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/VIR.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2773,7 +3014,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/9V-SPK.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B744",
@@ -2783,7 +3025,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/HS-TGW.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B748",
@@ -2793,7 +3036,8 @@
       "ref": "6f010e51868bfebfda5d7bebcdd329fdb0167f3b",
       "path": "Models/Liveries/748I/CCA.png",
       "slot": "fuselage",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B748",
@@ -2803,7 +3047,8 @@
       "ref": "6f010e51868bfebfda5d7bebcdd329fdb0167f3b",
       "path": "Models/Liveries/748I/DLH.png",
       "slot": "fuselage",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B748",
@@ -2813,7 +3058,8 @@
       "ref": "6f010e51868bfebfda5d7bebcdd329fdb0167f3b",
       "path": "Models/Liveries/748I/DLH_retro.png",
       "slot": "fuselage",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B748",
@@ -2823,7 +3069,8 @@
       "ref": "6f010e51868bfebfda5d7bebcdd329fdb0167f3b",
       "path": "Models/Liveries/748I/Lufthansa_fuselage_new.png",
       "slot": "fuselage",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B748",
@@ -2833,7 +3080,8 @@
       "ref": "6f010e51868bfebfda5d7bebcdd329fdb0167f3b",
       "path": "Models/Liveries/748I/Korean_fuselage.png",
       "slot": "fuselage",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B752",
@@ -2843,7 +3091,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/AAL-new.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B752",
@@ -2853,7 +3102,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/BAW.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B752",
@@ -2863,7 +3113,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/CCA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B752",
@@ -2873,7 +3124,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/COA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B752",
@@ -2883,7 +3135,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/DAL-widget.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B752",
@@ -2893,7 +3146,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/FIN.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B752",
@@ -2903,7 +3157,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/KLM.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B752",
@@ -2913,7 +3168,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/SVA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B752",
@@ -2923,7 +3179,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/UAL.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B752",
@@ -2933,7 +3190,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/Liveries/ICE.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B753",
@@ -2943,7 +3201,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/BLN-300.png",
       "slot": "BLN-300,CFG-300,BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B753",
@@ -2953,7 +3212,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/CFG-300.png",
       "slot": "BLN-300,CFG-300,BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B753",
@@ -2963,7 +3223,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/CFG-300-New.png",
       "slot": "BLN-300,CFG-300,BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B753",
@@ -2973,7 +3234,8 @@
       "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
       "path": "Models/UAL-300.png",
       "slot": "BLN-300,CFG-300,BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B762",
@@ -2983,7 +3245,8 @@
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/AVA.png",
       "slot": "DAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B762",
@@ -2993,7 +3256,8 @@
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/CCA.png",
       "slot": "DAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B762",
@@ -3003,7 +3267,8 @@
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/DAL.png",
       "slot": "DAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B762",
@@ -3014,7 +3279,8 @@
       "path": "Models/Liveries/767-200/JAL.png",
       "slot": "DAL",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B762",
@@ -3024,7 +3290,8 @@
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/LOT.png",
       "slot": "DAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B762",
@@ -3034,7 +3301,8 @@
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/RBA.png",
       "slot": "DAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B762",
@@ -3044,7 +3312,8 @@
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/DAL_1962-1997.png",
       "slot": "DAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3055,7 +3324,8 @@
       "path": "Models/Liveries/ANA.png",
       "slot": "BOE,DAL,AAL",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3066,7 +3336,8 @@
       "path": "Models/Liveries/JAL.png",
       "slot": "BOE,DAL,AAL",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3076,7 +3347,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/ACA.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3086,7 +3358,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/AFR.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3096,7 +3369,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/AMX.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3106,7 +3380,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/ANZ.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3116,7 +3391,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/AUA.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3126,7 +3402,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/AVA.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3136,7 +3413,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/BAW.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3146,7 +3424,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/CCA.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3156,7 +3435,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/DAL.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3166,7 +3446,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/ETD.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3176,7 +3457,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/ETH.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3186,7 +3468,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/KLM.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3196,7 +3479,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/LAN.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3206,7 +3490,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/LOT.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3216,7 +3501,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/QFA.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3226,7 +3512,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/UAL.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B763",
@@ -3236,7 +3523,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/DHK.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B764",
@@ -3246,7 +3534,8 @@
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-400ER/DAL.png",
       "slot": "DAL",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3256,7 +3545,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/AAL.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3266,7 +3556,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/ACA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3276,7 +3567,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/AFR.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3287,7 +3579,8 @@
       "path": "Models/Liveries-200/ANA.png",
       "slot": "BOE,paint1",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3298,7 +3591,8 @@
       "path": "Models/Liveries-200/ANA-SA.png",
       "slot": "BOE,paint1",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3308,7 +3602,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/AIC.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3318,7 +3613,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/AFL.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3328,7 +3624,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/ANZ.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3338,7 +3635,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/AUA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3348,7 +3646,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/AZA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3358,7 +3657,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/CCA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3368,7 +3668,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/CPA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3378,7 +3679,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/DAL.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3389,7 +3691,8 @@
       "path": "Models/Liveries-200/JAL.png",
       "slot": "BOE,paint1",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3400,7 +3703,8 @@
       "path": "Models/Liveries-200/JAL-eco.png",
       "slot": "BOE,paint1",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3411,7 +3715,8 @@
       "path": "Models/Liveries-200/JAL-one.png",
       "slot": "BOE,paint1",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3421,7 +3726,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/KAL.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3431,7 +3737,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/KLM.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3441,7 +3748,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/MAS.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3451,7 +3759,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/QTR.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3461,7 +3770,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/SIA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3471,7 +3781,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/SVA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3481,7 +3792,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/CSN.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B772",
@@ -3491,7 +3803,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/BAW-waves.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3501,7 +3814,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/AAL.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3511,7 +3825,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/ACA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3521,7 +3836,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/AFL.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3531,7 +3847,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/AFR.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3542,7 +3859,8 @@
       "path": "Models/Liveries-300/ANA.png",
       "slot": "BOE,paint1",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3553,7 +3871,8 @@
       "path": "Models/Liveries-300/ANA-JA731A.png",
       "slot": "BOE,paint1",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3563,7 +3882,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/ANZ.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3573,7 +3893,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/BAW.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3583,7 +3904,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/CCA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3593,7 +3915,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/CPA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3603,7 +3926,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/CPA-one.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3613,7 +3937,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/ETD.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3623,7 +3948,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/EVA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3634,7 +3960,8 @@
       "path": "Models/Liveries-300/JAL.png",
       "slot": "BOE,paint1",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3645,7 +3972,8 @@
       "path": "Models/Liveries-300/JAL-one.png",
       "slot": "BOE,paint1",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3655,7 +3983,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/KAL.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3665,7 +3994,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/KLM.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3675,7 +4005,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/KLM-Orange-Pride.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3685,7 +4016,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/KLM-New-livery.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3695,7 +4027,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/QTR.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3705,7 +4038,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/SIA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3715,7 +4049,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/THA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3725,7 +4060,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/THY.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3735,7 +4071,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/UAE.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3745,7 +4082,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/PAL.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B773",
@@ -3755,7 +4093,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/SVA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B789",
@@ -3765,7 +4104,8 @@
       "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
       "path": "Models/Liveries/ACA-new-livery.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B789",
@@ -3776,7 +4116,8 @@
       "path": "Models/Liveries/ANA.png",
       "slot": "BOE",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B789",
@@ -3786,7 +4127,8 @@
       "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
       "path": "Models/Liveries/ANZ.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B789",
@@ -3796,7 +4138,8 @@
       "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
       "path": "Models/Liveries/BAW.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B789",
@@ -3806,7 +4149,8 @@
       "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
       "path": "Models/Liveries/ETD.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B789",
@@ -3816,7 +4160,8 @@
       "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
       "path": "Models/Liveries/HVN.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B789",
@@ -3827,7 +4172,8 @@
       "path": "Models/Liveries/JAL.png",
       "slot": "BOE",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "B789",
@@ -3837,7 +4183,8 @@
       "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
       "path": "Models/Liveries/KLM.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B789",
@@ -3847,7 +4194,8 @@
       "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
       "path": "Models/Liveries/QAN.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B789",
@@ -3857,7 +4205,8 @@
       "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
       "path": "Models/Liveries/UAL.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "B789",
@@ -3867,7 +4216,8 @@
       "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
       "path": "Models/Liveries/VRA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "AT43",
@@ -3877,7 +4227,8 @@
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/Liveries/AXL.png",
       "slot": "ATR,ADL,ARN",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "AT43",
@@ -3887,7 +4238,8 @@
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/Liveries/BAW.png",
       "slot": "ATR,ADL,ARN",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "AT43",
@@ -3897,7 +4249,8 @@
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/Liveries/N19452.png",
       "slot": "ATR,ADL,ARN",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "AT43",
@@ -3907,7 +4260,8 @@
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/ADL.png",
       "slot": "ATR,ADL,ARN",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "AT43",
@@ -3917,7 +4271,8 @@
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/ARN.png",
       "slot": "ATR,ADL,ARN",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "AT43",
@@ -3927,7 +4282,8 @@
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/CEBU.png",
       "slot": "ATR,ADL,ARN",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "AT43",
@@ -3937,7 +4293,8 @@
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/CNA.png",
       "slot": "ATR,ADL,ARN",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "AT43",
@@ -3947,7 +4304,8 @@
       "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
       "path": "Models/CSA.png",
       "slot": "ATR,ADL,ARN",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "CRJ7",
@@ -3957,7 +4315,8 @@
       "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
       "path": "Models/Liveries/CRJ700/ASH.png",
       "slot": "CRJ700-Blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "CRJ7",
@@ -3967,7 +4326,8 @@
       "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
       "path": "Models/Liveries/CRJ700/DAN.png",
       "slot": "CRJ700-Blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "CRJ7",
@@ -3977,7 +4337,8 @@
       "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
       "path": "Models/Liveries/CRJ700/EXK.png",
       "slot": "CRJ700-Blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "CRJ9",
@@ -3987,7 +4348,8 @@
       "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
       "path": "Models/Liveries/CRJ900/JZA.png",
       "slot": "CRJ900-Blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "CRJ9",
@@ -3997,7 +4359,8 @@
       "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
       "path": "Models/Liveries/CRJ900/JZA-1.png",
       "slot": "CRJ900-Blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "CRJ9",
@@ -4007,7 +4370,8 @@
       "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
       "path": "Models/Liveries/CRJ900/JZA-2.png",
       "slot": "CRJ900-Blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "CRJ9",
@@ -4017,7 +4381,8 @@
       "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
       "path": "Models/Liveries/CRJ900/JZA-3.png",
       "slot": "CRJ900-Blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "CRJ9",
@@ -4027,7 +4392,8 @@
       "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
       "path": "Models/Liveries/CRJ900/SKW.png",
       "slot": "CRJ900-Blank",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "BCS1",
@@ -4037,7 +4403,8 @@
       "ref": "1b67de5144810691152226a24139a2234c3e2257",
       "path": "Models/Liveries/CS100/swiss.png",
       "slot": "cs100",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "BCS3",
@@ -4047,7 +4414,8 @@
       "ref": "1b67de5144810691152226a24139a2234c3e2257",
       "path": "Models/Liveries/CS300/BTI.png",
       "slot": "cs300",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "BAE146",
@@ -4057,7 +4425,8 @@
       "ref": "611c98ddc5a2e71e41363c3f6a263dad39188aba",
       "path": "Models/Liveries/BCY.png",
       "slot": "EWG,FRAJA4",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "BAE146",
@@ -4067,7 +4436,8 @@
       "ref": "611c98ddc5a2e71e41363c3f6a263dad39188aba",
       "path": "Models/Liveries/EWG.png",
       "slot": "EWG,FRAJA4",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "BAE146",
@@ -4077,7 +4447,8 @@
       "ref": "611c98ddc5a2e71e41363c3f6a263dad39188aba",
       "path": "Models/Liveries/LMI.png",
       "slot": "EWG,FRAJA4",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "BAE146",
@@ -4087,7 +4458,8 @@
       "ref": "611c98ddc5a2e71e41363c3f6a263dad39188aba",
       "path": "Models/Liveries/SWR.png",
       "slot": "EWG,FRAJA4",
-      "candidate": true
+      "candidate": true,
+      "quality": "unverified-uv"
     },
     {
       "model": "A320",
@@ -4099,7 +4471,8 @@
       "tail": "#004f91",
       "label": "ANA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "A321",
@@ -4111,7 +4484,8 @@
       "tail": "#004f91",
       "label": "ANA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B737",
@@ -4123,7 +4497,8 @@
       "tail": "#004f91",
       "label": "ANA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B738",
@@ -4135,7 +4510,8 @@
       "tail": "#004f91",
       "label": "ANA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B788",
@@ -4147,7 +4523,8 @@
       "tail": "#004f91",
       "label": "ANA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B77W",
@@ -4159,7 +4536,8 @@
       "tail": "#004f91",
       "label": "ANA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "DH8D",
@@ -4171,7 +4549,8 @@
       "tail": "#004f91",
       "label": "ANA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "A359",
@@ -4183,7 +4562,8 @@
       "tail": "#ffffff",
       "label": "JAPAN AIRLINES",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B788",
@@ -4195,7 +4575,8 @@
       "tail": "#ffffff",
       "label": "JAPAN AIRLINES",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B77W",
@@ -4207,7 +4588,8 @@
       "tail": "#ffffff",
       "label": "JAPAN AIRLINES",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B738",
@@ -4219,7 +4601,8 @@
       "tail": "#ffffff",
       "label": "JAPAN AIRLINES",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "A388",
@@ -4231,7 +4614,8 @@
       "tail": "#86d7ed",
       "label": "ANA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "A388",
@@ -4243,7 +4627,8 @@
       "tail": "#a5e2bb",
       "label": "ANA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "A388",
@@ -4255,7 +4640,8 @@
       "tail": "#f9cc79",
       "label": "ANA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "A320",
@@ -4267,7 +4653,8 @@
       "tail": "#792c8b",
       "label": "peach",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "A321",
@@ -4279,7 +4666,8 @@
       "tail": "#792c8b",
       "label": "peach",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "A320",
@@ -4291,7 +4679,8 @@
       "tail": "#111111",
       "label": "STARFLYER",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "A320",
@@ -4303,7 +4692,8 @@
       "tail": "#d7d9db",
       "label": "Jetstar★",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "A320",
@@ -4315,7 +4705,8 @@
       "tail": "#159bd7",
       "label": "Vanilla Air",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "A320",
@@ -4327,7 +4718,8 @@
       "tail": "#e01c30",
       "label": "airasia",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B738",
@@ -4339,7 +4731,8 @@
       "tail": "#ffd52d",
       "label": "SKYMARK",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B738",
@@ -4351,7 +4744,8 @@
       "tail": "#a6c82e",
       "label": "Solaseed Air",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B737",
@@ -4363,7 +4757,8 @@
       "tail": "#f9d744",
       "label": "AIRDO",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B763",
@@ -4375,7 +4770,8 @@
       "tail": "#f9d744",
       "label": "AIRDO",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B738",
@@ -4387,7 +4783,8 @@
       "tail": "#5fb33e",
       "label": "SPRING",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B738",
@@ -4399,7 +4796,8 @@
       "tail": "#ffffff",
       "label": "JAPAN TRANSOCEAN AIR",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B738",
@@ -4411,7 +4809,8 @@
       "tail": "#70c7ed",
       "label": "JTA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B788",
@@ -4423,7 +4822,8 @@
       "tail": "#253835",
       "label": "ZIPAIR",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B788",
@@ -4435,7 +4835,8 @@
       "tail": "#31bcb4",
       "label": "AirJapan",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B763",
@@ -4447,7 +4848,8 @@
       "tail": "#004f91",
       "label": "Air Japan",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "E170",
@@ -4459,7 +4861,8 @@
       "tail": "#ffffff",
       "label": "J-AIR",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "E190",
@@ -4471,7 +4874,8 @@
       "tail": "#ffffff",
       "label": "J-AIR",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "E170",
@@ -4483,7 +4887,8 @@
       "tail": "#d41b31",
       "label": "FDA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "E170",
@@ -4495,7 +4900,8 @@
       "tail": "#46b7dc",
       "label": "FDA",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "CRJ7",
@@ -4507,7 +4913,8 @@
       "tail": "#16366c",
       "label": "IBEX",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "AT43",
@@ -4519,7 +4926,8 @@
       "tail": "#ffffff",
       "label": "JAPAN AIR COMMUTER",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "AT72",
@@ -4531,7 +4939,8 @@
       "tail": "#ffffff",
       "label": "JAPAN AIR COMMUTER",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "DH8D",
@@ -4543,7 +4952,8 @@
       "tail": "#ffffff",
       "label": "JAPAN AIR COMMUTER",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "SF34",
@@ -4555,7 +4965,8 @@
       "tail": "#ffffff",
       "label": "JAPAN AIR COMMUTER",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "AT43",
@@ -4567,7 +4978,8 @@
       "tail": "#ffffff",
       "label": "HOKKAIDO AIR SYSTEM",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "SF34",
@@ -4579,7 +4991,8 @@
       "tail": "#ffffff",
       "label": "HOKKAIDO AIR SYSTEM",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "AT43",
@@ -4591,7 +5004,8 @@
       "tail": "#45b5cb",
       "label": "ORC",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B77W",
@@ -4603,7 +5017,8 @@
       "tail": "#ffffff",
       "label": "JAPAN",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B77W",
@@ -4615,7 +5030,8 @@
       "tail": "#ffffff",
       "label": "JAPAN",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B744",
@@ -4627,7 +5043,8 @@
       "tail": "#ffffff",
       "label": "JAPAN",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "B744",
@@ -4639,7 +5056,8 @@
       "tail": "#ffffff",
       "label": "JAPAN",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "DH8D",
@@ -4651,7 +5069,8 @@
       "tail": "#ffffff",
       "label": "RYUKYU AIR COMMUTER",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     },
     {
       "model": "A320",
@@ -4662,7 +5081,8 @@
       "path": "Models/Liveries/A320/CFM/ANA.png",
       "slot": "A320-NWA",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "A359",
@@ -4673,7 +5093,8 @@
       "path": "A350/JAL.png",
       "slot": "a350xwb",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "A359",
@@ -4684,7 +5105,8 @@
       "path": "A350/JAL-RED.png",
       "slot": "a350xwb",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "A359",
@@ -4695,7 +5117,8 @@
       "path": "A350/JAL-GREEN.png",
       "slot": "a350xwb",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "A359",
@@ -4706,7 +5129,8 @@
       "path": "A350/JAL-SILVER.png",
       "slot": "a350xwb",
       "candidate": true,
-      "region": "JP"
+      "region": "JP",
+      "quality": "unverified-uv"
     },
     {
       "model": "DH8D",
@@ -4718,7 +5142,8 @@
       "tail": "#45b5cb",
       "label": "ORC",
       "region": "JP",
-      "candidate": true
+      "candidate": true,
+      "quality": "approximate"
     }
   ]
 }
