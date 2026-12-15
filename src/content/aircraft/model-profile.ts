@@ -53,6 +53,7 @@ export interface ModelProfile {
   ground: number;
   wingFlex: number;
   stations: Section[];
+  crossSectionExponent?: number;
   wing: Surface;
   tail: Surface;
   fin: Point[];

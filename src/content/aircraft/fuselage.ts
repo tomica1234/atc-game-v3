@@ -36,7 +36,7 @@ export function fairSections(samples: Section[]): Section[] {
 }
 
 /** Generate the same UV-mapped hull from arbitrary longitudinal cross sections. */
-export function fuselageGeometry(stations: Section[]): T.BufferGeometry {
+export function fuselageGeometry(stations: Section[], exponent = 2): T.BufferGeometry {
   if (stations.length < 2) throw new Error('At least two fuselage stations required');
   for (let i = 0; i < stations.length; i++) {
     const section = stations[i]!;
@@ -49,6 +49,10 @@ export function fuselageGeometry(stations: Section[]): T.BufferGeometry {
       throw new Error('Invalid fuselage station at ' + i);
     }
   }
+  if (!Number.isFinite(exponent) || exponent < 1.5 || exponent > 3) {
+    throw new Error('Invalid cross-section exponent');
+  }
+  const power = 2 / exponent;
   const contours = fairSections(stations);
   const points: number[] = [],
     uv: number[] = [],
@@ -58,7 +62,13 @@ export function fuselageGeometry(stations: Section[]): T.BufferGeometry {
     contours.forEach(([z, r, cy, ry], i) => {
       for (let j = 0; j <= 40; j++) {
         const a = (j * Math.PI) / 40;
-        points.push(side * r * Math.sin(a), cy + ry * Math.cos(a), z);
+        const sin = Math.sin(a);
+        const cos = Math.cos(a);
+        points.push(
+          side * r * (exponent === 2 ? sin : Math.abs(sin) ** power),
+          cy + ry * (exponent === 2 ? cos : Math.sign(cos) * Math.abs(cos) ** power),
+          z,
+        );
         uv.push(side === 1 ? 0.5 + (z + 19) / 76 : (z + 19) / 76, 1 - j / 40);
         if (!i || !j) continue;
         const k = first + i * 41 + j;

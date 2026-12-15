@@ -8,7 +8,7 @@ describe('shared aircraft model profiles', () => {
   for (const id of modelIds()) {
     it('builds valid geometry for ' + id, () => {
       const data = modelProfile(id);
-      const body = fuselageGeometry(data.stations);
+      const body = fuselageGeometry(data.stations, data.crossSectionExponent);
       const w = data.wing;
       const wing = airfoil(w.half, w.sections, w.start, w.winglets, false, false, () => 0);
       expect([...body.getAttribute('position').array].every(Number.isFinite)).toBe(true);

@@ -50,7 +50,7 @@ export function airliner(airline: Airline, type: ModelId = 'B738', compact = fal
     return m;
   }
   const stations = data.stations;
-  add(fuselageGeometry(stations), paint);
+  add(fuselageGeometry(stations, data.crossSectionExponent), paint);
   const skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.39, metalness: 0.19 });
   const wingSkin = skin.clone();
   if (artwork) wingSkin.map = wingPaint(airline, artwork, compact);
