@@ -18,6 +18,7 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run test/unit/tower.test.ts
       - run: pnpm run verify
       - run: pnpm run build
       - run: npx playwright install chromium --with-deps

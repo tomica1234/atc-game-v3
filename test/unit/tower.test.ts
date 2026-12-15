@@ -4,25 +4,30 @@ import { level } from '../../src/tower/flightpath';
 import { apronAircraft, inspectionPose, pose, spans, stand } from '../../src/tower/itami';
 // Sample once per simulation second, including uncalled departures at their
 // gates, parked arrivals, apron scenery and the inspection vehicle.
-function clearance(game: Tower): number {
+function clearance(game: Tower): { gap: number; pair: string } {
   const points = game.planes
     .filter((p) => (p.arriving ? p.release <= game.time : p.phase !== 'done'))
-    .map((p) => ({ ...pose(p, game.time), radius: spans[p.type] / 2 }));
+    .map((p) => ({ ...pose(p, game.time), radius: spans[p.type] / 2, id: p.id + ':' + p.phase }));
   for (const [spot, type] of apronAircraft) {
     const [x, z] = stand(spot, type);
-    points.push({ ...level(x, z, 0), radius: spans[type] / 2 });
+    points.push({ ...level(x, z, 0), radius: spans[type] / 2, id: 'static:' + spot });
   }
   const van = inspectionPose(game);
-  if (van) points.push({ ...van, radius: 2.5 });
+  if (van) points.push({ ...van, radius: 2.5, id: 'inspection' });
   let gap = Infinity;
+  let pair = '';
   for (const [i, a] of points.entries()) {
     for (let j = i + 1; j < points.length; j++) {
       const b = points[j]!;
       const d = Math.hypot(a.x - b.x, a.z - b.z, a.alt - b.alt);
-      gap = Math.min(gap, d - a.radius - b.radius);
+      const margin = d - a.radius - b.radius;
+      if (margin < gap) {
+        gap = margin;
+        pair = a.id + ' / ' + b.id + ' at ' + game.time + 's';
+      }
     }
   }
-  return gap;
+  return { gap, pair };
 }
 
 days.forEach((day, i) =>
@@ -38,7 +43,7 @@ days.forEach((day, i) =>
       exit: 'park',
       inbound: 'clear',
     };
-    let margin = Infinity;
+    let margin = { gap: Infinity, pair: '' };
     while (!g.finished) {
       for (const p of g.visible.sort((a, b) => Number(b.arriving) - Number(a.arriving))) {
         const o = p.phase === 'ready' && p.heavy ? 'far' : choices[p.phase];
@@ -48,13 +53,14 @@ days.forEach((day, i) =>
         expect(g.command(p, o)).toBe(true);
       }
       for (let sec = 0; sec < 5; sec++) {
-        margin = Math.min(margin, clearance(g));
+        const sample = clearance(g);
+        if (sample.gap < margin.gap) margin = sample;
         g.advance(1);
       }
     }
     expect(g.time).toBeGreaterThan(1500);
     expect(g.stars).toBe(3);
-    expect(margin).toBeGreaterThan(5);
+    expect(margin.gap, margin.pair).toBeGreaterThan(5);
   }),
 );
 test('tower receives a 12 NM track and accepts clearance at 8 NM', () => {
