@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { windshield } from './windshield';
 import type { Aircraft } from './operations';
+import { modelProfile } from '../content/aircraft/model-registry';
 
 export type Airline = 'JAL' | 'ANA';
 // The repository is private. Bundle the supplied airline marks into its builds.
@@ -163,13 +164,8 @@ export function paintScheme(airline: Airline, type: Aircraft, compact = false): 
       c.restore();
     };
     windshield(c, type);
-    const doors = prop
-      ? [-14.62, 6.91]
-      : e
-        ? [-13.89, 10.85]
-        : wide
-          ? [-14.78, -8.82, 5.45, 10.24]
-          : [-14.1, 11.75, -2.8, -1.74];
+    const row = modelProfile(type).windowRows[0]!;
+    const doors = row.doors;
     for (const x of doors) {
       const overwing = !wide && !prop && !e && Math.abs(x) < 4;
       const width = wide ? 0.69 : overwing ? 0.56 : 0.87;
@@ -196,15 +192,11 @@ export function paintScheme(airline: Airline, type: Aircraft, compact = false): 
       title(c, 'J-AIR', 7.51, 1.47, '#171a1d');
       c.restore();
     }
-    const pitch = wide ? 0.459 : e ? 0.963 : prop ? 0.954 : 0.642;
-    for (
-      let x = wide ? -13.76 : -12.85;
-      x < (prop ? 6.44 : e ? 9.93 : wide ? 9.44 : 10.73);
-      x += pitch
-    ) {
-      if (doors.some((d) => Math.abs(x - d) < (wide ? 0.56 : 0.62))) continue;
+    const pitch = row.pitch;
+    for (let x = row.first; x < row.last; x += pitch) {
+      if (doors.some((d) => Math.abs(x - d) < row.doorGap)) continue;
       const shade = Math.round((x + 15) / pitch) % 13 === 5;
-      rect(x, -0.51, wide ? 0.245 : 0.287, wide ? 0.414 : 0.474, 0.107, '#aab5c0', '#8b9dae');
+      rect(x, row.y, row.width, row.height, 0.107, '#aab5c0', '#8b9dae');
       rect(
         x,
         -0.51,

@@ -23,9 +23,7 @@ function animator(model: T.Group) {
   const lamp = model.getObjectByName('taxilight')!,
     beacon = model.getObjectByName('beacon')!;
   const flexible = model.children.filter((o) => o.userData.flex);
-  const front = gear.getObjectByName('front-leg')!,
-    left = gear.getObjectByName('port-leg')!,
-    right = gear.getObjectByName('starboard-leg')!;
+  const legs = gear.children.filter((part) => part.userData.foldAxis);
   const fans: T.Object3D[] = [],
     wash: T.Object3D[] = [];
   model.traverse((o) => {
@@ -36,11 +34,9 @@ function animator(model: T.Group) {
     const running = p.phase !== 'gate' && p.phase !== 'done';
     gear.visible = a.gear > 0.005;
     const fold = ((1 - a.gear) * Math.PI) / 2;
-    front.rotation.x = fold;
-    if (p.type === 'DH8D') left.rotation.x = right.rotation.x = -fold;
-    else {
-      left.rotation.z = fold;
-      right.rotation.z = -fold;
+    for (const leg of legs) {
+      const axis = leg.userData.foldAxis as 'x' | 'z';
+      leg.rotation[axis] = fold * (leg.userData.foldSign as number);
     }
     const lift =
       p.phase === 'land'

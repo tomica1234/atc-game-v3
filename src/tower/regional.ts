@@ -1,45 +1,12 @@
 import * as T from 'three';
 import { airframe } from './loft';
 import { texture } from './geometry';
+import { modelProfile } from '../content/aircraft/model-registry';
 
 export type Section = [number, number, number, number];
 // Station z, horizontal radius, centre height and vertical radius. Units: length / 38.
 export function regionalSections(prop: boolean): Section[] {
-  return prop
-    ? [
-        [-19, 0.013, -0.8, 0.01],
-        [-18.87, 0.28, -0.78, 0.19],
-        [-18.58, 0.56, -0.77, 0.36],
-        [-18.03, 0.78, -0.69, 0.55],
-        [-17.47, 0.91, -0.48, 0.79],
-        [-16.75, 1.15, -0.19, 1.13],
-        [-16.09, 1.31, -0.066, 1.38],
-        [-14.61, 1.49, -0.018, 1.53],
-        [-12.7, 1.553, 0, 1.59],
-        [6.74, 1.553, 0, 1.59],
-        [8.45, 1.49, 0.09, 1.42],
-        [10.6, 1.23, 0.22, 1.15],
-        [13.75, 0.864, 0.49, 0.77],
-        [16.05, 0.56, 0.73, 0.48],
-        [16.93, 0.28, 0.87, 0.28],
-      ]
-    : [
-        [-19, 0.02, -0.58, 0.02],
-        [-18.91, 0.39, -0.55, 0.21],
-        [-18.55, 0.73, -0.53, 0.45],
-        [-18.08, 0.99, -0.49, 0.68],
-        [-17.5, 1.21, -0.28, 1.04],
-        [-16.83, 1.44, -0.1, 1.46],
-        [-15.92, 1.68, 0, 1.77],
-        [-14.44, 1.853, 0, 1.952],
-        [-12.63, 1.914, 0, 2.02],
-        [7.86, 1.914, 0, 2.02],
-        [9.9, 1.81, 0.09, 1.88],
-        [11.9, 1.56, 0.25, 1.57],
-        [14.48, 1.06, 0.63, 1.045],
-        [16.28, 0.65, 0.85, 0.61],
-        [18.08, 0.24, 1.04, 0.24],
-      ];
+  return modelProfile(prop ? 'DH8D' : 'E170').stations;
 }
 
 /** Q400 nacelles carry the main gear. Each propeller has six swept blades and its own hub. */
