@@ -84,3 +84,17 @@ and component dimensions. A388 is a visual prototype, not an Itami schedule type
 Use `?model=A388` (or B738, B788, E170, DH8D) in the game URL to inspect the same
 renderer with orbit and orthographic views. Its geometry is an approximation, not
 manufacturer CAD. Preview CI publishes actual WebGL screenshots as artifacts.
+
+## Private external aircraft import
+
+Run `python scripts/aircraft/import_external.py --liveries` to import the five
+pilot models and their matching upstream paint textures. Use `--all` for all
+39 GLB candidates. Legacy glTF 1 binary assets are converted to glTF 2 while
+retaining geometry, UVs and embedded textures. Source FlightGear animation XML
+is not converted. Models and paint textures remain in ignored .aircraft-cache,
+served by the Vite dev server only; they are never bundled in the Pages build.
+Run `pnpm dev` and open `http://localhost:5173/atc-game-v3/?external=A388`.
+Select a model and airline or upload a matching UV-layout image into a named
+paint slot. Each instance shares geometry but uses independent materials. The
+catalog records upstream revisions; texture registration is explicit per model.
+This is a static private preview, not yet the operational fleet renderer.
