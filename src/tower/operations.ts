@@ -22,7 +22,15 @@ export const physicalStrip = (s: Strip): '32L' | '32R' =>
   runwayEnd(activeAirport, s).physicalId as '32L' | '32R';
 export type Plane = PlaneState<Strip, Entry>;
 export type { Order, Phase } from './engine';
-export { circuitDuration, duration, groundStop, groundTime, onFinal, returning, timing } from './engine';
+export {
+  circuitDuration,
+  duration,
+  groundStop,
+  groundTime,
+  onFinal,
+  returning,
+  timing,
+} from './engine';
 
 export const labels: Record<Phase, string> = {
   crossWait: 'C1 手前で待機',

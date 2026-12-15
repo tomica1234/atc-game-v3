@@ -316,7 +316,8 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   }
   options(p: PlaneState<S, E>): Order[] {
     if (p.phase === 'ready') {
-      return this.rules.readyOptions(p).filter((o) => o !== 'change' || this.rules.parallel(p.strip));
+      const choices = this.rules.readyOptions(p);
+      return choices.filter((o) => o !== 'change' || this.rules.parallel(p.strip));
     }
     if (p.phase === 'inbound' && !p.changed && p.eta - this.time >= 180) {
       const options: Order[] = ['clear', 'continue', 'slow'];

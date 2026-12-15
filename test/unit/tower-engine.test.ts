@@ -14,7 +14,9 @@ type Strip = '09' | '27';
 type Entry = 'A';
 type TestPlane = PlaneState<Strip, Entry>;
 
-function fixture(arriving = false, closure?: [number, number]): TowerEngine<Strip, Entry, EngineDay> {
+type TestEngine = TowerEngine<Strip, Entry, EngineDay>;
+
+function fixture(arriving = false, closure?: [number, number]): TestEngine {
   const day: EngineDay = { limit: 1800, wind: [90, 5], ...(closure ? { closure } : {}) };
   const rules: EngineRules<Strip, Entry, EngineDay> = {
     near: '09',
