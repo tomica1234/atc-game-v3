@@ -11,15 +11,13 @@ const models = new Map<string, T.Group>();
 export function airliner(airline: Airline, type: ModelId = 'B738', compact = false): T.Group {
   const color = airline + type + (compact ? '2k' : '4k');
   const data = modelProfile(type);
-  const legacy = type !== 'A388';
-  const wide = type === 'B788';
-  const e = type === 'E170';
+  const artwork = data.artwork;
   const prop = data.propeller;
   const cached = models.get(color);
   if (cached) return cached.clone();
   const model = new T.Group();
   const paint = new T.MeshPhysicalMaterial({
-    map: legacy ? paintScheme(airline, type, compact) : modelPaint(data, compact),
+    map: artwork ? paintScheme(airline, artwork, compact) : modelPaint(data, compact),
     roughness: 0.31,
     clearcoat: 0.4,
     clearcoatRoughness: 0.2,
@@ -28,7 +26,7 @@ export function airliner(airline: Airline, type: ModelId = 'B738', compact = fal
   const metal = new T.MeshStandardMaterial({ color: '#b2bcc6', metalness: 0.68, roughness: 0.32 });
   const black = new T.MeshStandardMaterial({ color: '#161d25', metalness: 0.18, roughness: 0.6 });
   const livery = new T.MeshStandardMaterial({
-    color: !legacy ? '#153b65' : airline === 'JAL' ? '#fbfcff' : '#143989',
+    color: !artwork ? '#153b65' : airline === 'JAL' ? '#fbfcff' : '#143989',
     roughness: 0.28,
   });
   const { ground } = data;
@@ -55,7 +53,7 @@ export function airliner(airline: Airline, type: ModelId = 'B738', compact = fal
   add(fuselageGeometry(stations), paint);
   const skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.39, metalness: 0.19 });
   const wingSkin = skin.clone();
-  if (legacy) wingSkin.map = wingPaint(airline, type, compact);
+  if (artwork) wingSkin.map = wingPaint(airline, artwork, compact);
   const wing = data.wing;
   const tail = data.tail;
   add(
@@ -64,7 +62,7 @@ export function airliner(airline: Airline, type: ModelId = 'B738', compact = fal
       wing.sections,
       wing.start,
       wing.winglets,
-      type === 'B738' && airline === 'ANA',
+      !!data.blueWingTip && airline === 'ANA',
       false,
       flexAt,
     ),
@@ -97,26 +95,28 @@ export function airliner(airline: Airline, type: ModelId = 'B738', compact = fal
       new T.MeshStandardMaterial({ color: '#009fdf', roughness: 0.35 }),
     );
   }
-  const decal = new T.MeshStandardMaterial({
-    map: finMark(airline),
-    transparent: true,
-    depthWrite: false,
-  });
-  const jal = airline === 'JAL';
-  for (const side of legacy ? [-1, 1] : []) {
-    const logo = add(
-      new T.PlaneGeometry(
-        jal ? (wide ? 2.64 : e ? 3.25 : 2.92) : prop ? 3.91 : wide ? 4.2 : 4.62,
-        jal ? (wide ? 2.64 : e ? 3.25 : 2.92) : prop ? 1.45 : 1.31,
-      ),
-      decal,
-      side * 0.143,
-      jal ? (wide ? 4.07 : e ? 4.55 : 4.51) : prop ? 4.17 : wide ? 4.3 : 4.94,
-      prop ? 14.93 : e ? 14.76 : wide ? 15.16 : 15.31,
-    );
-    logo.rotation.y = (side * Math.PI) / 2;
-    if (!jal) logo.rotateZ(-side * (prop ? 1.047 : wide ? 0.847 : 0.937));
-    logo.castShadow = false;
+  if (data.finMark) {
+    const decal = new T.MeshStandardMaterial({
+      map: finMark(airline),
+      transparent: true,
+      depthWrite: false,
+    });
+    const [width, height, y, z, angle] = airline === 'JAL' ? data.finMark.jal : data.finMark.ana;
+    for (const side of [-1, 1]) {
+      const logo = add(new T.PlaneGeometry(width, height), decal, side * 0.143, y, z);
+      logo.rotation.y = (side * Math.PI) / 2;
+      if (angle) logo.rotateZ(-side * angle);
+      logo.castShadow = false;
+    }
+  }
+  if (data.tipFence) {
+    const fence = data.tipFence;
+    for (const side of [-1, 1]) {
+      const part = profile(fence.path, fence.thickness, porcelain);
+      part.position.x += side * fence.x;
+      part.position.y = fence.y;
+      flexible(part);
+    }
   }
   // Wing-to-body fairing, dorsal aerials and satellite radome.
   if (data.fairing)

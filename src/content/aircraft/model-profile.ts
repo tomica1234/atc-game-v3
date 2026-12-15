@@ -1,5 +1,6 @@
 import type { Section } from './fuselage';
 import type { Station } from './wing';
+import type { Aircraft } from './catalog';
 
 export type Point = [number, number];
 export type Point3 = [number, number, number];
@@ -68,5 +69,11 @@ export interface ModelProfile {
   flapFairings: { x: number; y: number; z: number; length: number }[];
   panes: Point[][];
   windowRows: WindowRow[];
-  legacy: boolean;
+  artwork?: Aircraft;
+  blueWingTip?: boolean;
+  finMark?: {
+    jal: [number, number, number, number, number];
+    ana: [number, number, number, number, number];
+  };
+  tipFence?: { path: Point[]; thickness: number; x: number; y: number };
 }
