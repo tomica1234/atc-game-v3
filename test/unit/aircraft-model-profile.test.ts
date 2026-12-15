@@ -35,4 +35,16 @@ describe('shared aircraft model profiles', () => {
     expect(data.windowRows).toHaveLength(2);
     expect((data.wing.half * 2 * data.length) / 38).toBeCloseTo(79.75);
   });
+  it('matches A380 nacelle locations and nominal GP7200 ground clearances', () => {
+    const data = modelProfile('A388');
+    const unit = 38 / data.length;
+    for (const engine of data.engines) {
+      const outer = Math.abs(engine.x) / unit > 20;
+      expect(Math.abs(engine.x) / unit).toBeCloseTo(outer ? 25.7 : 14.8, 3);
+      expect((engine.inlet + 19) / unit).toBeCloseTo(outer ? 29.94 : 22.23, 3);
+      const clearance = (engine.y + data.ground - 1.51 * engine.diameterScale) / unit;
+      expect(clearance).toBeCloseTo(outer ? 2.33 : 1.31, 2);
+      expect(engine.pylonPath).toHaveLength(5);
+    }
+  });
 });

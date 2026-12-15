@@ -328,7 +328,7 @@ export function airliner(airline: Airline, type: ModelId = 'B738', compact = fal
       band,
     );
     const pylon = profile(
-      [
+      engine.pylonPath ?? [
         [-3.28, 1.19],
         [-2.44, 1.64],
         [1.47, 1.56],

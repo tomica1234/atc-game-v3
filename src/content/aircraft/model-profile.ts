@@ -32,6 +32,7 @@ export interface EngineDefinition {
   chevrons: boolean;
   flatten: boolean;
   pylonScale: number;
+  pylonPath?: Point[];
   fan: 'B738' | 'B788' | 'E170' | 'A388';
 }
 export interface WindowRow {
