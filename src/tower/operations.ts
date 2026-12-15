@@ -38,6 +38,8 @@ interface Day {
   arrivals: Aircraft[];
   reassign?: boolean;
   rain?: boolean;
+  /** Fictional flights filed with the operator's own ICAO identifier. */
+  jAirFlights?: number[];
 }
 export const days: Day[] = [
   {
@@ -48,6 +50,7 @@ export const days: Day[] = [
     out: [0, 460, 1050],
     incoming: [300, 920, 1500],
     departures: ['B738', 'E170', 'B738'],
+    jAirFlights: [1],
     arrivals: ['DH8D', 'B738', 'B788'],
     brief:
       '北ターミナルから朝一番の便を送り出そう。到着便が8海里まで近づいたら着陸許可を忘れずに。',
@@ -168,6 +171,9 @@ export const labels: Record<Phase, string> = {
 };
 export interface Plane {
   id: string;
+  /** Radio identity as filed, independent of the displayed flight number. */
+  radioCallsign?: string;
+  operator?: 'JAL' | 'JLJ' | 'ANA' | 'AKX';
   type: Aircraft;
   spot: number;
   route: string;
@@ -353,6 +359,16 @@ export class Tower {
         const type = (arriving ? day.arrivals : day.departures)[index]!;
         const heavy = type === 'B788';
         const entry = heavy ? 'W1' : type === 'B738' ? 'W2' : 'C1';
+        const id = arriving ? 'ANA' + (202 + index * 14) : 'JAL' + (103 + index * 18);
+        const operator = arriving
+          ? type === 'DH8D'
+            ? 'AKX'
+            : 'ANA'
+          : type === 'E170'
+            ? 'JLJ'
+            : 'JAL';
+        const radioCallsign =
+          operator === 'JLJ' && day.jAirFlights?.includes(index) ? id.replace('JAL', 'JLJ') : id;
         return {
           type,
           entry,
@@ -363,7 +379,9 @@ export class Tower {
           heavy,
           changed: false,
           shiftedAt: -1000,
-          id: arriving ? 'ANA' + (202 + index * 14) : 'JAL' + (103 + index * 18),
+          id,
+          operator,
+          radioCallsign,
           index,
           arriving,
           phase: arriving ? 'inbound' : 'gate',
@@ -458,7 +476,12 @@ export class Tower {
       case 'cross':
         return p.arriving
           ? 'cross runway ' + runway(parallel(p.strip)) + ' at Charlie four'
-          : 'taxi to holding point runway ' + name + ' via Charlie one, Bravo, ' + names[p.entry];
+          : 'cross runway ' +
+              runway(parallel(p.strip)) +
+              ', taxi to holding point runway ' +
+              name +
+              ' via Bravo, ' +
+              names[p.entry];
       case 'change':
         return 'expect runway ' + name;
       case 'reverse':
@@ -478,11 +501,11 @@ export class Tower {
       case 'park':
         return 'taxi to spot ' + digits(p.spot) + ' via Alpha, ' + lane;
       case 'groundHold':
-        return 'stop immediately, hold position';
+        return 'hold position';
       case 'resumeGround':
-        return 'continue taxiing';
+        return 'continue taxi';
       case 'around':
-        return 'go around, I say again, go around';
+        return 'go around';
     }
   }
   risk(p: Plane, o: Order): string {

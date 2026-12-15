@@ -91,3 +91,5 @@ pnpm exec vitest run test/unit/itm-data.test.ts test/unit/itami.test.ts
 施設の一部や植栽は推定です。運航便、時刻、無線、分離、機体性能にはゲーム用の設定や簡略化があります。交信は[国土交通省の資料](https://www.mlit.go.jp/koku/content/001753299.pdf#page=25)、点検車は[航空局の資料](https://www.mlit.go.jp/koku/jans/dogu/tool.html)、進入角指示灯は[大阪港湾・空港整備事務所の解説](https://www.pa.kkr.mlit.go.jp/osakaport/magazine/glossary/sky_m-q.html)を参考にしています。実運航や航空訓練には使えません。
 
 航空写真、建物、道路、各シナリオの写真、音響素材の出典と利用条件は [素材一覧](public/itm/SOURCES.md) と [空と舗装のクレジット](public/environment/CREDITS.txt) にまとめています。
+
+事前生成した無線音声の作成方法と航空管制用語の方針は [RECORDED_RADIO.md](docs/RECORDED_RADIO.md) を参照してください。

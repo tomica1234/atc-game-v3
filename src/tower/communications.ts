@@ -1,12 +1,11 @@
-import { createRadioSpeech } from '../rendering/audio/browser-speech';
+import { createRecordedRadioSpeech } from '../rendering/audio/recorded-speech';
+import { radioReadback, radioReport } from './radio-phrases';
 import type { RadioMessage } from '../core/radio/radio-message';
 import { seconds } from '../core/units/time';
 import { hhmmss, icon, type Options } from './interface';
 import {
   onFinal,
-  parallel,
   returning,
-  runway,
   type Order,
   type Plane,
   type Tower,
@@ -26,7 +25,7 @@ export function radio(
   stop: () => void | undefined;
   focus: (callsign: string | undefined) => void;
 } {
-  const voice = createRadioSpeech();
+  const voice = createRecordedRadioSpeech();
   const reports = new Map<Plane, string>(),
     warned = new Set<Plane>();
   const replies: { at: number; p: Plane; text: string; ground: boolean }[] = [];
@@ -65,6 +64,7 @@ export function radio(
   ): void {
     const control = role === 'atc',
       channel = ground ? 'Ground' : 'Tower';
+    const callsign = p.radioCallsign ?? p.id;
     const message: RadioMessage = {
       id: String(++serial),
       type: control
@@ -72,9 +72,9 @@ export function radio(
         : role === 'readback'
           ? 'PILOT_READBACK'
           : 'PILOT_REQUEST',
-      from: control ? channel : p.id,
-      to: control ? p.id : channel,
-      text,
+      from: control ? channel : callsign,
+      to: control ? callsign : channel,
+      text: text.replaceAll(p.id, callsign),
       acknowledged: role === 'readback',
       priority: 'NORMAL',
       atSeconds: seconds(at),
@@ -83,7 +83,7 @@ export function radio(
     row.className = 'call ' + role;
     row.title = '交信を再生';
     row.innerHTML = `<span><b>${control ? (ground ? 'GND' : 'TWR') : p.id}</b> ${hhmmss(game.day.hour, at)} ${icon('repeat')}</span><span lang="en"></span>`;
-    row.lastElementChild!.textContent = text;
+    row.lastElementChild!.textContent = message.text;
     row.onclick = () => {
       if (!voice || options.muted || options.volume <= 0) {
         note(!voice ? 'この端末では音声を再生できません' : '無線音声がオフです');
@@ -97,7 +97,6 @@ export function radio(
     if (p.id === focused) voice?.speak(message);
   }
   function order(p: Plane, o: Order): void {
-    const line = game.phrase(p, o);
     const ground = [
       'push',
       'taxi',
@@ -107,18 +106,11 @@ export function radio(
       'taxiC1',
       'park',
       'holdShort',
+      'groundHold',
+      'resumeGround',
     ].includes(o);
     say(p, p.id + ', ' + game.instruction(p, o) + '.', ground, 'atc');
-    const answer =
-      o === 'holdShort'
-        ? 'holding short of runway ' + runway(p.strip)
-        : o === 'continue'
-          ? 'continuing approach'
-          : o === 'around'
-            ? 'going around'
-            : o === 'slow'
-              ? 'reducing to one three zero knots'
-              : line;
+    const answer = radioReadback(game, p, o);
     replies.push({ at: game.time + 1.4, p, text: answer + ', ' + p.id + '.', ground });
     if (o === 'continue') note(p.id + ' 進入継続。着陸許可は別に必要です');
     if (o === 'around') reports.set(p, 'around');
@@ -143,23 +135,7 @@ export function radio(
       if (phase === 'around') warned.delete(p);
       if (reports.get(p) === phase) continue;
       reports.set(p, phase);
-      const line: Partial<Record<typeof phase, string>> = {
-        gate: 'request pushback',
-        ready: 'ready to taxi',
-        taxiQueue: 'holding short of Charlie one',
-        taxiC1: 'taxiing to Charlie one',
-        hold: 'ready for departure, runway ' + runway(p.strip),
-        crossWait: 'holding short of Charlie one',
-        returnWait:
-          'runway ' +
-          runway(p.strip) +
-          ' vacated, holding short of runway ' +
-          runway(parallel(p.strip)),
-        approach: 'eight mile final, runway ' + runway(p.strip),
-        exit: 'runway ' + runway(parallel(p.strip)) + ' vacated',
-        around: 'going around',
-      };
-      const text = line[phase];
+      const text = radioReport(p, phase);
       const ground = phase === 'gate' || phase === 'ready' || phase === 'exit';
       if (text)
         say(

@@ -1,5 +1,8 @@
 import { englishVoices, voiceKey, selectRadioVoice } from '../rendering/audio/browser-speech';
 import type { Options } from './interface';
+import { createRecordedRadioSpeech, loadRadioBank } from '../rendering/audio/recorded-speech';
+import { recordedVoices } from '../rendering/audio/radio-clips';
+import { seconds } from '../core/units/time';
 
 const roles = ['towerVoice', 'pilotVoice'] as const;
 export function voicePicker(options: Options): string {
@@ -32,7 +35,10 @@ export function bindVoicePicker(root: HTMLElement, o: Options, changed: () => vo
   }
   const abort = new AbortController();
   let playing: SpeechSynthesisUtterance | undefined;
+  let recorded = false;
+  const preview = createRecordedRadioSpeech();
   function stop(): void {
+    preview?.cancel();
     if (playing) {
       playing = undefined;
       synth.cancel();
@@ -56,9 +62,13 @@ export function bindVoicePicker(root: HTMLElement, o: Options, changed: () => vo
       const select = box.querySelector<HTMLSelectElement>('#' + key)!;
       const auto = key === 'towerVoice' ? '自動' : '自動（便ごと）';
       select.replaceChildren(new Option(auto, ''));
-      for (const v of voices) select.add(new Option(v.name + ' · ' + v.lang, voiceKey(v)));
-      select.value = voices.some((v) => voiceKey(v) === o[key]) ? o[key] : '';
-      select.disabled = !voices.length;
+      if (recorded) {
+        for (const v of recordedVoices) select.add(new Option(v.label, v.id));
+      } else {
+        for (const v of voices) select.add(new Option(v.name + ' · ' + v.lang, voiceKey(v)));
+      }
+      select.value = Array.from(select.options).some((v) => v.value === o[key]) ? o[key] : '';
+      select.disabled = !recorded && !voices.length;
       select.onchange = () => {
         stop();
         o[key] = select.value;
@@ -75,8 +85,28 @@ export function bindVoicePicker(root: HTMLElement, o: Options, changed: () => vo
         const text = control
           ? 'All Nippon two zero two, runway three two right, cleared to land.'
           : 'Runway three two right, cleared to land, All Nippon two zero two.';
-        const voice = selectRadioVoice(englishVoices(), control, 'ANA202', o);
         caption.textContent = text;
+        if (recorded && preview) {
+          preview.setOptions({
+            muted: false,
+            volume: o.volume,
+            rate: o.tempo,
+            towerVoice: o.towerVoice,
+            pilotVoice: o.pilotVoice,
+          });
+          preview.replay({
+            id: 'voice-preview',
+            from: control ? 'Tower' : 'ANA202',
+            to: control ? 'ANA202' : 'Tower',
+            text,
+            type: control ? 'CONTROLLER_INSTRUCTION' : 'PILOT_READBACK',
+            priority: 'NORMAL',
+            acknowledged: false,
+            atSeconds: seconds(0),
+          });
+          return;
+        }
+        const voice = selectRadioVoice(englishVoices(), control, 'ANA202', o);
         const u = new SpeechSynthesisUtterance(text);
         u.lang = voice?.lang ?? 'en-US';
         if (voice) u.voice = voice;
@@ -101,9 +131,11 @@ export function bindVoicePicker(root: HTMLElement, o: Options, changed: () => vo
         }
       };
     }
-    caption.textContent = voices.length
-      ? '端末の英語音声を使用します。'
-      : '利用できる声がある場合は端末の標準音声を使用します。';
+    caption.textContent = recorded
+      ? '事前生成した無線音声を使用します。'
+      : voices.length
+        ? '端末の英語音声を使用します。'
+        : '利用できる声がある場合は端末の標準音声を使用します。';
   }
   speed.oninput = () => {
     stop();
@@ -113,4 +145,9 @@ export function bindVoicePicker(root: HTMLElement, o: Options, changed: () => vo
   };
   synth.addEventListener?.('voiceschanged', refresh, { signal: abort.signal });
   refresh();
+  void loadRadioBank().then((bank) => {
+    if (!bank || abort.signal.aborted) return;
+    recorded = true;
+    refresh();
+  });
 }
