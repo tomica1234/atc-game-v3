@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SKYPORT | Aircraft Hangar</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#101923;color:#e6edf5}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:15px 20px;border-bottom:1px solid #354353;background:#151f2b}h1{font-size:18px;margin:0}a{color:#9cc9ff}small{color:#9daebe}
+#layout{display:grid;grid-template-columns:270px 1fr;flex:1;min-height:0}
+aside{padding:18px;background:#151f2b;display:flex;flex-direction:column;gap:12px}label{display:grid;gap:6px;color:#b9c8d9;font-size:13px}
+select,button,input{font:inherit;color:inherit;background:#243346;border:1px solid #42566c;border-radius:7px;padding:9px;max-width:100%}
+button{cursor:pointer}button:hover{background:#34516c}button:disabled,select:disabled{opacity:.5}#stage{position:relative;min-height:420px;height:calc(100dvh - 68px);overflow:hidden;background:#aebdc9}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#views{display:flex;flex-wrap:wrap;gap:6px}#views button{font-size:13px;flex:1 0 30%}
+#status{font-size:13px;line-height:1.5;overflow-wrap:anywhere;color:#cad9e8}#status[data-error=true]{color:#ffaeae}
+#meta{font-variant-numeric:tabular-nums;line-height:1.6;font-size:13px;color:#c1d0df}
+#credits{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:700px){#layout{display:flex;flex-direction:column}#stage{order:-1;height:49dvh;min-height:280px}aside{padding:12px;gap:9px}header{padding:10px 12px}h1{font-size:16px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.183.2/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.183.2/examples/jsm/"}}</script>
+</head>
+<body>
+<header><div><h1>SKYPORT / Aircraft Hangar</h1><small>機体モデル確認用・試験ページ</small></div><a href="../">ゲームに戻る</a></header>
+<main id="layout">
+<aside>
+<label>機種<select id="model" aria-label="機種"></select></label>
+<label>航空会社の塗装<select id="paint" aria-label="航空会社の塗装" disabled></select></label>
+<div id="views"><button data-view="perspective">斜め</button><button data-view="front">正面</button><button data-view="side">側面</button><button data-view="top">上面</button><button data-view="rear">後面</button><button id="rotate">機体90°</button><button id="reset">拡大リセット</button></div>
+<div id="meta">—</div><div id="status" role="status">ビューアーを読み込み中…</div>
+<label>自作塗装用スロット<select id="slot" disabled></select></label>
+<label>自作テクスチャ（PNG/JPEG）<input id="upload" type="file" accept="image/png,image/jpeg" disabled></label>
+<small>ドラッグで回転、ホイール／ピンチで拡大。元の機体データを表示し、ゲーム本体には変更を加えません。</small>
+<div id="credits"><a href="https://github.com/Flightradar24/fr24-3d-models" target="_blank" rel="noopener">機体モデル：FR24 / FlightGear</a><br><a id="paint-source" hidden target="_blank" rel="noopener">塗装の出典</a><br>外部素材はブラウザーから原本を取得します。非公式の確認用であり、現行機材・正確な寸法やアニメーションを保証しません。</div>
+</aside><section id="stage" aria-label="3D機体ビュー"></section>
+</main>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=id=>document.getElementById(id);
+const status=(s,error=false)=>{$('status').textContent=s;$('status').dataset.error=String(error);};
+const raw=(repo,ref,path)=>'https://raw.githubusercontent.com/'+repo+'/'+ref+'/'+path.split('/').map(encodeURIComponent).join('/');
+const get=async url=>{const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status+' '+url);return r;};
+const catalog=await (await get('./catalog.json')).json();
+const model=$('model'),paint=$('paint'),slot=$('slot'),upload=$('upload'),host=$('stage');
+const add=(el,value,text=value)=>el.add(new Option(text,value));
+for(const m of catalog.models)add(model,m.id);
+const params=new URLSearchParams(location.search);
+model.value=catalog.models.some(m=>m.id===params.get('model'))?params.get('model'):'A388';
+const gltf=new GLTFLoader(),texLoader=new T.TextureLoader();
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.setClearColor('#b4c2d0');host.append(renderer.domElement);
+const scene=new T.Scene(),camera=new T.OrthographicCamera(-23,23,23,-23,.1,1000),controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.minZoom=.25;controls.maxZoom=10;
+scene.add(new T.HemisphereLight('#f0f7ff','#68778c',2.5));
+for(const [color,intensity,pos] of [['#fff2e0',3,[-22,38,-29]],['#c9dcff',1.4,[25,14,18]]]){const light=new T.DirectionalLight(color,intensity);light.position.set(...pos);scene.add(light);}
+function resize(){const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),r=w/h;renderer.setSize(w,h);camera.left=-23*Math.max(1,r);camera.right=-camera.left;camera.top=23*Math.max(1,1/r);camera.bottom=-camera.top;camera.updateProjectionMatrix();}
+function view(name){const positions={perspective:[50,23,-62],front:[0,0,-90],side:[90,0,0],top:[0,90,.01],rear:[0,0,90]};camera.position.set(...(positions[name]||positions.perspective));controls.target.set(0,0,0);camera.lookAt(controls.target);controls.update();}
+new ResizeObserver(resize).observe(host);resize();view('perspective');
+renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
+// Convert legacy GLB 1 in memory. No third-party binary is stored on Pages.
+function upgrade(data,id){
+ const d=new DataView(data);if(d.getUint32(0,true)!==0x46546c67||d.getUint32(8,true)!==data.byteLength)throw Error('Invalid GLB');
+ const version=d.getUint32(4,true);if(version===2)return data;
+ if(version!==1||d.getUint32(16,true)!==0)throw Error('Unsupported GLB');
+ const n=d.getUint32(12,true),old=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,n)).replace(/\0+$/,'')),bin=new Uint8Array(data,20+n);
+ if(Object.keys(old.buffers||{}).length!==1)throw Error('Unsupported multi-buffer GLB');
+ const kinds=['bufferViews','accessors','images','textures','samplers','materials','meshes','nodes','scenes'];
+ const pairs=k=>Object.entries(old[k]||{}),lookup=Object.fromEntries(kinds.map(k=>[k,new Map(pairs(k).map(([key],i)=>[key,i]))]));
+ const idx=(k,key)=>{const i=lookup[k].get(key);if(i===undefined)throw Error('Missing '+k+': '+key);return i;};
+ const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>k in o).map(k=>[k,o[k]]));
+ const out={asset:{version:'2.0',generator:'SKYPORT legacy importer'},buffers:[{byteLength:bin.length}]};
+ for(const k of kinds)out[k]=[];
+ for(const [,v] of pairs('bufferViews'))out.bufferViews.push({...pick(v,['byteOffset','byteLength','target']),buffer:0});
+ const sizes={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4},counts={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
+ for(const [,a] of pairs('accessors')){
+  const vi=idx('bufferViews',a.bufferView),v=out.bufferViews[vi],b={...pick(a,['byteOffset','componentType','count','type','min','max','normalized']),bufferView:vi};
+  const packed=sizes[a.componentType]*counts[a.type],stride=a.byteStride||0;
+  if(stride&&stride!==packed){b.bufferView=out.bufferViews.length;b.byteOffset=0;out.bufferViews.push({buffer:0,byteOffset:(v.byteOffset||0)+(a.byteOffset||0),byteLength:(a.count-1)*stride+packed,byteStride:stride,target:34962});}
+  out.accessors.push(b);
+ }
+ for(const [key,im] of pairs('images')){const e=im.extensions?.KHR_binary_glTF,b={name:key};if(e){b.bufferView=idx('bufferViews',e.bufferView);b.mimeType=e.mimeType;}else{if(!im.uri?.startsWith('data:'))throw Error('External legacy image');b.uri=im.uri;}out.images.push(b);}
+ for(const [,s] of pairs('samplers'))out.samplers.push(pick(s,['magFilter','minFilter','wrapS','wrapT']));
+ for(const [key,t] of pairs('textures'))out.textures.push({name:key,source:idx('images',t.source),...('sampler'in t?{sampler:idx('samplers',t.sampler)}:{})});
+ for(const [key,m] of pairs('materials')){
+  const v=m.values||{},diff=v.diffuse??[.8,.8,.8,1],p={metallicFactor:0,roughnessFactor:.65},b={name:m.name||key,pbrMetallicRoughness:p,doubleSided:true};
+  if(typeof diff==='string'){p.baseColorTexture={index:idx('textures',diff)};b.extras={paintSlot:old.textures[diff].source};}else{p.baseColorFactor=Array.isArray(diff)?diff.slice(0,4):[.8,.8,.8,1];if(p.baseColorFactor.length===3)p.baseColorFactor.push(1);}
+  if(typeof v.transparency==='number'&&v.transparency<1){p.baseColorFactor??=[1,1,1,1];p.baseColorFactor[3]*=Math.max(0,Math.min(1,v.transparency));b.alphaMode='BLEND';}else if(typeof diff==='string'){b.alphaMode='MASK';b.alphaCutoff=.1;}
+  out.materials.push(b);
+ }
+ for(const [key,m] of pairs('meshes'))out.meshes.push({name:m.name||key,primitives:m.primitives.map(p=>({attributes:Object.fromEntries(Object.entries(p.attributes).filter(([k])=>['POSITION','NORMAL','TANGENT','TEXCOORD_0','TEXCOORD_1','COLOR_0'].includes(k)).map(([k,v])=>[k,idx('accessors',v)])),mode:p.mode??4,...('indices'in p?{indices:idx('accessors',p.indices)}:{}),...('material'in p?{material:idx('materials',p.material)}:{})}))});
+ const visible=k=>{const name=old.nodes[k].name||k;return !/^(shadow|Hemi)(_|$)/i.test(name)&&!(id==='A388'&&/^engine_\d{3}$/.test(name));};
+ for(const [key,node] of pairs('nodes')){
+  const b={name:node.name||key,...pick(node,['matrix','translation','rotation','scale'])},ch=(node.children||[]).filter(visible).map(k=>idx('nodes',k)),meshes=node.meshes||[];
+  if(ch.length)b.children=ch;
+  if(meshes.length===1)b.mesh=idx('meshes',meshes[0]);else if(meshes.length){b.mesh=out.meshes.length;out.meshes.push({name:b.name,primitives:meshes.flatMap(k=>out.meshes[idx('meshes',k)].primitives)});}
+  out.nodes.push(b);
+ }
+ for(const [key,s] of pairs('scenes'))out.scenes.push({name:key,nodes:s.nodes.filter(visible).map(k=>idx('nodes',k))});
+ out.scene=idx('scenes',old.scene);
+ const js=new TextEncoder().encode(JSON.stringify(out)),jp=(js.length+3)&~3,bp=(bin.length+3)&~3,total=28+jp+bp,b=new ArrayBuffer(total),dv=new DataView(b),bytes=new Uint8Array(b);
+ dv.setUint32(0,0x46546c67,true);dv.setUint32(4,2,true);dv.setUint32(8,total,true);dv.setUint32(12,jp,true);dv.setUint32(16,0x4e4f534a,true);
+ bytes.fill(32,20,20+jp);bytes.set(js,20);dv.setUint32(20+jp,bp,true);dv.setUint32(24+jp,0x004e4942,true);bytes.set(bin,28+jp);return b;
+}
+let current,request=0,paintRequest=0;
+function dispose(obj){obj.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of [].concat(o.material)){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}}});obj.active?.dispose();}
+async function load(){
+ const id=model.value,token=++request;++paintRequest;
+ document.body.removeAttribute('data-model-ready');document.body.removeAttribute('data-paint-ready');
+ paint.disabled=slot.disabled=upload.disabled=true;paint.replaceChildren();slot.replaceChildren();$('paint-source').hidden=true;
+ status('機体 '+id+' を読み込み中…');$('meta').textContent='—';
+ if(current){scene.remove(current.group);dispose(current);current=undefined;}
+ try{
+  const m=catalog.models.find(x=>x.id===id),data=await(await get(raw(catalog.source,catalog.revision,m.file))).arrayBuffer();
+  if(data.byteLength!==m.bytes)throw Error('モデルのサイズが一致しません');
+  const parsed=await gltf.parseAsync(upgrade(data,id),'');
+  const airframe=parsed.scene;airframe.updateMatrixWorld(true);
+  const box=new T.Box3().setFromObject(airframe),size=box.getSize(new T.Vector3());
+  if(!Number.isFinite(size.length())||!size.length())throw Error('Invalid model bounds');
+  const group=new T.Group();airframe.position.sub(box.getCenter(new T.Vector3()));group.add(airframe);group.scale.setScalar(38/Math.max(size.x,size.z));
+  const slots=new Map(),originals=new Map();let triangles=0;
+  airframe.traverse(o=>{if(!o.isMesh)return;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;for(const m of [].concat(o.material)){if(!m.map)continue;const key=m.userData.paintSlot||m.map.name;if(!key)continue;if(!slots.has(key))slots.set(key,new Set());slots.get(key).add(m);originals.set(m,m.map);}});
+  const next={id,group,slots,originals,active:null};
+  if(token!==request){dispose(next);return;}
+  current=next;scene.add(group);
+  add(paint,'original','元の塗装');for(const l of catalog.liveries.filter(x=>x.model===id))add(paint,l.id,l.name);
+  for(const key of slots.keys())add(slot,key);
+  const first=catalog.liveries.find(l=>l.model===id);if(first&&slots.has(first.slot))slot.value=first.slot;
+  paint.disabled=false;slot.disabled=upload.disabled=!slots.size;
+  $('meta').textContent=id+' / '+Math.round(triangles).toLocaleString()+' triangles / '+slots.size+' paint slots';
+  document.body.dataset.modelReady=id;document.body.dataset.paintReady='original';
+  status('表示中：'+id);camera.zoom=1;resize();view('perspective');
+  const requested=params.get('airline');if(requested&&[...paint.options].some(o=>o.value===requested)){paint.value=requested;await applyPaint();}
+ }catch(e){if(token===request)status('読み込みに失敗：'+e.message,true);}
+}
+function restore(a){if(a.active)a.active.dispose();a.active=null;for(const [m,map] of a.originals){m.map=map;m.needsUpdate=true;}}
+async function setPaint(a,key,url,token){
+ const mats=a.slots.get(key);if(!mats?.size)throw Error('このモデルに対応する塗装スロットがありません: '+key);
+ const tex=await texLoader.loadAsync(url);if(token!==paintRequest||a!==current){tex.dispose();return false;}
+ restore(a);const original=a.originals.get([...mats][0]);
+ tex.flipY=original.flipY;tex.colorSpace=T.SRGBColorSpace;tex.wrapS=original.wrapS;tex.wrapT=original.wrapT;tex.repeat.copy(original.repeat);tex.offset.copy(original.offset);tex.rotation=original.rotation;tex.anisotropy=8;
+ a.active=tex;for(const m of mats){m.map=tex;m.needsUpdate=true;}return true;
+}
+async function applyPaint(){
+ const a=current,token=++paintRequest;if(!a)return;
+ delete document.body.dataset.paintReady;const l=catalog.liveries.find(x=>x.model===a.id&&x.id===paint.value);$('paint-source').hidden=true;
+ if(!l){restore(a);document.body.dataset.paintReady='original';status('元の塗装');return;}
+ status(l.name+' の塗装を読み込み中…');
+ try{if(await setPaint(a,l.slot,raw(l.source,l.ref,l.path),token)){document.body.dataset.paintReady=l.id;status('表示中：'+l.name);$('paint-source').href='https://github.com/'+l.source+'/blob/'+l.ref+'/'+l.path.split('/').map(encodeURIComponent).join('/');$('paint-source').hidden=false;}}catch(e){if(token===paintRequest){status('塗装の読み込みに失敗：'+e.message,true);}}
+}
+model.onchange=()=>{void load();};paint.onchange=()=>{void applyPaint();};
+upload.onchange=async()=>{const a=current,f=upload.files?.[0];if(!a||!f)return;const token=++paintRequest,url=URL.createObjectURL(f);delete document.body.dataset.paintReady;try{if(await setPaint(a,slot.value,url,token)){status('自作塗装を適用しました');$('paint-source').hidden=true;paint.value='';document.body.dataset.paintReady='custom';}}catch(e){if(token===paintRequest)status(e.message,true);}finally{URL.revokeObjectURL(url);upload.value='';}};
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>view(b.dataset.view);
+$('rotate').onclick=()=>{if(current)current.group.rotation.y+=Math.PI/2;};
+$('reset').onclick=()=>{camera.zoom=1;camera.updateProjectionMatrix();view('perspective');};
+void load();
+</script>
+<script>window.addEventListener('error',e=>{const s=document.getElementById('status');if(s&&s.textContent.includes('ビューアー'))s.textContent='ビューアーの起動に失敗しました。WebGL2とネット接続を確認してください。';});window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('status');if(s)s.textContent='起動エラー：'+String(e.reason);});</script>
+</body></html>
