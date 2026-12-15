@@ -1,15 +1,16 @@
 import * as T from 'three';
-import type { Aircraft } from './operations';
+import type { EngineDefinition } from '../content/aircraft/model-profile';
+type FanId = EngineDefinition['fan'];
 
 // Everything in this group is in nacelle coordinates. The spinner, the annular
 // blur disc and the individual blades use the same axis and swept diameter.
-const models = new Map<Aircraft, T.Group>();
-export function fan(type: Aircraft): T.Group {
+const models = new Map<FanId, T.Group>();
+export function fan(type: FanId): T.Group {
   const cached = models.get(type);
   if (cached) return cached.clone();
   const wide = type === 'B788',
     compact = type === 'B738';
-  const count = wide ? 18 : compact ? 24 : 28;
+  const count = wide ? 18 : compact || type === 'A388' ? 24 : 28;
   const radius = compact ? 1.159 : 1.259;
   const hub = wide ? 0.324 : 0.36;
   const group = new T.Group();

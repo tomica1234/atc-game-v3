@@ -4,77 +4,7 @@ export { fairSections } from '../content/aircraft/fuselage';
 
 // The first coordinate is the longitudinal station. The other is arc length
 // in the fuselage UV, -4 at the crown and 0 at the widest point.
-type Pane = [number, number][];
-const panes: Record<Aircraft, Pane[]> = {
-  B788: [
-    [
-      [-17.78, -3.91],
-      [-17.56, -2.33],
-      [-17.43, -1.92],
-      [-16.96, -2.05],
-      [-17.18, -3.91],
-    ],
-    [
-      [-17.38, -1.78],
-      [-16.95, -1.11],
-      [-16.63, -1.03],
-      [-16.52, -1.18],
-      [-16.73, -1.81],
-      [-16.93, -1.94],
-    ],
-  ],
-  B738: [
-    [
-      [-17.75, -3.92],
-      [-17.38, -1.62],
-      [-17.04, -1.95],
-      [-17.27, -3.92],
-    ],
-    [
-      [-17.32, -1.54],
-      [-16.81, -0.91],
-      [-16.63, -1.42],
-      [-17, -1.86],
-    ],
-    [
-      [-16.76, -0.87],
-      [-16.25, -0.74],
-      [-16.21, -1.27],
-      [-16.58, -1.35],
-    ],
-  ],
-  E170: [
-    [
-      [-17.48, -3.92],
-      [-17.16, -1.77],
-      [-16.72, -1.96],
-      [-16.92, -3.92],
-    ],
-    [
-      [-17.1, -1.68],
-      [-16.36, -0.79],
-      [-16.02, -0.66],
-      [-16.08, -1.53],
-      [-16.68, -1.88],
-    ],
-  ],
-  DH8D: [
-    [
-      [-17.3, -3.9],
-      [-17.1, -2.29],
-      [-16.81, -1.67],
-      [-16.38, -1.91],
-      [-16.78, -3.9],
-    ],
-    [
-      [-16.73, -1.55],
-      [-16.09, -0.99],
-      [-15.67, -0.88],
-      [-15.9, -1.62],
-      [-16.32, -1.82],
-    ],
-  ],
-};
+import { modelProfile } from '../content/aircraft/model-registry';
 export function windshield(c: CanvasRenderingContext2D, type: Aircraft): void {
   const wide = type === 'B788',
     prop = type === 'DH8D';
@@ -86,7 +16,7 @@ export function windshield(c: CanvasRenderingContext2D, type: Aircraft): void {
   glass.addColorStop(1, '#0b141e');
   c.save();
   c.lineJoin = 'round';
-  for (const pane of panes[type]) {
+  for (const pane of modelProfile(type).panes) {
     const start = pane[0]!,
       last = pane.at(-1)!;
     c.beginPath();
@@ -130,7 +60,7 @@ export function windshield(c: CanvasRenderingContext2D, type: Aircraft): void {
   c.bezierCurveTo(seam - 0.14, -2.16, seam - 0.12, 0.89, seam + 0.18, 4);
   c.stroke();
   // Wipers, pitot bases and service access markings on the nose.
-  const [first, second] = panes[type][0]!;
+  const [first, second] = modelProfile(type).panes[0]!;
   c.lineCap = 'round';
   c.lineWidth = 0.022;
   c.strokeStyle = '#373e45';

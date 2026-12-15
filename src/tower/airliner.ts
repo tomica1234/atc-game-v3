@@ -3,23 +3,23 @@ import * as T from 'three';
 import { fuselageGeometry } from '../content/aircraft/fuselage';
 import { paintScheme, finMark, wingPaint, type Airline } from './livery';
 
-import { airframe, surfaceLoft, regionalSurface, wingRise, lightStation } from './loft';
-import { regionalSections, propeller } from './regional';
-import type { Aircraft } from './operations';
-import { getAircraftDefinition } from '../content/aircraft/catalog';
+import { airfoil } from '../content/aircraft/wing';
+import { modelProfile, type ModelId } from '../content/aircraft/model-registry';
+import { modelPaint } from './model-paint';
+import { propeller } from './regional';
 const models = new Map<string, T.Group>();
-export function airliner(airline: Airline, type: Aircraft = 'B738', compact = false): T.Group {
+export function airliner(airline: Airline, type: ModelId = 'B738', compact = false): T.Group {
   const color = airline + type + (compact ? '2k' : '4k');
-  const family = getAircraftDefinition(type).family;
-  const wide = family === 'wide',
-    e = family === 'regional',
-    prop = family === 'turboprop',
-    regional = e || prop;
+  const data = modelProfile(type);
+  const legacy = type !== 'A388';
+  const wide = type === 'B788';
+  const e = type === 'E170';
+  const prop = data.propeller;
   const cached = models.get(color);
   if (cached) return cached.clone();
   const model = new T.Group();
   const paint = new T.MeshPhysicalMaterial({
-    map: paintScheme(airline, type, compact),
+    map: legacy ? paintScheme(airline, type, compact) : modelPaint(data, compact),
     roughness: 0.31,
     clearcoat: 0.4,
     clearcoatRoughness: 0.2,
@@ -28,11 +28,14 @@ export function airliner(airline: Airline, type: Aircraft = 'B738', compact = fa
   const metal = new T.MeshStandardMaterial({ color: '#b2bcc6', metalness: 0.68, roughness: 0.32 });
   const black = new T.MeshStandardMaterial({ color: '#161d25', metalness: 0.18, roughness: 0.6 });
   const livery = new T.MeshStandardMaterial({
-    color: airline === 'JAL' ? '#fbfcff' : '#143989',
+    color: !legacy ? '#153b65' : airline === 'JAL' ? '#fbfcff' : '#143989',
     roughness: 0.28,
   });
-  const spec = airframe(type);
-  const { ground } = spec;
+  const { ground } = data;
+  const flexAt = (fraction: number): number => {
+    const f = Math.min(1, Math.max(0, (Math.abs(fraction) - 0.14) / 0.86));
+    return data.wingFlex * f * f * (1.38 - 0.38 * f);
+  };
   function add(
     shape: T.BufferGeometry,
     material: T.Material,
@@ -48,55 +51,18 @@ export function airliner(airline: Airline, type: Aircraft = 'B738', compact = fa
     parent.add(m);
     return m;
   }
-  // Each cross-section has a radius and vertical centre. Split the UVs along the crown and keel.
-  // Measured longitudinal sections: station, breadth radius, centre, depth radius.
-  const stations: [number, number, number, number][] = regional
-    ? regionalSections(prop)
-    : wide
-      ? [
-          [-19, 0, -0.8, 0],
-          [-18.96, 0.31, -0.79, 0.24],
-          [-18.8, 0.63, -0.75, 0.5],
-          [-18.43, 0.99, -0.63, 0.83],
-          [-17.9, 1.3, -0.46, 1.17],
-          [-17.22, 1.57, -0.24, 1.53],
-          [-16.57, 1.77, -0.12, 1.77],
-          [-15.62, 1.89, -0.02, 1.94],
-          [-13.6, 1.933, 0, 1.99],
-          [7.7, 1.933, 0, 1.99],
-          [9.8, 1.89, 0.05, 1.94],
-          [12.6, 1.54, 0.35, 1.56],
-          [15.6, 0.93, 0.73, 0.94],
-          [17.9, 0.41, 0.99, 0.42],
-          [18.46, 0.16, 1.08, 0.17],
-        ]
-      : [
-          [-19, 0, -0.61, 0],
-          [-18.95, 0.28, -0.6, 0.21],
-          [-18.72, 0.58, -0.57, 0.46],
-          [-18.29, 0.9, -0.45, 0.78],
-          [-17.75, 1.17, -0.33, 1.06],
-          [-17.23, 1.36, -0.22, 1.31],
-          [-16.76, 1.49, -0.08, 1.56],
-          [-16.06, 1.65, -0.015, 1.73],
-          [-14.35, 1.77, 0, 1.85],
-          [-12, 1.81, 0, 1.92],
-          [5.6, 1.81, 0, 1.92],
-          [8.5, 1.78, 0.1, 1.82],
-          [11.5, 1.57, 0.4, 1.51],
-          [14.6, 1.03, 0.8, 1.05],
-          [17.61, 0.22, 1.37, 0.28],
-        ];
-  const hull = fuselageGeometry(stations);
-  add(hull, paint);
+  const stations = data.stations;
+  add(fuselageGeometry(stations), paint);
   const skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.39, metalness: 0.19 });
   const wingSkin = skin.clone();
-  wingSkin.map = wingPaint(airline, type, compact);
+  if (legacy) wingSkin.map = wingPaint(airline, type, compact);
+  const wing = data.wing;
+  const tail = data.tail;
   add(
-    regional ? regionalSurface(prop) : surfaceLoft(wide, false, airline === 'ANA'),
+    airfoil(wing.half, wing.sections, wing.start, wing.winglets, type === 'B738' && airline === 'ANA', false, flexAt),
     wingSkin,
   ).name = 'wing';
-  add(regional ? regionalSurface(prop, true) : surfaceLoft(wide, true), skin);
+  add(airfoil(tail.half, tail.sections, tail.start, tail.winglets, false, true, flexAt), skin);
   const exhaust = stations[stations.length - 1]!;
   add(new T.CircleGeometry(exhaust[1], 24), black, 0, exhaust[2], exhaust[0] + 0.001).scale.y =
     exhaust[3] / exhaust[1];
@@ -115,71 +81,12 @@ export function airliner(airline: Airline, type: Aircraft = 'B738', compact = fa
     m.rotation.y = -Math.PI / 2;
     return m;
   }
-  const top = spec.height - ground;
-  profile(
-    prop
-      ? [
-          [9.68, 1.29],
-          [12.65, 1.83],
-          [15.23, top - 0.32],
-          [18.04, top - 0.32],
-          [16.39, 0.94],
-        ]
-      : e
-        ? [
-            [8.97, 1.73],
-            [11.42, 2.49],
-            [15.65, top - 0.19],
-            [16.2, top],
-            [17.87, top],
-            [16.38, 1.25],
-          ]
-        : wide
-          ? [
-              [9.3, 1.76],
-              [11.3, 2.48],
-              [16.16, top - 0.37],
-              [16.94, top],
-              [18.46, top],
-              [15.86, 1.16],
-            ]
-          : [
-              [8.55, 1.75],
-              [12.5, 3.46],
-              [16.9, top - 0.36],
-              [17.46, top],
-              [18.12, top],
-              [16.54, 1.56],
-            ],
-    0.28,
-    livery,
-  );
-  if (airline === 'ANA') {
-    const cyan = new T.MeshStandardMaterial({ color: '#009fdf', roughness: 0.35 });
+  profile(data.fin, data.finThickness, livery);
+  if (airline === 'ANA' && data.finAccent.length) {
     profile(
-      prop
-        ? [
-            [17.28, top - 0.3],
-            [18.05, top - 0.3],
-            [16.4, 0.95],
-            [12.51, 1.17],
-            [15.52, 1.64],
-          ]
-        : wide
-          ? [
-              [18.46, top],
-              [15.86, 1.16],
-              [13, 1.68],
-              [15.41, 2.18],
-            ]
-          : [
-              [18.12, top],
-              [16.54, 1.56],
-              [13.49, 1.65],
-              [16.09, 2.31],
-            ],
-      0.283,
-      cyan,
+      data.finAccent,
+      data.finThickness + 0.003,
+      new T.MeshStandardMaterial({ color: '#009fdf', roughness: 0.35 }),
     );
   }
   const decal = new T.MeshStandardMaterial({
@@ -188,7 +95,7 @@ export function airliner(airline: Airline, type: Aircraft = 'B738', compact = fa
     depthWrite: false,
   });
   const jal = airline === 'JAL';
-  for (const side of [-1, 1]) {
+  for (const side of legacy ? [-1, 1] : []) {
     const logo = add(
       new T.PlaneGeometry(
         jal ? (wide ? 2.64 : e ? 3.25 : 2.92) : prop ? 3.91 : wide ? 4.2 : 4.62,
@@ -204,14 +111,10 @@ export function airliner(airline: Airline, type: Aircraft = 'B738', compact = fa
     logo.castShadow = false;
   }
   // Wing-to-body fairing, dorsal aerials and satellite radome.
-  if (!prop)
-    add(new T.SphereGeometry(1, 32, 16), porcelain, 0, -1.24, -0.36).scale.set(
-      wide ? 2.42 : 2.06,
-      0.87,
-      wide ? 6.44 : 5.39,
-    );
-  const crown = prop ? 1.59 : e ? 2.02 : wide ? 1.99 : 1.92;
-  if (!regional)
+  if (data.fairing)
+    add(new T.SphereGeometry(1, 32, 16), porcelain, 0, -1.24, -0.36).scale.set(...data.fairing);
+  const crown = data.crown;
+  if (data.radome)
     add(new T.SphereGeometry(1, 24, 10), porcelain, 0, crown - 0.063, 3.75).scale.set(
       0.49,
       0.21,
@@ -233,27 +136,31 @@ export function airliner(airline: Airline, type: Aircraft = 'B738', compact = fa
     new T.MeshBasicMaterial({ color: '#ff2525', toneMapped: false }),
     0,
     crown + 0.04,
-    prop ? -4.14 : -0.81,
+    data.beaconZ,
   );
   beacon.castShadow = false;
   beacon.name = 'beacon';
   const gear = new T.Group();
   gear.name = 'gear';
   model.add(gear);
-  for (const x of [-spec.track / 2, 0, spec.track / 2]) {
-    const z = x === 0 ? spec.nose : spec.main;
-    const r = x === 0 ? (wide ? 0.34 : 0.33) : wide ? 0.47 : 0.54;
+  for (const definition of data.gears) {
+    const { x, z, radius: r, pivotY, axles, offset } = definition;
     const hub = r - ground;
-    const length = -hub - (x === 0 ? (prop ? 0.95 : 1.24) : prop ? -0.37 : 0.86);
-    add(new T.CylinderGeometry(0.075, 0.096, length, 12), metal, x, hub + length / 2, z, gear);
-    if (x === 0) {
+    const length = pivotY - hub;
+    const leg = new T.Group();
+    leg.name = definition.name;
+    leg.userData.foldAxis = definition.foldAxis;
+    leg.userData.foldSign = definition.foldSign;
+    // Build in the shared model frame and then transfer to the hinge frame.
+    add(new T.CylinderGeometry(0.075, 0.096, length, 12), metal, x, hub + length / 2, z, leg);
+    if (definition.name === 'front-leg') {
       const lamp = add(
         new T.SphereGeometry(0.135, 10, 6),
         new T.MeshBasicMaterial({ color: '#fffbe3', toneMapped: false }),
-        0,
+        x,
         hub + 0.54,
         z - 0.14,
-        gear,
+        leg,
       );
       lamp.name = 'taxilight';
       lamp.castShadow = false;
@@ -261,24 +168,25 @@ export function airliner(airline: Airline, type: Aircraft = 'B738', compact = fa
     const brace = add(
       new T.CylinderGeometry(0.054, 0.054, length * 1.04, 8),
       porcelain,
-      x * (prop ? 1 : 0.89),
+      x * definition.braceX,
       hub + length * 0.58,
       z + 0.23,
-      gear,
+      leg,
     );
-    brace.rotation.z = prop ? 0 : x * 0.075;
+    brace.rotation.z = definition.braceTilt;
     brace.rotation.x = 0.28;
-    if (wide && x !== 0) add(new T.BoxGeometry(0.19, 0.19, 1.15), metal, x, hub, z, gear);
-    for (const axle of wide && x !== 0 ? [-0.54, 0.54] : [0])
+    if (axles.length > 1)
+      add(new T.BoxGeometry(0.19, 0.19, axles.at(-1)! - axles[0]! + 0.07), metal, x, hub, z, leg);
+    for (const axle of axles)
       for (const side of [-1, 1]) {
-        const cx = x + side * (x === 0 ? 0.19 : 0.32);
+        const cx = x + side * offset;
         add(
           new T.TorusGeometry(0.72 * r, 0.28 * r, 10, 24),
           black,
           cx,
           hub,
           z + axle,
-          gear,
+          leg,
         ).rotation.y = Math.PI / 2;
         add(
           new T.CylinderGeometry(0.49 * r, 0.49 * r, 0.54 * r, 16),
@@ -286,29 +194,16 @@ export function airliner(airline: Airline, type: Aircraft = 'B738', compact = fa
           cx,
           hub,
           z + axle,
-          gear,
+          leg,
         ).rotation.z = Math.PI / 2;
       }
-  }
-  // The axles keep their diameter as the complete struts pivot into their bays.
-  for (const f of [-1, 0, 1]) {
-    const leg = new T.Group();
-    leg.name = f === 0 ? 'front-leg' : f < 0 ? 'port-leg' : 'starboard-leg';
-    leg.position.set(
-      (f * spec.track) / 2,
-      f === 0 ? (prop ? -0.95 : -1.24) : prop ? 0.37 : -0.86,
-      f === 0 ? spec.nose : spec.main,
-    );
-    for (const part of [...gear.children]) {
-      if (part instanceof T.Group || Math.round((2 * part.position.x) / spec.track) !== f) continue;
-      part.position.sub(leg.position);
-      leg.add(part);
-    }
+    leg.position.set(x, pivotY, z);
+    for (const part of leg.children) part.position.sub(leg.position);
     gear.add(leg);
   }
-  const [lx, ly, lz] = lightStation(type);
+  const [lx, ly, lz] = data.light;
   function flexible(part: T.Object3D): void {
-    part.userData.flex = wingRise(type, (part.position.x * 2) / spec.span);
+    part.userData.flex = flexAt(part.position.x / wing.half);
     part.userData.rest = part.position.y;
   }
   for (const side of [-1, 1]) {
@@ -327,39 +222,31 @@ export function airliner(airline: Airline, type: Aircraft = 'B738', compact = fa
       model.add(pod);
       continue;
     }
-    for (const t of [0.32, 0.51, 0.71]) {
-      const z = wide ? 1.54 + Math.max(0, t - 0.4) * 9 : 1.5 + Math.max(0, t - 0.31) * 4.24;
-      const fairing = add(
-        new T.SphereGeometry(1, 14, 8),
-        porcelain,
-        (side * t * spec.span) / 2,
-        -1.57 + t * (wide ? 2.5 : 1.74),
-        z,
-      );
-      fairing.scale.set(0.14, 0.18, 1.53 - t * 0.64);
-      flexible(fairing);
-    }
-    const x = side * spec.engine;
-    const y = (wide ? 2.08 : e ? 1.31 : 1.43) * spec.unit - ground;
+  }
+  for (const fair of data.flapFairings) {
+    const fairing = add(new T.SphereGeometry(1, 14, 8), porcelain, fair.x, fair.y, fair.z);
+    fairing.scale.set(0.14, 0.18, fair.length);
+    flexible(fairing);
+  }
+  for (const engine of data.engines) {
     const pod = new T.Group();
-    const diameterScale = wide ? 0.856 : e ? 0.664 : 0.753;
-    const axial = wide ? 0.91 : e ? 0.72 : 0.8;
-    pod.position.set(x, y, spec.inlet + 4.37 * axial);
-    pod.scale.set(diameterScale, diameterScale, axial);
+    pod.name = 'engine';
+    pod.position.set(engine.x, engine.y, engine.inlet + 4.37 * engine.axial);
+    pod.scale.set(engine.diameterScale, engine.diameterScale, engine.axial);
     flexible(pod);
     model.add(pod);
     function shell(section: number[][], mat: T.Material): void {
       const geometry = new T.LatheGeometry(
         section.map(([radius, z]) => new T.Vector2(radius, z)),
-        wide && mat === porcelain ? 36 : 40,
+        engine.chevrons && mat === porcelain ? 36 : 40,
       );
       geometry.rotateX(Math.PI / 2);
       const pos = geometry.getAttribute('position');
       for (let i = 0; i < pos.count; i++) {
         // CFM56 inlet clearance and the scalloped aft lip on the Dreamliner.
-        if (!wide && !e && pos.getY(i) < -1.1) pos.setY(i, -1.1 + (pos.getY(i) + 1.1) * 0.42);
+        if (engine.flatten && pos.getY(i) < -1.1) pos.setY(i, -1.1 + (pos.getY(i) + 1.1) * 0.42);
         if (
-          wide &&
+          engine.chevrons &&
           mat === porcelain &&
           i % section.length === section.length - 1 &&
           Math.floor(i / section.length) % 2 === 1
@@ -416,7 +303,7 @@ export function airliner(airline: Airline, type: Aircraft = 'B738', compact = fa
     );
     add(new T.CylinderGeometry(1.28, 1.28, 0.04, 40), black, 0, 0, -3.33, pod).rotation.x =
       Math.PI / 2;
-    pod.add(fan(type));
+    pod.add(fan(engine.fan));
     const band = new T.MeshStandardMaterial({ color: '#89939a', metalness: 0.38, roughness: 0.48 });
     shell(
       [
@@ -442,7 +329,7 @@ export function airliner(airline: Airline, type: Aircraft = 'B738', compact = fa
       0.35,
       metal,
     );
-    if (e) pylon.scale.y = 1.2;
+    pylon.scale.y = engine.pylonScale;
     pod.add(pylon);
   }
   models.set(color, model);
