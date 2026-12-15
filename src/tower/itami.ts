@@ -4,7 +4,6 @@ import {
   entryLane,
   timing,
   type Aircraft,
-  type Entry,
   type Phase,
   type Order,
   type Plane,

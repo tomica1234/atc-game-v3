@@ -6,12 +6,14 @@ import { paintScheme, finMark, wingPaint, type Airline } from './livery';
 import { airframe, surfaceLoft, regionalSurface, wingRise, lightStation } from './loft';
 import { regionalSections, propeller } from './regional';
 import type { Aircraft } from './operations';
+import { getAircraftDefinition } from '../content/aircraft/catalog';
 const models = new Map<string, T.Group>();
 export function airliner(airline: Airline, type: Aircraft = 'B738', compact = false): T.Group {
   const color = airline + type + (compact ? '2k' : '4k');
-  const wide = type === 'B788',
-    e = type === 'E170',
-    prop = type === 'DH8D',
+  const family = getAircraftDefinition(type).family;
+  const wide = family === 'wide',
+    e = family === 'regional',
+    prop = family === 'turboprop',
     regional = e || prop;
   const cached = models.get(color);
   if (cached) return cached.clone();

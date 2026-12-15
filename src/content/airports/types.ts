@@ -28,7 +28,9 @@ export function validateAirportProfile(profile: AirportProfile): void {
   if (!/^[A-Z]{4}$/.test(profile.icao)) throw new Error('Invalid airport ICAO code');
   if (!/^[a-z0-9-]+$/.test(profile.assetDirectory)) throw new Error('Invalid asset directory');
   const ends = new Map(profile.runwayEnds.map((end) => [end.id, end]));
-  if (!ends.size || ends.size !== profile.runwayEnds.length) throw new Error('Duplicate runway end');
+  if (!ends.size || ends.size !== profile.runwayEnds.length) {
+    throw new Error('Duplicate runway end');
+  }
   for (const end of ends.values()) {
     const reciprocal = ends.get(end.reciprocal);
     if (

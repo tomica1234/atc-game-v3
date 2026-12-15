@@ -86,10 +86,7 @@ export type Aircraft = keyof typeof aircraftDefinitions;
 const ids = Object.keys(aircraftDefinitions) as Aircraft[];
 
 function mapDefinitions<T>(read: (definition: AircraftDefinition) => T): Record<Aircraft, T> {
-  return Object.fromEntries(ids.map((id) => [id, read(aircraftDefinitions[id])])) as Record<
-    Aircraft,
-    T
-  >;
+  return Object.fromEntries(ids.map((id) => [id, read(aircraftDefinitions[id])])) as Record<Aircraft, T>;
 }
 
 export const aircraft = mapDefinitions((definition) => definition.name);

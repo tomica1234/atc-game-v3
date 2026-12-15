@@ -1,5 +1,4 @@
-import { circuitDuration, physicalStrip, type Plane, type Strip } from './operations';
-
+import { circuitDuration, physicalStrip, type Plane } from './operations';
 import { runways } from '../content/airports/rjoo';
 export { runways } from '../content/airports/rjoo';
 
