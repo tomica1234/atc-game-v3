@@ -1,4 +1,4 @@
-import { activeAirport, airportAsset, tileToWorld } from '../content/airports';
+import { activeAirport, airportAsset, tileToWorld, worldToTile } from '../content/airports';
 import { rainfall, visibility } from './weather';
 import { parks } from './trees';
 import { streetLights } from './illumination';
@@ -101,13 +101,7 @@ function relief(
     (height(u, v) - 11) * smooth((Math.hypot(x - 1600, z - 270) - 4580) / 2100) - 0.36;
   function ground(x: number, z: number): number {
     // Invert the same projection used by the terrain mesh around each building's footprint.
-    let u = reference[0]!,
-      v = reference[1]!;
-    for (let n = 0; n < 3; n++) {
-      const [e, b] = toWorld(u, v);
-      u += (z - b - (x - e)) / 2844;
-      v -= (z - b + (x - e)) / 2832;
-    }
+    const [u, v] = worldToTile(activeAirport, x, z);
     return altitude(x, z, u, v);
   }
   const hi = quality === 'fine' ? 24 : quality === 'lite' ? 7 : 13;

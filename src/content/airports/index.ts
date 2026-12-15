@@ -16,4 +16,4 @@ export function listAirportProfiles(): readonly AirportProfile[] {
 
 /** Compatibility adapter until the tower UI and simulator accept an airport session. */
 export const activeAirport = RJOO_PROFILE;
-export { airportAsset, runwayEnd, tileToWorld, validateAirportProfile } from './types';
+export { airportAsset, runwayEnd, tileToWorld, validateAirportProfile, worldToTile } from './types';
