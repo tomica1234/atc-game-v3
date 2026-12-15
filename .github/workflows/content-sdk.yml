@@ -22,4 +22,4 @@ jobs:
       - run: pnpm run build
       - run: npx playwright install chromium --with-deps
       - run: pnpm run test:e2e
-      - run: python -m py_compile scripts/airports/terrain.py scripts/itami/terrain.py
+      - run: python -m py_compile scripts/airports/*.py scripts/itami/*.py

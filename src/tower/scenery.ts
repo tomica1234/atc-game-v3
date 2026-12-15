@@ -97,8 +97,13 @@ function relief(
   ground: (x: number, z: number) => number;
 } {
   const height = elevation(dem);
+  const terrain = activeAirport.terrain;
   const altitude = (x: number, z: number, u: number, v: number): number =>
-    (height(u, v) - 11) * smooth((Math.hypot(x - 1600, z - 270) - 4580) / 2100) - 0.36;
+    terrain
+      ? (height(u, v) - terrain.elevation) *
+          smooth((Math.hypot(x - terrain.center[0], z - terrain.center[1]) - terrain.flatRadius) / terrain.blend) -
+        0.36
+      : height(u, v) - 0.36;
   function ground(x: number, z: number): number {
     // Invert the same projection used by the terrain mesh around each building's footprint.
     const [u, v] = worldToTile(activeAirport, x, z);

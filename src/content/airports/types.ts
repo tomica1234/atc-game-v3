@@ -20,6 +20,7 @@ export interface AirportProfile {
   referenceTile: XY;
   tileProjection: { x: Coefficients; z: Coefficients };
   tower: XY;
+  terrain?: { elevation: number; center: XY; flatRadius: number; blend: number };
   runwayEnds: readonly RunwayEnd[];
   standIds: readonly number[];
 }

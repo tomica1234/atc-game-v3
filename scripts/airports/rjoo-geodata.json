@@ -1,0 +1,164 @@
+{
+  "assetDirectory": "itm",
+  "epsg": 32653,
+  "origin": [
+    135.451887,
+    34.772184
+  ],
+  "axisStart": [
+    135.4526895,
+    34.7715243
+  ],
+  "axisEnd": [
+    135.4279054,
+    34.7919837
+  ],
+  "scale": 1.00038,
+  "nodeBounds": [
+    135.42,
+    34.767,
+    135.458,
+    34.8
+  ],
+  "wayBounds": [
+    135.404,
+    34.752,
+    135.482,
+    34.819
+  ],
+  "airfieldBounds": [
+    -400,
+    -150,
+    3650,
+    1120
+  ],
+  "railBounds": [
+    -600,
+    500,
+    4300,
+    2300
+  ],
+  "railType": "monorail",
+  "cityBounds": [
+    -2000,
+    -2400,
+    5500,
+    2950
+  ],
+  "buildingExclusions": [
+    [
+      -220,
+      -100,
+      3540,
+      465
+    ],
+    [
+      1490,
+      465,
+      3250,
+      810
+    ]
+  ],
+  "cityCenter": [
+    1575,
+    330
+  ],
+  "cityInnerHalfSize": [
+    1750,
+    500
+  ],
+  "runwayPolygons": [
+    [
+      [
+        0,
+        -30
+      ],
+      [
+        3000,
+        -30
+      ],
+      [
+        3000,
+        30
+      ],
+      [
+        0,
+        30
+      ]
+    ],
+    [
+      [
+        1485,
+        285.5
+      ],
+      [
+        3313,
+        285.5
+      ],
+      [
+        3313,
+        330.5
+      ],
+      [
+        1485,
+        330.5
+      ]
+    ]
+  ],
+  "taxiwayWidth": 24,
+  "taxiwayPrefixWidths": {
+    "R": 17,
+    "S": 17
+  },
+  "taxiwayWidths": {
+    "A1": 26,
+    "A2": 26
+  },
+  "urbanBounds": [
+    -1800,
+    -1500,
+    4550,
+    2500
+  ],
+  "skylineBounds": [
+    -16000,
+    -4400,
+    -1480,
+    3400
+  ],
+  "urbanPacking": [
+    1600,
+    500,
+    8,
+    650
+  ],
+  "skylinePacking": [
+    -8000,
+    0,
+    2,
+    1520
+  ],
+  "plateauSources": {
+    "27203_bldg_lod2_no_texture": "https://assets.cms.plateau.reearth.io/assets/90/27852c-1cdc-4fc3-9dd7-970a1ec256d6/27203_toyonaka-shi_city_2020_citygml_7_op_bldg_3dtiles_lod2_no_texture/",
+    "27204_bldg_lod2_no_texture": "https://assets.cms.plateau.reearth.io/assets/80/1d6e63-678e-40b2-b34b-2b1e6fe3f7f4/27204_ikeda-shi_city_2025_citygml_1_op_bldg_3dtiles_lod2_no_texture/",
+    "27102_bldg_lod2_no_texture": "https://assets.cms.plateau.reearth.io/assets/0a/e022cb-aa2e-46ff-9cdb-40ba8fe9080b/27100_osaka-shi_city_2025_citygml_1_op_bldg_3dtiles_27102_miyakojima-ku_lod2_no_texture/",
+    "27114_bldg_lod2_no_texture": "https://assets.cms.plateau.reearth.io/assets/6d/56eabf-b0ee-4774-a92a-16e3ddb418e2/27100_osaka-shi_city_2025_citygml_1_op_bldg_3dtiles_27114_higashiyodogawa-ku_lod2_no_texture/",
+    "27118_bldg_lod2_no_texture": "https://assets.cms.plateau.reearth.io/assets/35/638788-b5ed-4c60-9d0c-3098adea6318/27100_osaka-shi_city_2025_citygml_1_op_bldg_3dtiles_27118_joto-ku_lod2_no_texture/",
+    "27123_bldg_lod2_no_texture": "https://assets.cms.plateau.reearth.io/assets/78/81f873-7832-44f0-8afb-98a22cfa99df/27100_osaka-shi_city_2025_citygml_1_op_bldg_3dtiles_27123_yodogawa-ku_lod2_no_texture/",
+    "27127_bldg_lod2_no_texture": "https://assets.cms.plateau.reearth.io/assets/40/e1dacb-f310-4e2b-84f0-b68ce6d43899/27100_osaka-shi_city_2025_citygml_1_op_bldg_3dtiles_27127_kita-ku_lod2_no_texture/",
+    "27128_bldg_lod2_no_texture": "https://assets.cms.plateau.reearth.io/assets/ad/fc63fd-5c85-4032-92a5-a3d9d521f2cb/27100_osaka-shi_city_2025_citygml_1_op_bldg_3dtiles_27128_chuo-ku_lod2_no_texture/"
+  },
+  "urbanSources": [
+    "27203_bldg_lod2_no_texture",
+    "27204_bldg_lod2_no_texture"
+  ],
+  "skylineSources": [
+    "27102_bldg_lod2_no_texture",
+    "27114_bldg_lod2_no_texture",
+    "27118_bldg_lod2_no_texture",
+    "27123_bldg_lod2_no_texture",
+    "27127_bldg_lod2_no_texture",
+    "27128_bldg_lod2_no_texture",
+    "27203_bldg_lod2_no_texture"
+  ]
+}

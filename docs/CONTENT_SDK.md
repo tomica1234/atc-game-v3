@@ -38,3 +38,20 @@ Move OSM/PLATEAU import bounds into the airport manifest; the terrain packer
 alone does not replace those airport-specific importers. Aircraft mesh families
 still contain type-specific geometry and animation branches. A new catalog
 entry alone is not sufficient to add a fully working aircraft.
+
+## Phase 2
+
+The active renderer now uses a generic inverse terrain projection, shared ground
+curve sampling and reusable fuselage mesh generator. For new airports, use
+`GroundRouter` with explicitly connected, surveyed paths: it preserves path
+vertices, restricts wingspan and one-way edges, and excludes runway crossings
+without an explicit clearance. `runway-frame.ts` supports arbitrary headings.
+These two primitives are tested independently; the existing Itami command/state
+machine is not yet replaced by them.
+
+Use `python scripts/airports/osm.py <config.json> <pbf-or-jsonl>` and
+`python scripts/airports/plateau.py <config.json> <cache>` for the supported
+OSM/PLATEAU data formats. The example `rjoo-geodata.json` captures the original
+Itami projection, geographic bounds, runway footprints, widths and dataset URLs.
+Original commands remain wrappers. PLATEAU import requires compatible Draco
+mesh and feature-ID formats; other releases may require a decoder adapter.

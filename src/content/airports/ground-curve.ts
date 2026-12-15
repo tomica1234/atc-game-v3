@@ -3,6 +3,7 @@ import type { XY } from './types';
 const distance = (a: XY, b: XY): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const lerp = (a: XY, b: XY, t: number): XY => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
+const heading = (a: XY, b: XY): number => Math.atan2(a[0] - b[0], a[1] - b[1]);
 const clamp = (t: number): number => Math.min(1, Math.max(0, t));
 
 // Piecewise quadratic fillets leave the endpoints (hold lines) exactly fixed.
@@ -33,6 +34,7 @@ export interface Curve {
   effort: number[];
 }
 export function fromPoints(points: XY[]): Curve {
+  if (points.length < 2) throw new Error('A ground curve requires two points');
   const p = roundCorners(points),
     s = [0];
   for (let i = 1; i < p.length; i++) s.push(s[i - 1]! + distance(p[i - 1]!, p[i]!));
@@ -40,6 +42,7 @@ export function fromPoints(points: XY[]): Curve {
     effort = [0];
   const curve = { p, s, length, effort };
   const steps = Math.ceil(length / 2);
+  if (length === 0) return curve;
   // Spend a larger share of taxi time in bends. Accumulate turn angle over a
   // finite wheelbase, then invert the monotone table when sampling a frame.
   let prev = heading(point(curve, 0), point(curve, 12 / length));
@@ -53,6 +56,7 @@ export function fromPoints(points: XY[]): Curve {
   return curve;
 }
 export function taxiProgress(c: Curve, u: number): number {
+  if (c.length === 0) return 0;
   const costs = c.effort,
     n = costs.length - 1,
     target = u * costs[n]!;
@@ -77,6 +81,3 @@ export function point(curve: Curve, r: number): XY {
   }
   return lerp(p[lo]!, p[hi]!, clamp((d - s[lo]!) / Math.max(0.00001, s[hi]! - s[lo]!)));
 }
-
-// The inspection starts at C7. Use C2 instead of C1 if an aircraft was
-// left lined up at the near threshold. The occupancy is fixed during closure.
