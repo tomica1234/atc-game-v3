@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { chromium } from '@playwright/test';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import http from 'node:http';
@@ -41,7 +41,7 @@ for(const [i,m] of catalog.models.entries()){
     const ok=await page.locator('body').getAttribute('data-paint-ready')===l.id&&errors.length===n;
     const result={model:m.id,id:l.id,kind:l.kind||'texture',ok,status:await status(),errors:errors.slice(n)};
     results.push(result);console.log('PAINT',JSON.stringify(result));
-    if(ok&&(l.region==='JP'||!l.candidate))await page.locator('#stage').screenshot({path:path.join(out,m.id+'-'+l.id+'.png')});
+    if(ok)await page.locator('#stage').screenshot({path:path.join(out,m.id+'-'+l.id+'.png')});
    }catch(e){const result={model:m.id,id:l.id,kind:l.kind||'texture',ok:false,status:String(e),errors:errors.slice(n)};results.push(result);console.log('PAINT',JSON.stringify(result));}
   }
  }catch(e){const result={model:m.id,kind:'model',ok:false,status:String(e),errors:errors.slice(start)};results.push(result);console.log('MODEL_ERROR',JSON.stringify(result));}
