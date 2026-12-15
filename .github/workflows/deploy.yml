@@ -4,6 +4,8 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+  pull_request:
+    branches: [master]
 
 # Only one deployment at a time; a newer push cancels an in-flight one.
 concurrency:
@@ -45,13 +47,40 @@ jobs:
       - name: Check formatting
         run: pnpm run format:check
 
+      - name: Export radio corpus
+        run: RADIO_CORPUS_PATH="$RUNNER_TEMP/radio-corpus.json" pnpm exec vitest run test/unit/radio-corpus.test.ts
+
+      - name: Restore prerecorded radio
+        id: radio-cache
+        uses: actions/cache@v4
+        with:
+          path: public/radio
+          key: radio-v1-${{ hashFiles('scripts/radio/**', 'src/tower/operations.ts', 'src/tower/radio-phrases.ts', 'src/core/radio/phraseology.ts', 'src/rendering/audio/radio-clips.ts', 'test/unit/radio-corpus.test.ts') }}
+
+      - name: Set up Python for radio rendering
+        if: steps.radio-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Generate radio recordings
+        if: steps.radio-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng ffmpeg
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r scripts/radio/requirements.txt
+          python scripts/radio/generate.py "$RUNNER_TEMP/radio-corpus.json"
+
       - name: Build
         run: pnpm run build
 
       - name: Configure Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -76,7 +105,8 @@ jobs:
         run: pnpm run test:e2e
 
   deploy:
-    needs: build
+    if: github.event_name != 'pull_request'
+    needs: [build, verify]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

@@ -27,8 +27,8 @@ pnpm run build
 
 Use `--device cuda` for a configured CUDA PyTorch environment. Generated clips
 are intentionally ignored by git and are copied from public/radio into dist by
-Vite. For Pages, the build job must run the generation steps (or fetch the
-verified asset bundle) before Vite builds. No TTS service is required during
+Vite. The Pages build job exports the corpus and generates or restores the recordings
+before Vite builds; pull requests build and test without deploying. No TTS service is required during
 play. If a manifest is missing or an utterance is not covered, the game falls
 back to browser speech. The clause corpus comes from the same live phrase
 functions as the game; voice assets are generated with four different voices.
