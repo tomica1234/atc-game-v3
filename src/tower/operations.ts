@@ -1,5 +1,7 @@
 /** Osaka Itami, northwesterly operations. This is a game, not a procedure database. */
 import { approach, runways } from './flightpath';
+import { pose } from './itami';
+import { spans } from '../content/aircraft/catalog';
 import {
   TowerEngine,
   digits,
@@ -187,6 +189,38 @@ function queueOccupied(planes: readonly Plane[], except: Plane): boolean {
   );
 }
 
+// The apron connectors are shared by arrivals and departures. Predict the
+// actual animated routes before authorizing a conflicting movement, rather
+// than relying on a stand-number heuristic or waiting for contact.
+function apronRouteConflict(
+  planes: readonly Plane[],
+  time: number,
+  p: Plane,
+  o: Order,
+): Plane | undefined {
+  const taxi = ['taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1'].includes(o);
+  if (!taxi && o !== 'park') return;
+  const phase = taxi ? 'taxi' : 'park';
+  const moving: Plane = {
+    ...p,
+    phase,
+    start: time,
+    end: time + timing[phase],
+    ...(taxi ? { entry: taxiEntry(p, o), taxiQueued: queueOccupied(planes, p) } : {}),
+  };
+  for (const q of planes) {
+    if (q === p || q.phase !== (taxi ? 'park' : 'taxi') || q.release > time) continue;
+    const clearance = (spans[p.type] + spans[q.type]) / 2 + 8;
+    const end = Math.max(moving.end, q.end);
+    for (let t = time; t <= end; t += 0.5) {
+      const a = pose(moving, t);
+      const b = pose(q, t);
+      if (Math.hypot(a.x - b.x, a.z - b.z) < clearance) return q;
+    }
+  }
+  return undefined;
+}
+
 function apronReason(planes: readonly Plane[], time: number, p: Plane, o: Order): string {
   // Only one aircraft may be pushed into the common apron taxilane at a time.
   // Spot 14's lead-out intersects the inbound path to the central stands.
@@ -204,6 +238,8 @@ function apronReason(planes: readonly Plane[], time: number, p: Plane, o: Order)
     const q = planes.find((q) => q.spot === 14 && (q.phase === 'push' || q.phase === 'ready'));
     if (q) return q.id + ' が駐機場付近で待機';
   }
+  const conflict = apronRouteConflict(planes, time, p, o);
+  if (conflict) return conflict.id + ' と地上走行経路が交錯';
   return '';
 }
 
