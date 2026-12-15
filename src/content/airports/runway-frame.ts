@@ -25,7 +25,11 @@ export function runwayYaw(frame: RunwayFrame): number {
   return Math.atan2(frame.threshold[0] - x, frame.threshold[1] - z);
 }
 
-export function finalPosition(frame: RunwayFrame, distance: number, glideDegrees = 3) {
+export function finalPosition(
+  frame: RunwayFrame,
+  distance: number,
+  glideDegrees = 3,
+): { x: number; z: number; alt: number; yaw: number } {
   const [x, z] = runwayPoint(frame, -distance);
   return { x, z, alt: distance * Math.tan((glideDegrees * Math.PI) / 180), yaw: runwayYaw(frame) };
 }

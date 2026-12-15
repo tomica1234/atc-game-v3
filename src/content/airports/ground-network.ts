@@ -90,10 +90,7 @@ export class GroundRouter {
         }
         return {
           edges: edges.map((edge) => edge.id),
-          path: [
-            this.nodes.get(from)!.position,
-            ...edges.flatMap((edge) => edge.path.slice(1)),
-          ],
+          path: [this.nodes.get(from)!.position, ...edges.flatMap((edge) => edge.path.slice(1))],
           distance: best.get(to)!,
         };
       }

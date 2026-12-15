@@ -1,14 +1,14 @@
 import type * as T from 'three';
 import { airfoil, type Station } from '../content/aircraft/wing';
 import type { Aircraft } from './operations';
-import { getAircraftDefinition, modelDimensions } from '../content/aircraft/catalog';
+import { getAircraftDefinition, modelDimensions, type ModelDimensions } from '../content/aircraft/catalog';
 
 // Preserve the legacy model's 38-unit nose-to-tail frame.
-export function dimensions(wide: boolean) {
+export function dimensions(wide: boolean): ModelDimensions {
   return airframe(wide ? 'B788' : 'B738');
 }
 
-export function airframe(type: Aircraft) {
+export function airframe(type: Aircraft): ModelDimensions {
   return modelDimensions(getAircraftDefinition(type));
 }
 

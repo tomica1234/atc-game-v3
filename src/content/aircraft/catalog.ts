@@ -86,7 +86,10 @@ export type Aircraft = keyof typeof aircraftDefinitions;
 const ids = Object.keys(aircraftDefinitions) as Aircraft[];
 
 function mapDefinitions<T>(read: (definition: AircraftDefinition) => T): Record<Aircraft, T> {
-  return Object.fromEntries(ids.map((id) => [id, read(aircraftDefinitions[id])])) as Record<Aircraft, T>;
+  return Object.fromEntries(ids.map((id) => [id, read(aircraftDefinitions[id])])) as Record<
+    Aircraft,
+    T
+  >;
 }
 
 export const aircraft = mapDefinitions((definition) => definition.name);
@@ -97,7 +100,12 @@ export function getAircraftDefinition(type: Aircraft): AircraftDefinition {
   return aircraftDefinitions[type];
 }
 
-export function modelDimensions(definition: AircraftDefinition) {
+export type ModelDimensions = Record<
+  'length' | 'unit' | 'span' | 'ground' | 'height' | 'track' | 'nose' | 'main' | 'engine' | 'inlet',
+  number
+>;
+
+export function modelDimensions(definition: AircraftDefinition): ModelDimensions {
   const unit = 38 / definition.length;
   const nose = definition.nose * unit - 19;
   return {
