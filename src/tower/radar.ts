@@ -1,3 +1,4 @@
+import { activeAirport, airportAsset } from '../content/airports';
 import { mapControls } from './map-controls';
 import { pose, runways, strips, type XY } from './itami';
 import { miles, onFinal, returning, type Plane, type Tower } from './operations';
@@ -47,7 +48,7 @@ export function radar(
       height / 2 + 12 + (-(x - origin) * s + z * c + dy) * scale,
     ];
   }
-  void fetch('./itm/radar.json')
+  void fetch(airportAsset(activeAirport, 'radar.json'))
     .then(async (r) => {
       if (!r.ok) return;
       coast = (await r.json()) as Coast;

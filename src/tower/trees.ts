@@ -1,3 +1,4 @@
+import { activeAirport, airportAsset } from '../content/airports';
 import * as T from 'three';
 import { seeded, texture } from './geometry';
 import { compactTextures, type Quality } from './interface';
@@ -104,7 +105,7 @@ function canopy(): T.BufferGeometry {
 }
 
 export async function parks(scene: T.Scene, quality: Quality): Promise<void> {
-  const response = await fetch('./itm/trees.bin');
+  const response = await fetch(airportAsset(activeAirport, 'trees.bin'));
   if (!response.ok) throw new Error('Tree coverage ' + response.status);
   const data = new DataView(await response.arrayBuffer());
   const mobile = compactTextures(quality);

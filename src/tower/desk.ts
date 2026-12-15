@@ -1,3 +1,4 @@
+import { activeAirport, airportAsset } from '../content/airports';
 import {
   aircraft,
   days,
@@ -835,7 +836,7 @@ export function openDesk(
   setView(0);
   paint();
   requestAnimationFrame(animate);
-  const data = fetch('./itm/airport.json').then(async (r) => {
+  const data = fetch(airportAsset(activeAirport, 'airport.json')).then(async (r) => {
     if (!r.ok) throw new Error('Airport geometry ' + r.status);
     const d = (await r.json()) as Airport;
     layout = chart(get('map') as HTMLCanvasElement, d, game, select, repaint);

@@ -1,3 +1,4 @@
+import { activeAirport, airportAsset } from '../content/airports';
 import type { Options } from './interface';
 import { clamp, pose, smooth, tower, type Pose } from './itami';
 import { timing, type Plane, type Tower } from './operations';
@@ -68,7 +69,7 @@ export function ambience(
       bus.gain.value = 0;
       bus.connect(ac.destination);
       for (const name of ['jet', 'ramp', 'prop', 'contact'] as const) {
-        void fetch('./itm/' + name + '.wav')
+        void fetch(airportAsset(activeAirport, name + '.wav'))
           .then(async (r) => {
             if (!r.ok) return;
             const buffer = await ac.decodeAudioData(await r.arrayBuffer());

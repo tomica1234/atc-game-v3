@@ -1,17 +1,19 @@
 import { fan } from './fan';
 import * as T from 'three';
-import { fairSections } from './windshield';
+import { fuselageGeometry } from '../content/aircraft/fuselage';
 import { paintScheme, finMark, wingPaint, type Airline } from './livery';
 
 import { airframe, surfaceLoft, regionalSurface, wingRise, lightStation } from './loft';
 import { regionalSections, propeller } from './regional';
 import type { Aircraft } from './operations';
+import { getAircraftDefinition } from '../content/aircraft/catalog';
 const models = new Map<string, T.Group>();
 export function airliner(airline: Airline, type: Aircraft = 'B738', compact = false): T.Group {
   const color = airline + type + (compact ? '2k' : '4k');
-  const wide = type === 'B788',
-    e = type === 'E170',
-    prop = type === 'DH8D',
+  const family = getAircraftDefinition(type).family;
+  const wide = family === 'wide',
+    e = family === 'regional',
+    prop = family === 'turboprop',
     regional = e || prop;
   const cached = models.get(color);
   if (cached) return cached.clone();
@@ -85,43 +87,7 @@ export function airliner(airline: Airline, type: Aircraft = 'B738', compact = fa
           [14.6, 1.03, 0.8, 1.05],
           [17.61, 0.22, 1.37, 0.28],
         ];
-  const contours = fairSections(stations);
-  const points: number[] = [],
-    uv: number[] = [],
-    indices: number[] = [];
-  for (const side of [-1, 1]) {
-    const first = points.length / 3;
-    contours.forEach(([z, r, cy, ry], i) => {
-      for (let j = 0; j <= 40; j++) {
-        const a = (j * Math.PI) / 40;
-        points.push(side * r * Math.sin(a), cy + ry * Math.cos(a), z);
-        uv.push(side === 1 ? 0.5 + (z + 19) / 76 : (z + 19) / 76, 1 - j / 40);
-        if (!i || !j) continue;
-        const k = first + i * 41 + j;
-        if (side === 1) indices.push(k - 42, k - 1, k - 41, k - 41, k - 1, k);
-        else indices.push(k - 42, k - 41, k - 1, k - 41, k, k - 1);
-      }
-    });
-  }
-  const hull = new T.BufferGeometry();
-  hull.setAttribute('position', new T.Float32BufferAttribute(points, 3));
-  hull.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-  hull.setIndex(indices);
-  hull.computeVertexNormals();
-  // Match normals across the duplicated crown and keel UV seams.
-  const normals = hull.getAttribute('normal');
-  const offset = contours.length * 41;
-  for (let i = 0; i < contours.length; i++) {
-    for (const j of [0, 40]) {
-      const k = i * 41 + j;
-      const s = new T.Vector3()
-        .fromBufferAttribute(normals, k)
-        .add(new T.Vector3().fromBufferAttribute(normals, k + offset))
-        .normalize();
-      normals.setXYZ(k, s.x, s.y, s.z);
-      normals.setXYZ(k + offset, s.x, s.y, s.z);
-    }
-  }
+  const hull = fuselageGeometry(stations);
   add(hull, paint);
   const skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.39, metalness: 0.19 });
   const wingSkin = skin.clone();

@@ -1,46 +1,9 @@
-import { circuitDuration, physicalStrip, type Plane, type Strip } from './operations';
+import { physicalStrip, type Plane } from './operations';
+import { circuitDuration, normalSpeed, finalSeconds, miles } from './engine';
+export { normalSpeed, finalSeconds, returnSeconds, circuitSeconds, miles } from './engine';
+import { runways } from '../content/airports/rjoo';
+export { runways } from '../content/airports/rjoo';
 
-// Metric runway frame. The two thresholds at Itami are staggered, so
-// changing the destination also changes remaining along-track distance.
-type Runway = {
-  start: number;
-  length: number;
-  width: number;
-  z: number;
-  endName: string;
-  touchdown: number;
-  direction: 1 | -1;
-};
-export const runways: Record<Strip, Runway> = {
-  '32L': { start: 0, length: 3000, width: 60, z: 0, endName: '14R', touchdown: 310, direction: 1 },
-  '32R': {
-    start: 1485,
-    length: 1828,
-    width: 45,
-    z: 308,
-    endName: '14L',
-    touchdown: 1700,
-    direction: 1,
-  },
-  '14R': {
-    start: 0,
-    length: 3000,
-    width: 60,
-    z: 0,
-    endName: '32L',
-    touchdown: 2690,
-    direction: -1,
-  },
-  '14L': {
-    start: 1485,
-    length: 1828,
-    width: 45,
-    z: 308,
-    endName: '32R',
-    touchdown: 3098,
-    direction: -1,
-  },
-};
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const clamp = (t: number): number => Math.min(1, Math.max(0, t));
 export function smooth(t: number): number {
@@ -72,16 +35,9 @@ export const level = (x: number, z: number, yaw: number): Pose => ({
   spoilers: 0,
 });
 
-export const normalSpeed = 1852 / 25; // 144 kt, in metres per second
-export const finalSeconds = 8 * 25;
-export const returnSeconds = 480;
-export const circuitSeconds = returnSeconds - finalSeconds;
 const slope = Math.tan(Math.PI / 60);
 const finalDistance = finalSeconds * normalSpeed;
 
-export function miles(p: Plane, t: number): number {
-  return Math.max(0, ((p.eta - t) * p.speed) / 25);
-}
 export function approach(p: Plane, t: number): Pose {
   const target = runways[p.strip],
     previous = runways[physicalStrip(p.strip) === '32L' ? '32R' : '32L'],
