@@ -16,7 +16,7 @@ export function wetField(scene: T.Scene, game: Tower, quality: Quality): WetFiel
   const fine = quality === 'fine';
   const target = compactTextures(quality)
     ? undefined
-    : new T.WebGLRenderTarget(fine ? 768 : 448, fine ? 480 : 288);
+    : new T.WebGLRenderTarget(fine ? 640 : 320, fine ? 400 : 200);
   const mirror = new T.PerspectiveCamera();
   mirror.layers.set(1);
   mirror.matrixAutoUpdate = false;
@@ -25,7 +25,8 @@ export function wetField(scene: T.Scene, game: Tower, quality: Quality): WetFiel
   const intensity = { value: 0 },
     clock = { value: 0 },
     strength = { value: 0 };
-  const rain = drops(game.day.wind, fine ? 7300 : target ? 4550 : 3000, intensity, clock);
+  let reflectionTime = -Infinity;
+  const rain = drops(game.day.wind, fine ? 3200 : target ? 1800 : 1100, intensity, clock);
   scene.add(rain);
   const reflect = (subjects: T.Object3D[]): void => {
     if (!target) return;
@@ -45,8 +46,15 @@ export function wetField(scene: T.Scene, game: Tower, quality: Quality): WetFiel
     clock.value = game.time;
     rain.visible = camera.fov > 7;
     rain.position.copy(camera.position);
+    if (!target || camera.position.y > 84) {
+      strength.value = 0;
+      return;
+    }
+    // Wet reflections are costly; reuse the last image between updates.
+    const now = performance.now();
+    if (now - reflectionTime < 80) return;
+    reflectionTime = now;
     strength.value = 0;
-    if (!target || camera.position.y > 84) return;
     // Mirror in world space, then reverse camera X to retain right-handedness.
     mirror.matrix.copy(invert).multiply(camera.matrixWorld).multiply(hand);
     mirror.projectionMatrix.copy(camera.projectionMatrix);
@@ -191,7 +199,7 @@ function drops(
     fragmentShader: `
       varying float alpha;
       void main(){
-        gl_FragColor=vec4(.815,.879,.946,alpha*.23);
+        gl_FragColor=vec4(.815,.879,.946,alpha*.15);
       }`,
     depthWrite: false,
     transparent: true,

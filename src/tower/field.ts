@@ -46,7 +46,7 @@ export function fieldView(
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.98;
   renderer.shadowMap.enabled = quality !== 'lite';
-  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   root.append(canvas);
   canvas.addEventListener('webglcontextlost', onLoss);
@@ -108,7 +108,7 @@ export function fieldView(
       ? new T.Vector3(-493, 388, 488)
       : new T.Vector3(163, 633, -506);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(quality === 'fine' ? 4096 : 2048);
+  sun.shadow.mapSize.setScalar(quality === 'fine' ? 4096 : 3072);
   sun.shadow.bias = -0.000074;
   sun.shadow.normalBias = 0.065;
   sun.shadow.radius = 2;
