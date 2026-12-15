@@ -1,4 +1,6 @@
-import { circuitDuration, physicalStrip, type Plane } from './operations';
+import { physicalStrip, type Plane } from './operations';
+import { circuitDuration, normalSpeed, finalSeconds, miles } from './engine';
+export { normalSpeed, finalSeconds, returnSeconds, circuitSeconds, miles } from './engine';
 import { runways } from '../content/airports/rjoo';
 export { runways } from '../content/airports/rjoo';
 
@@ -33,16 +35,9 @@ export const level = (x: number, z: number, yaw: number): Pose => ({
   spoilers: 0,
 });
 
-export const normalSpeed = 1852 / 25; // 144 kt, in metres per second
-export const finalSeconds = 8 * 25;
-export const returnSeconds = 480;
-export const circuitSeconds = returnSeconds - finalSeconds;
 const slope = Math.tan(Math.PI / 60);
 const finalDistance = finalSeconds * normalSpeed;
 
-export function miles(p: Plane, t: number): number {
-  return Math.max(0, ((p.eta - t) * p.speed) / 25);
-}
 export function approach(p: Plane, t: number): Pose {
   const target = runways[p.strip],
     previous = runways[physicalStrip(p.strip) === '32L' ? '32R' : '32L'],

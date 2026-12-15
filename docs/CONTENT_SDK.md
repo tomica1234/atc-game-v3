@@ -60,3 +60,11 @@ Fuselage and wing generators now live in `src/content/aircraft`, with separate
 cross-section data and independent flap, spoiler and flex morph targets. Existing
 engine, tail, gear and livery assembly still has model-specific branches. City
 mesh packing settings must match the importer configuration.
+
+## Tower engine extraction
+
+`src/tower/engine.ts` owns the shared clock, command processing, flight state,
+scoring and replay reset. It accepts typed runway and entry identifiers and an
+`EngineRules` policy; the existing Itami policy remains in operations.ts. No
+new airport or aircraft has been added. This does not yet replace the legacy
+Itami-specific phase vocabulary or rendering/route adapters.

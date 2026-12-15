@@ -1,7 +1,11 @@
 import type * as T from 'three';
 import { airfoil, type Station } from '../content/aircraft/wing';
 import type { Aircraft } from './operations';
-import { getAircraftDefinition, modelDimensions, type ModelDimensions } from '../content/aircraft/catalog';
+import {
+  getAircraftDefinition,
+  modelDimensions,
+  type ModelDimensions,
+} from '../content/aircraft/catalog';
 
 // Preserve the legacy model's 38-unit nose-to-tail frame.
 export function dimensions(wide: boolean): ModelDimensions {
