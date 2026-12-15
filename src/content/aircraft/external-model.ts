@@ -52,9 +52,10 @@ export async function importAircraft(id: string): Promise<ImportedAircraft> {
     const instance = material.clone();
     materialCopies.set(material, instance);
     if (instance instanceof T.MeshStandardMaterial && instance.map) {
-      const slot = typeof instance.userData.paintSlot === 'string'
-        ? instance.userData.paintSlot
-        : instance.map.name;
+      const slot =
+        typeof instance.userData.paintSlot === 'string'
+          ? instance.userData.paintSlot
+          : instance.map.name;
       if (slot) {
         const set = slots.get(slot) ?? new Set<T.MeshStandardMaterial>();
         set.add(instance);

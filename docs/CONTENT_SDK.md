@@ -99,4 +99,4 @@ paint slot. Each instance shares geometry but uses independent materials. The
 catalog records upstream revisions; texture registration is explicit per model.
 This is a static private preview, not yet the operational fleet renderer.
 
-External model preview CI is restricted to private repositories. It does not upload screenshots. Run the Playwright private-aircraft spec locally to inspect screenshots in test-results. The repository visibility and GitHub Pages visibility are independent of the local asset cache; never commit imported binaries or livery files.
+External model preview CI can validate imports on the public repository without uploading the imported assets or screenshots. Run the Playwright private-aircraft spec locally to inspect screenshots in test-results. Real-world airline liveries are the intended design target, including for a non-commercial Pages preview. Before distributing third-party meshes or paint files, record the applicable asset-level redistribution terms, credits and corresponding source. Until that review, imported binaries and livery files stay out of Pages and Git history.

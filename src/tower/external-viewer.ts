@@ -115,26 +115,38 @@ export function externalViewer(root: HTMLElement, requested: string | null): voi
       if (token === request) info.textContent = String(error) + ' — run import_external.py';
     }
   }
-  modelSelect.onchange = () => { void load(); };
+  modelSelect.onchange = () => {
+    void load();
+  };
   paintSelect.onchange = () => {
     const instance = current;
     if (!instance) return;
     const id = paintSelect.value;
     const livery = externalLiveries.find((l) => l.model === modelSelect.value && l.id === id);
     delete root.dataset.paintReady;
-    void instance.paint(livery ?? null).then((count) => {
-      if (instance !== current || paintSelect.value !== id) return;
-      root.dataset.paintReady = id;
-      root.dataset.paintMaterials = String(count);
-    }).catch((error: unknown) => { info.textContent = String(error); });
+    void instance
+      .paint(livery ?? null)
+      .then((count) => {
+        if (instance !== current || paintSelect.value !== id) return;
+        root.dataset.paintReady = id;
+        root.dataset.paintMaterials = String(count);
+      })
+      .catch((error: unknown) => {
+        info.textContent = String(error);
+      });
   };
   upload.onchange = () => {
     const file = upload.files?.[0];
     if (!file || !current) return;
     const url = URL.createObjectURL(file);
-    void current.customPaint(slotSelect.value, url).then((count) => {
-      info.textContent = 'Custom paint applied to ' + count + ' materials';
-    }).catch((error: unknown) => { info.textContent = String(error); })
+    void current
+      .customPaint(slotSelect.value, url)
+      .then((count) => {
+        info.textContent = 'Custom paint applied to ' + count + ' materials';
+      })
+      .catch((error: unknown) => {
+        info.textContent = String(error);
+      })
       .finally(() => URL.revokeObjectURL(url));
   };
   for (const name of ['perspective', 'front', 'side', 'top', 'rear']) {
@@ -146,7 +158,9 @@ export function externalViewer(root: HTMLElement, requested: string | null): voi
   }
   const rotate = document.createElement('button');
   rotate.textContent = 'Rotate model 90°';
-  rotate.onclick = () => { if (current) current.group.rotation.y += Math.PI / 2; };
+  rotate.onclick = () => {
+    if (current) current.group.rotation.y += Math.PI / 2;
+  };
   toolbar.append(rotate);
   new ResizeObserver(resize).observe(host);
   resize();

@@ -22,7 +22,10 @@ test('renders imported A380 and switches actual airline textures', async ({ page
     await page.screenshot({ path: 'test-results/import-a388-' + airline + '.png' });
   }
   for (const [id, airline] of [
-    ['B738', 'JEX'], ['B788', 'AAL'], ['E170', 'AFR'], ['DH8D', 'ASA'],
+    ['B738', 'JEX'],
+    ['B788', 'AAL'],
+    ['E170', 'AFR'],
+    ['DH8D', 'ASA'],
   ]) {
     await page.getByLabel('External aircraft').selectOption(id!);
     await expect(page.locator('#app')).toHaveAttribute('data-model-ready', id!);
