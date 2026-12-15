@@ -2289,19 +2289,6 @@
       "quality": "unverified-uv"
     },
     {
-      "model": "A343",
-      "id": "XAX",
-      "name": "AirAsia X",
-      "candidate": true,
-      "quality": "approximate",
-      "kind": "projected",
-      "style": "full",
-      "color": "#d71920",
-      "tail": "#d71920",
-      "label": "AirAsia.com",
-      "region": "MY"
-    },
-    {
       "model": "A346",
       "id": "DLH",
       "name": "Lufthansa",
