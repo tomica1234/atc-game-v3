@@ -196,6 +196,87 @@
       "id": "DH8D",
       "file": "models/q400.glb",
       "bytes": 2374135
+    },
+    {
+      "id": "B77W",
+      "name": "Boeing 777-300ER",
+      "file": "models/ac_b77w-421528fd.glb",
+      "bytes": 155564,
+      "source": "stagworksde/skytrails-aircraft-models",
+      "release": "v0.2.0",
+      "local": true
+    },
+    {
+      "id": "AT72",
+      "name": "ATR 72",
+      "file": "models/ac_at72-964c6842.glb",
+      "bytes": 128796,
+      "source": "stagworksde/skytrails-aircraft-models",
+      "release": "v0.2.0",
+      "local": true
+    },
+    {
+      "id": "CRJ2",
+      "name": "CRJ200",
+      "file": "models/ac_crj2-03924816.glb",
+      "bytes": 137136,
+      "source": "stagworksde/skytrails-aircraft-models",
+      "release": "v0.2.0",
+      "local": true
+    },
+    {
+      "id": "SF34",
+      "name": "Saab 340",
+      "file": "models/ac_sf34-e1b97b67.glb",
+      "bytes": 123896,
+      "source": "stagworksde/skytrails-aircraft-models",
+      "release": "v0.2.0",
+      "local": true
+    },
+    {
+      "id": "DH8C",
+      "name": "Dash 8-300",
+      "file": "models/ac_dh8c-57761765.glb",
+      "bytes": 121896,
+      "source": "stagworksde/skytrails-aircraft-models",
+      "release": "v0.2.0",
+      "local": true
+    },
+    {
+      "id": "E195",
+      "name": "Embraer E195",
+      "file": "models/ac_e195-dff7b0ad.glb",
+      "bytes": 145064,
+      "source": "stagworksde/skytrails-aircraft-models",
+      "release": "v0.2.0",
+      "local": true
+    },
+    {
+      "id": "E145",
+      "name": "Embraer ERJ145",
+      "file": "models/ac_e145-a4ff0d79.glb",
+      "bytes": 152492,
+      "source": "stagworksde/skytrails-aircraft-models",
+      "release": "v0.2.0",
+      "local": true
+    },
+    {
+      "id": "BE20",
+      "name": "Beechcraft King Air 200",
+      "file": "models/ac_be20-bcc27ba1.glb",
+      "bytes": 99920,
+      "source": "stagworksde/skytrails-aircraft-models",
+      "release": "v0.2.0",
+      "local": true
+    },
+    {
+      "id": "C208",
+      "name": "Cessna Caravan",
+      "file": "models/ac_c208-33d69526.glb",
+      "bytes": 125364,
+      "source": "stagworksde/skytrails-aircraft-models",
+      "release": "v0.2.0",
+      "local": true
     }
   ],
   "liveries": [
@@ -278,7 +359,8 @@
       "source": "FGMEMBERS/737-800",
       "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
       "path": "Models/Liveries-800/JEX.png",
-      "slot": "_37-800_png_001"
+      "slot": "_37-800_png_001",
+      "region": "JP"
     },
     {
       "model": "B738",
@@ -2568,7 +2650,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/JA8957.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B744",
@@ -2578,7 +2661,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/JA8958.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B744",
@@ -2588,7 +2672,8 @@
       "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
       "path": "Models/Liveries/JAL.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B744",
@@ -2928,7 +3013,8 @@
       "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
       "path": "Models/Liveries/767-200/JAL.png",
       "slot": "DAL",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B762",
@@ -2968,7 +3054,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/ANA.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B763",
@@ -2978,7 +3065,8 @@
       "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
       "path": "Models/Liveries/JAL.png",
       "slot": "BOE,DAL,AAL",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B763",
@@ -3198,7 +3286,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/ANA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B772",
@@ -3208,7 +3297,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/ANA-SA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B772",
@@ -3298,7 +3388,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/JAL.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B772",
@@ -3308,7 +3399,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/JAL-eco.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B772",
@@ -3318,7 +3410,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-200/JAL-one.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B772",
@@ -3448,7 +3541,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/ANA.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B773",
@@ -3458,7 +3552,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/ANA-JA731A.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B773",
@@ -3538,7 +3633,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/JAL.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B773",
@@ -3548,7 +3644,8 @@
       "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
       "path": "Models/Liveries-300/JAL-one.png",
       "slot": "BOE,paint1",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B773",
@@ -3678,7 +3775,8 @@
       "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
       "path": "Models/Liveries/ANA.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B789",
@@ -3728,7 +3826,8 @@
       "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
       "path": "Models/Liveries/JAL.png",
       "slot": "BOE",
-      "candidate": true
+      "candidate": true,
+      "region": "JP"
     },
     {
       "model": "B789",
@@ -3989,6 +4088,637 @@
       "path": "Models/Liveries/SWR.png",
       "slot": "EWG,FRAJA4",
       "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "ANA",
+      "name": "ANA",
+      "kind": "projected",
+      "style": "ana",
+      "color": "#0874bc",
+      "tail": "#004f91",
+      "label": "ANA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "A321",
+      "id": "ANA",
+      "name": "ANA",
+      "kind": "projected",
+      "style": "ana",
+      "color": "#0874bc",
+      "tail": "#004f91",
+      "label": "ANA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "ANA",
+      "name": "ANA",
+      "kind": "projected",
+      "style": "ana",
+      "color": "#0874bc",
+      "tail": "#004f91",
+      "label": "ANA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "ANA",
+      "name": "ANA",
+      "kind": "projected",
+      "style": "ana",
+      "color": "#0874bc",
+      "tail": "#004f91",
+      "label": "ANA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B788",
+      "id": "ANA",
+      "name": "ANA",
+      "kind": "projected",
+      "style": "ana",
+      "color": "#0874bc",
+      "tail": "#004f91",
+      "label": "ANA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B77W",
+      "id": "ANA",
+      "name": "ANA",
+      "kind": "projected",
+      "style": "ana",
+      "color": "#0874bc",
+      "tail": "#004f91",
+      "label": "ANA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "ANA",
+      "name": "ANA",
+      "kind": "projected",
+      "style": "ana",
+      "color": "#0874bc",
+      "tail": "#004f91",
+      "label": "ANA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "A359",
+      "id": "JAL",
+      "name": "日本航空 / JAL",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "JAPAN AIRLINES",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B788",
+      "id": "JAL",
+      "name": "日本航空 / JAL",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "JAPAN AIRLINES",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B77W",
+      "id": "JAL",
+      "name": "日本航空 / JAL",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "JAPAN AIRLINES",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "JAL",
+      "name": "日本航空 / JAL",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "JAPAN AIRLINES",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "A388",
+      "id": "ANA-FLYING-HONU-BLUE",
+      "name": "ANA FLYING HONU ラニ",
+      "kind": "projected",
+      "style": "honu",
+      "color": "#40a5de",
+      "tail": "#86d7ed",
+      "label": "ANA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "A388",
+      "id": "ANA-FLYING-HONU-GREEN",
+      "name": "ANA FLYING HONU カイ",
+      "kind": "projected",
+      "style": "honu",
+      "color": "#19a887",
+      "tail": "#a5e2bb",
+      "label": "ANA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "A388",
+      "id": "ANA-FLYING-HONU-ORANGE",
+      "name": "ANA FLYING HONU ラー",
+      "kind": "projected",
+      "style": "honu",
+      "color": "#f39b36",
+      "tail": "#f9cc79",
+      "label": "ANA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "APJ",
+      "name": "Peach Aviation",
+      "kind": "projected",
+      "style": "peach",
+      "color": "#ad167b",
+      "tail": "#792c8b",
+      "label": "peach",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "A321",
+      "id": "APJ",
+      "name": "Peach Aviation",
+      "kind": "projected",
+      "style": "peach",
+      "color": "#ad167b",
+      "tail": "#792c8b",
+      "label": "peach",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "SFJ",
+      "name": "スターフライヤー",
+      "kind": "projected",
+      "style": "black",
+      "color": "#15191c",
+      "tail": "#111111",
+      "label": "STARFLYER",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "JJP",
+      "name": "ジェットスター・ジャパン",
+      "kind": "projected",
+      "style": "jetstar",
+      "color": "#ef7325",
+      "tail": "#d7d9db",
+      "label": "Jetstar★",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "VNL",
+      "name": "バニラエア（旧）",
+      "kind": "projected",
+      "style": "vanilla",
+      "color": "#ffdb00",
+      "tail": "#159bd7",
+      "label": "Vanilla Air",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "WAJ",
+      "name": "エアアジア・ジャパン（旧）",
+      "kind": "projected",
+      "style": "red",
+      "color": "#d51628",
+      "tail": "#e01c30",
+      "label": "airasia",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "SKY",
+      "name": "スカイマーク",
+      "kind": "projected",
+      "style": "sky",
+      "color": "#173b78",
+      "tail": "#ffd52d",
+      "label": "SKYMARK",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "SNJ",
+      "name": "ソラシドエア",
+      "kind": "projected",
+      "style": "solaseed",
+      "color": "#a5cc35",
+      "tail": "#a6c82e",
+      "label": "Solaseed Air",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "ADO",
+      "name": "AIRDO",
+      "kind": "projected",
+      "style": "airdo",
+      "color": "#31a6dc",
+      "tail": "#f9d744",
+      "label": "AIRDO",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "ADO",
+      "name": "AIRDO",
+      "kind": "projected",
+      "style": "airdo",
+      "color": "#31a6dc",
+      "tail": "#f9d744",
+      "label": "AIRDO",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "SJO",
+      "name": "SPRING JAPAN",
+      "kind": "projected",
+      "style": "green",
+      "color": "#6cb342",
+      "tail": "#5fb33e",
+      "label": "SPRING",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "JTA",
+      "name": "日本トランスオーシャン航空",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "JAPAN TRANSOCEAN AIR",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "JTA-JINBEI",
+      "name": "JTA ジンベエジェット（概略）",
+      "kind": "projected",
+      "style": "honu",
+      "color": "#2584c4",
+      "tail": "#70c7ed",
+      "label": "JTA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B788",
+      "id": "TZP",
+      "name": "ZIPAIR Tokyo",
+      "kind": "projected",
+      "style": "zip",
+      "color": "#145e55",
+      "tail": "#253835",
+      "label": "ZIPAIR",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B788",
+      "id": "AJX",
+      "name": "AirJapan",
+      "kind": "projected",
+      "style": "airjapan",
+      "color": "#45358a",
+      "tail": "#31bcb4",
+      "label": "AirJapan",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "AJX-OLD",
+      "name": "エアージャパン（旧）",
+      "kind": "projected",
+      "style": "ana",
+      "color": "#0874bc",
+      "tail": "#004f91",
+      "label": "Air Japan",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "E170",
+      "id": "JLJ",
+      "name": "ジェイエア",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "J-AIR",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "JLJ",
+      "name": "ジェイエア",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "J-AIR",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "E170",
+      "id": "FDA-RED",
+      "name": "フジドリームエアラインズ 1号機 赤",
+      "kind": "projected",
+      "style": "full",
+      "color": "#d41b31",
+      "tail": "#d41b31",
+      "label": "FDA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "E170",
+      "id": "FDA-BLUE",
+      "name": "フジドリームエアラインズ 2号機 青",
+      "kind": "projected",
+      "style": "full",
+      "color": "#46b7dc",
+      "tail": "#46b7dc",
+      "label": "FDA",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "CRJ7",
+      "id": "IBX",
+      "name": "IBEXエアラインズ",
+      "kind": "projected",
+      "style": "ibex",
+      "color": "#cf1f38",
+      "tail": "#16366c",
+      "label": "IBEX",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "AT43",
+      "id": "JAC",
+      "name": "日本エアコミューター",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "JAPAN AIR COMMUTER",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "AT72",
+      "id": "JAC",
+      "name": "日本エアコミューター",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "JAPAN AIR COMMUTER",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "JAC",
+      "name": "日本エアコミューター",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "JAPAN AIR COMMUTER",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "SF34",
+      "id": "JAC",
+      "name": "日本エアコミューター",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "JAPAN AIR COMMUTER",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "AT43",
+      "id": "HAC",
+      "name": "北海道エアシステム",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "HOKKAIDO AIR SYSTEM",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "SF34",
+      "id": "HAC",
+      "name": "北海道エアシステム",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "HOKKAIDO AIR SYSTEM",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "AT43",
+      "id": "ORC",
+      "name": "オリエンタルエアブリッジ",
+      "kind": "projected",
+      "style": "orc",
+      "color": "#1684c6",
+      "tail": "#45b5cb",
+      "label": "ORC",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "DH8C",
+      "id": "ORC",
+      "name": "オリエンタルエアブリッジ",
+      "kind": "projected",
+      "style": "orc",
+      "color": "#1684c6",
+      "tail": "#45b5cb",
+      "label": "ORC",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B77W",
+      "id": "JAF-801111",
+      "name": "政府専用機 80-1111（現行）",
+      "kind": "projected",
+      "style": "gov",
+      "color": "#bd1826",
+      "tail": "#ffffff",
+      "label": "JAPAN",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B77W",
+      "id": "JAF-801112",
+      "name": "政府専用機 80-1112（現行）",
+      "kind": "projected",
+      "style": "gov",
+      "color": "#bd1826",
+      "tail": "#ffffff",
+      "label": "JAPAN",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "JAF-201101",
+      "name": "旧政府専用機 20-1101",
+      "kind": "projected",
+      "style": "govold",
+      "color": "#b51c29",
+      "tail": "#ffffff",
+      "label": "JAPAN",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "JAF-201102",
+      "name": "旧政府専用機 20-1102",
+      "kind": "projected",
+      "style": "govold",
+      "color": "#b51c29",
+      "tail": "#ffffff",
+      "label": "JAPAN",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "RAC",
+      "name": "琉球エアーコミューター（Q400CC外形は近似）",
+      "kind": "projected",
+      "style": "jal",
+      "color": "#c81129",
+      "tail": "#ffffff",
+      "label": "RYUKYU AIR COMMUTER",
+      "region": "JP",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "ANA-TEXTURE",
+      "name": "ANA（外部テクスチャ・試験）",
+      "source": "Bombbird2001/A320Family",
+      "ref": "f30d0f9c5d35072f1ffa0a45cd0dadcc3fe4a9e3",
+      "path": "Models/Liveries/A320/CFM/ANA.png",
+      "slot": "A320-NWA",
+      "candidate": true,
+      "region": "JP"
+    },
+    {
+      "model": "A359",
+      "id": "JAL-TEX",
+      "name": "JAL（外部テクスチャ・試験）",
+      "source": "naviat-dev/FG-Liveries",
+      "ref": "eae9eaf1d079afd4a558ad115209d25cf9346205",
+      "path": "A350/JAL.png",
+      "slot": "a350xwb",
+      "candidate": true,
+      "region": "JP"
+    },
+    {
+      "model": "A359",
+      "id": "JAL-RED",
+      "name": "JAL 赤ロゴ特別塗装（外部・試験）",
+      "source": "naviat-dev/FG-Liveries",
+      "ref": "eae9eaf1d079afd4a558ad115209d25cf9346205",
+      "path": "A350/JAL-RED.png",
+      "slot": "a350xwb",
+      "candidate": true,
+      "region": "JP"
+    },
+    {
+      "model": "A359",
+      "id": "JAL-GREEN",
+      "name": "JAL 緑ロゴ特別塗装（外部・試験）",
+      "source": "naviat-dev/FG-Liveries",
+      "ref": "eae9eaf1d079afd4a558ad115209d25cf9346205",
+      "path": "A350/JAL-GREEN.png",
+      "slot": "a350xwb",
+      "candidate": true,
+      "region": "JP"
+    },
+    {
+      "model": "A359",
+      "id": "JAL-SILVER",
+      "name": "JAL 銀ロゴ特別塗装（外部・試験）",
+      "source": "naviat-dev/FG-Liveries",
+      "ref": "eae9eaf1d079afd4a558ad115209d25cf9346205",
+      "path": "A350/JAL-SILVER.png",
+      "slot": "a350xwb",
+      "candidate": true,
+      "region": "JP"
     }
   ]
 }
