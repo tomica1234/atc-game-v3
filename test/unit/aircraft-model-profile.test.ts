@@ -45,6 +45,7 @@ describe('shared aircraft model profiles', () => {
       const clearance = (engine.y + data.ground - 1.51 * engine.diameterScale) / unit;
       expect(clearance).toBeCloseTo(outer ? 2.33 : 1.31, 2);
       expect(engine.pylonPath).toHaveLength(5);
+      expect(Math.max(...engine.pylonPath!.map((point) => point[1]))).toBeGreaterThan(1.51);
     }
   });
 });
