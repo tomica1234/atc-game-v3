@@ -459,6 +459,3536 @@
       "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
       "path": "Models/Liveries/wideroe.png",
       "slot": "Q400_House_png_001"
+    },
+    {
+      "model": "A388",
+      "id": "UAE-EEI",
+      "name": "Emirates A6-EEI",
+      "source": "FGMEMBERS/A380-omega",
+      "ref": "0d1e6ad7e33853a9eb94e2f590cdb86411fb5c2b",
+      "path": "Models/Liveries/A6-EEI.png",
+      "slot": "F-WWDD_png",
+      "candidate": true
+    },
+    {
+      "model": "A388",
+      "id": "UAE-EOA",
+      "name": "Emirates A6-EOA",
+      "source": "FGMEMBERS/A380-omega",
+      "ref": "0d1e6ad7e33853a9eb94e2f590cdb86411fb5c2b",
+      "path": "Models/Liveries/A6-EOA.png",
+      "slot": "F-WWDD_png",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "ASA",
+      "name": "Alaska Airlines",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/ASA.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "DAL",
+      "name": "Delta Air Lines",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/DAL.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "CAL",
+      "name": "China Airlines",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/CAL.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "CMP",
+      "name": "Copa Airlines",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/CMP.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "GIA",
+      "name": "Garuda Indonesia",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/GIA.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "THY",
+      "name": "Turkish Airlines",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/THY-800.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "TRA",
+      "name": "Transavia",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/TRA-800.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "TUI",
+      "name": "TUI",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/TUI-800.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "EXS",
+      "name": "Jet2",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/Jet2.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "MAS",
+      "name": "Malaysia Airlines",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/9M-MXA.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "WJA",
+      "name": "WestJet",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/C-GWSZ.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "NOK",
+      "name": "Nok Air",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/nok.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "AVA",
+      "name": "Avianca",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/AVA.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "ARG",
+      "name": "Aerolineas Argentinas",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/ARG-800.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "MAH",
+      "name": "Malev",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/MAH.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "MDA",
+      "name": "Mandarin Airlines",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/MDA.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "MSR",
+      "name": "EgyptAir",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/MSR new.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "HLF",
+      "name": "TUIfly",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/HLF.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "BER",
+      "name": "Air Berlin",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/BER.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "AEA-ST",
+      "name": "Air Europa SkyTeam",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/AEA-skyteam.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "KLM-RETRO",
+      "name": "KLM retro",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/KLM-retro-800.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "RYR-SANTA",
+      "name": "Ryanair Christmas",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/RYR_santa.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "ASA-N563AS",
+      "name": "Alaska Airlines N563AS",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/N563AS.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "AJA",
+      "name": "Aero Contractors",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/AJA.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B738",
+      "id": "NOS",
+      "name": "Neos",
+      "source": "FGMEMBERS/737-800",
+      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "path": "Models/Liveries-800/NOS.png",
+      "slot": "_37-800_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B788",
+      "id": "COA",
+      "name": "Continental Airlines",
+      "source": "FGMEMBERS/787-8",
+      "ref": "b79677d148bc7f573c55accb3cb96450b89156a2",
+      "path": "Models/Liveries/COA-Livery.png",
+      "slot": "BOE_png_001",
+      "candidate": true
+    },
+    {
+      "model": "B788",
+      "id": "DAL",
+      "name": "Delta Air Lines",
+      "source": "FGMEMBERS/787-8",
+      "ref": "b79677d148bc7f573c55accb3cb96450b89156a2",
+      "path": "Models/Liveries/DAL-Livery.png",
+      "slot": "BOE_png_001",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "BTI",
+      "name": "airBaltic",
+      "source": "FGMEMBERS/Q400",
+      "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
+      "path": "Models/Liveries/airbaltic.png",
+      "slot": "Q400_House_png_001",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "BER",
+      "name": "Air Berlin",
+      "source": "FGMEMBERS/Q400",
+      "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
+      "path": "Models/Liveries/airberlin.png",
+      "slot": "Q400_House_png_001",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "AUA",
+      "name": "Austrian Airlines",
+      "source": "FGMEMBERS/Q400",
+      "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
+      "path": "Models/Liveries/austrian.png",
+      "slot": "Q400_House_png_001",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "BEL",
+      "name": "Brussels Airlines",
+      "source": "FGMEMBERS/Q400",
+      "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
+      "path": "Models/Liveries/brusselsairlines.png",
+      "slot": "Q400_House_png_001",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "ELO",
+      "name": "Eurolot",
+      "source": "FGMEMBERS/Q400",
+      "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
+      "path": "Models/Liveries/eurolot.png",
+      "slot": "Q400_House_png_001",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "BEE",
+      "name": "Flybe",
+      "source": "FGMEMBERS/Q400",
+      "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
+      "path": "Models/Liveries/flybe.png",
+      "slot": "Q400_House_png_001",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "LGL",
+      "name": "Luxair",
+      "source": "FGMEMBERS/Q400",
+      "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
+      "path": "Models/Liveries/luxair.png",
+      "slot": "Q400_House_png_001",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "POE",
+      "name": "Porter Airlines",
+      "source": "FGMEMBERS/Q400",
+      "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
+      "path": "Models/Liveries/porter.png",
+      "slot": "Q400_House_png_001",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "SAT",
+      "name": "SATA Air Acores",
+      "source": "FGMEMBERS/Q400",
+      "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
+      "path": "Models/Liveries/sata.png",
+      "slot": "Q400_House_png_001",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "ASA-2",
+      "name": "Alaska Airlines alternate",
+      "source": "FGMEMBERS/Q400",
+      "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
+      "path": "Models/Liveries/alaska2.png",
+      "slot": "Q400_House_png_001",
+      "candidate": true
+    },
+    {
+      "model": "DH8D",
+      "id": "BBC",
+      "name": "Biman Bangladesh Airlines",
+      "source": "FGMEMBERS/Q400",
+      "ref": "ccf6336558a19e18b60e916ad1eb0f2fb2faa26f",
+      "path": "Models/Liveries/bangladesh.png",
+      "slot": "Q400_House_png_001",
+      "candidate": true
+    },
+    {
+      "model": "E170",
+      "id": "AZA",
+      "name": "Alitalia",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ170/Alitalia.png",
+      "slot": "blank_png_001",
+      "candidate": true
+    },
+    {
+      "model": "E170",
+      "id": "FFT",
+      "name": "Frontier Airlines",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ170/Frontier.png",
+      "slot": "blank_png_001",
+      "candidate": true
+    },
+    {
+      "model": "E170",
+      "id": "KQA",
+      "name": "Kenya Airways",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ170/KenyaAirways.png",
+      "slot": "blank_png_001",
+      "candidate": true
+    },
+    {
+      "model": "E170",
+      "id": "USA",
+      "name": "US Airways",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ170/USAirways.png",
+      "slot": "blank_png_001",
+      "candidate": true
+    },
+    {
+      "model": "E170",
+      "id": "RPA",
+      "name": "Republic Airways N640RW",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ170/N640RW.png",
+      "slot": "blank_png_001",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "ACA",
+      "name": "Air Canada",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/ACA.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "AZU",
+      "name": "Azul",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/Azul.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "FIN",
+      "name": "Finnair",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/Finnair.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "HOP",
+      "name": "HOP!",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/HOP.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "KLM",
+      "name": "KLM",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/KLM.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "KLC",
+      "name": "KLM Cityhopper",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/KLC.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "KZR",
+      "name": "Air Astana",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/KZR.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "LAM",
+      "name": "LAM Mozambique Airlines",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/LAM.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "DLH",
+      "name": "Lufthansa",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/Lufthansa.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "MGX",
+      "name": "Montenegro Airlines",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/MGX.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "JBU-178",
+      "name": "JetBlue N178JB",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/N178JB.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "JBU-265",
+      "name": "JetBlue N265JB",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/N265JB.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "JBU-267",
+      "name": "JetBlue N267JB",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/N267JB.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "JBU-274",
+      "name": "JetBlue N274JB",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/N274JB.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "TIB",
+      "name": "TRIP Linhas Aereas",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/TRIP.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "USA",
+      "name": "US Airways",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/USAirways.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "E190",
+      "id": "VOZ",
+      "name": "Virgin Australia",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/Liveries/ERJ190/VOZ.png",
+      "slot": "blank190",
+      "candidate": true
+    },
+    {
+      "model": "A318",
+      "id": "AFR",
+      "name": "Air France",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A318-AFR.png",
+      "slot": "A318-BAW",
+      "candidate": true
+    },
+    {
+      "model": "A318",
+      "id": "LAN",
+      "name": "LAN Airlines",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A318-111/LAN.png",
+      "slot": "A318-BAW",
+      "candidate": true
+    },
+    {
+      "model": "A318",
+      "id": "ROT",
+      "name": "TAROM",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A318-111/ROT.png",
+      "slot": "A318-BAW",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "ACA",
+      "name": "Air Canada",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-111/ACA.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "AFR",
+      "name": "Air France",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-111/AFR.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "DAL",
+      "name": "Delta Air Lines",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-111/DAL.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "DLH-SA",
+      "name": "Lufthansa Star Alliance",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-111/DLH-SA.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "EZY",
+      "name": "easyJet",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-111/EZY.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "AUA",
+      "name": "Austrian Airlines",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-111/A319-AUA.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "AZA",
+      "name": "Alitalia",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-111/AZA.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "TAP",
+      "name": "TAP Air Portugal",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-111/TAP.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "TAR",
+      "name": "Tunisair",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-111/TAR.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "AEE",
+      "name": "Aegean Airlines",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-AEE.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "CCA",
+      "name": "Air China",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-CCA.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "UAL",
+      "name": "United Airlines",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-UAL.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "NKS",
+      "name": "Spirit Airlines",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-NKS.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A319",
+      "id": "JAT",
+      "name": "Jat Airways",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A319-JAT.png",
+      "slot": "A319-BAW,A319-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "ACA",
+      "name": "Air Canada",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-ACA.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "AFL",
+      "name": "Aeroflot",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-AFL.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "AFR",
+      "name": "Air France",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-AFR.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "ANZ",
+      "name": "Air New Zealand",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-ANZ.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "ANZ-LOTR",
+      "name": "Air New Zealand Lord of the Rings",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-ANZ_LotR.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "BAW",
+      "name": "British Airways",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-BAW.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "DAL",
+      "name": "Delta Air Lines",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-DAL.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "DLH",
+      "name": "Lufthansa",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-DLH.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "EZY",
+      "name": "easyJet",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-EZY.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "FIN",
+      "name": "Finnair",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-FIN.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "IBE",
+      "name": "Iberia",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-IBE.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "IGO",
+      "name": "IndiGo",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-IGO.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "JST",
+      "name": "Jetstar",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-JST.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "PAL",
+      "name": "Philippine Airlines",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-PAL.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "SWR",
+      "name": "Swiss",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-SWR.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "CEB",
+      "name": "Cebu Pacific",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-CEB.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "VLG",
+      "name": "Vueling",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-211/VLG.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "JBU",
+      "name": "JetBlue",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-231/JBU.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "WZZ",
+      "name": "Wizz Air",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-231/WZZ.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "NKS",
+      "name": "Spirit Airlines",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-231/NKS.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "AEE",
+      "name": "Aegean Airlines",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-AEE.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "ALK",
+      "name": "SriLankan Airlines",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-ALK.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "AVA",
+      "name": "Avianca",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-AVA.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A320",
+      "id": "EIN",
+      "name": "Aer Lingus",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A320-EIN.png",
+      "slot": "A320-NWA",
+      "candidate": true
+    },
+    {
+      "model": "A321",
+      "id": "ACA",
+      "name": "Air Canada",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A321-211/ACA.png",
+      "slot": "A321-House",
+      "candidate": true
+    },
+    {
+      "model": "A321",
+      "id": "SVA",
+      "name": "Saudia",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A321-211/SVA.png",
+      "slot": "A321-House",
+      "candidate": true
+    },
+    {
+      "model": "A321",
+      "id": "AAR-SA",
+      "name": "Asiana Star Alliance",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A321-231/A321-AAR-SA.png",
+      "slot": "A321-House",
+      "candidate": true
+    },
+    {
+      "model": "A321",
+      "id": "THY-SA",
+      "name": "Turkish Star Alliance",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A321-231/A321-THY-SA.png",
+      "slot": "A321-House",
+      "candidate": true
+    },
+    {
+      "model": "A321",
+      "id": "AEE",
+      "name": "Aegean Airlines",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A321-AEE.png",
+      "slot": "A321-House",
+      "candidate": true
+    },
+    {
+      "model": "A321",
+      "id": "AWE",
+      "name": "America West",
+      "source": "FGMEMBERS/A320-family",
+      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
+      "path": "Models/Liveries/A321-AWE.png",
+      "slot": "A321-House",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "AFR",
+      "name": "Air France",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-203/AFR.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "KLM",
+      "name": "KLM",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-203/KLM.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "QFA",
+      "name": "Qantas",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-203/QFA.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "QTR",
+      "name": "Qatar Airways",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-203/QTR.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "THY",
+      "name": "Turkish Airlines",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-203/THY.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "AIC",
+      "name": "Air India",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-223/AIC.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "DAL",
+      "name": "Delta Air Lines",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-223/DAL.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "KAL",
+      "name": "Korean Air",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-223/KAL.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "MAS",
+      "name": "Malaysia Airlines",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-223/MAS.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "SWR",
+      "name": "Swiss",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-223/SWR.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "AAL",
+      "name": "American Airlines",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-243/AAL.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "CCA",
+      "name": "Air China",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-243/CCA.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "CES",
+      "name": "China Eastern",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-243/CES.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "ETD",
+      "name": "Etihad",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-243/ETD.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "GIA",
+      "name": "Garuda Indonesia",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-243/GIA.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "FJI",
+      "name": "Fiji Airways",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-243/FJI.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A332",
+      "id": "EVA",
+      "name": "EVA Air",
+      "source": "FGMEMBERS/A330-200",
+      "ref": "59a22737e419783523554fe9123191a7eec721ce",
+      "path": "Models/Liveries/A330-203/EVA.png",
+      "slot": "203_blank,223_blank,243_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "FIN",
+      "name": "Finnair",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-303/FIN.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "KLM",
+      "name": "KLM",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-303/KLM.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "QFA",
+      "name": "Qantas",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-303/QFA.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "QTR",
+      "name": "Qatar Airways",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-303/QTR.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "AAR",
+      "name": "Asiana Airlines",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-323/AAR.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "DAL",
+      "name": "Delta Air Lines",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-323/DAL.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "KAL",
+      "name": "Korean Air",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-323/KAL.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "MAS",
+      "name": "Malaysia Airlines",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-323/MAS.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "ACA",
+      "name": "Air Canada",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-343/ACA.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "CCA",
+      "name": "Air China",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-343/CCA.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "CPA",
+      "name": "Cathay Pacific",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-343/CPA.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "CES",
+      "name": "China Eastern",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-343/CES.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "DLH",
+      "name": "Lufthansa",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-343/DLH.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "SIA",
+      "name": "Singapore Airlines",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-343/SIA.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "SWR",
+      "name": "Swiss",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-343/SWR.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "THA",
+      "name": "Thai Airways",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-343/THA.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "THY",
+      "name": "Turkish Airlines",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-343/THY.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "VIR",
+      "name": "Virgin Atlantic",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-343/VIR.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A333",
+      "id": "XAX",
+      "name": "AirAsia X",
+      "source": "FGMEMBERS/A330-300",
+      "ref": "7d9307698904c6e20af6a089f4292d07005d08a9",
+      "path": "Models/Liveries/A330-343/XAX.png",
+      "slot": "303_blank,323_blank,343_blank",
+      "candidate": true
+    },
+    {
+      "model": "A343",
+      "id": "ACA",
+      "name": "Air Canada",
+      "source": "FGMEMBERS/A340-313X",
+      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
+      "path": "Models/Liveries/ACA.png",
+      "slot": "House",
+      "candidate": true
+    },
+    {
+      "model": "A343",
+      "id": "CPA",
+      "name": "Cathay Pacific",
+      "source": "FGMEMBERS/A340-313X",
+      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
+      "path": "Models/Liveries/CPA.png",
+      "slot": "House",
+      "candidate": true
+    },
+    {
+      "model": "A343",
+      "id": "DLH",
+      "name": "Lufthansa",
+      "source": "FGMEMBERS/A340-313X",
+      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
+      "path": "Models/Liveries/DLH.png",
+      "slot": "House",
+      "candidate": true
+    },
+    {
+      "model": "A343",
+      "id": "FIN",
+      "name": "Finnair",
+      "source": "FGMEMBERS/A340-313X",
+      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
+      "path": "Models/Liveries/FIN.png",
+      "slot": "House",
+      "candidate": true
+    },
+    {
+      "model": "A343",
+      "id": "QTR",
+      "name": "Qatar Airways",
+      "source": "FGMEMBERS/A340-313X",
+      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
+      "path": "Models/Liveries/QTR.png",
+      "slot": "House",
+      "candidate": true
+    },
+    {
+      "model": "A343",
+      "id": "SAA",
+      "name": "South African Airways",
+      "source": "FGMEMBERS/A340-313X",
+      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
+      "path": "Models/Liveries/SAA.png",
+      "slot": "House",
+      "candidate": true
+    },
+    {
+      "model": "A343",
+      "id": "SAS",
+      "name": "Scandinavian Airlines",
+      "source": "FGMEMBERS/A340-313X",
+      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
+      "path": "Models/Liveries/SAS.png",
+      "slot": "House",
+      "candidate": true
+    },
+    {
+      "model": "A343",
+      "id": "SWR",
+      "name": "Swiss",
+      "source": "FGMEMBERS/A340-313X",
+      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
+      "path": "Models/Liveries/SWR.png",
+      "slot": "House",
+      "candidate": true
+    },
+    {
+      "model": "A343",
+      "id": "THY",
+      "name": "Turkish Airlines",
+      "source": "FGMEMBERS/A340-313X",
+      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
+      "path": "Models/Liveries/THY.png",
+      "slot": "House",
+      "candidate": true
+    },
+    {
+      "model": "A343",
+      "id": "VIR",
+      "name": "Virgin Atlantic",
+      "source": "FGMEMBERS/A340-313X",
+      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
+      "path": "Models/Liveries/VIR.png",
+      "slot": "House",
+      "candidate": true
+    },
+    {
+      "model": "A343",
+      "id": "CAL",
+      "name": "China Airlines",
+      "source": "FGMEMBERS/A340-313X",
+      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
+      "path": "Models/Liveries/CAL.png",
+      "slot": "House",
+      "candidate": true
+    },
+    {
+      "model": "A343",
+      "id": "XAX",
+      "name": "AirAsia X",
+      "source": "FGMEMBERS/A340-313X",
+      "ref": "516adc0039659a01dbd96763dca62d80af84a6f5",
+      "path": "Models/Liveries/9M-XAB.png",
+      "slot": "House",
+      "candidate": true
+    },
+    {
+      "model": "A346",
+      "id": "DLH",
+      "name": "Lufthansa",
+      "source": "FGMEMBERS/A340-600HGW",
+      "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
+      "path": "Models/Liveries/DLH.png",
+      "slot": "Default",
+      "candidate": true
+    },
+    {
+      "model": "A346",
+      "id": "ETD",
+      "name": "Etihad",
+      "source": "FGMEMBERS/A340-600HGW",
+      "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
+      "path": "Models/Liveries/ETD.png",
+      "slot": "Default",
+      "candidate": true
+    },
+    {
+      "model": "A346",
+      "id": "IBE",
+      "name": "Iberia",
+      "source": "FGMEMBERS/A340-600HGW",
+      "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
+      "path": "Models/Liveries/IBE.png",
+      "slot": "Default",
+      "candidate": true
+    },
+    {
+      "model": "A346",
+      "id": "IBE-NEW",
+      "name": "Iberia newer scheme",
+      "source": "FGMEMBERS/A340-600HGW",
+      "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
+      "path": "Models/Liveries/IBEN.png",
+      "slot": "Default",
+      "candidate": true
+    },
+    {
+      "model": "A346",
+      "id": "QTR",
+      "name": "Qatar Airways",
+      "source": "FGMEMBERS/A340-600HGW",
+      "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
+      "path": "Models/Liveries/QTR.png",
+      "slot": "Default",
+      "candidate": true
+    },
+    {
+      "model": "A346",
+      "id": "SAA",
+      "name": "South African Airways",
+      "source": "FGMEMBERS/A340-600HGW",
+      "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
+      "path": "Models/Liveries/SAA.png",
+      "slot": "Default",
+      "candidate": true
+    },
+    {
+      "model": "A346",
+      "id": "THA",
+      "name": "Thai Airways",
+      "source": "FGMEMBERS/A340-600HGW",
+      "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
+      "path": "Models/Liveries/THA.png",
+      "slot": "Default",
+      "candidate": true
+    },
+    {
+      "model": "A346",
+      "id": "VIR",
+      "name": "Virgin Atlantic",
+      "source": "FGMEMBERS/A340-600HGW",
+      "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
+      "path": "Models/Liveries/VIR.png",
+      "slot": "Default",
+      "candidate": true
+    },
+    {
+      "model": "A346",
+      "id": "CES",
+      "name": "China Eastern",
+      "source": "FGMEMBERS/A340-600HGW",
+      "ref": "126f2329a711f6cd5ed4aa1dec893279801c6aa4",
+      "path": "Models/Liveries/CES.png",
+      "slot": "Default",
+      "candidate": true
+    },
+    {
+      "model": "A359",
+      "id": "AFR",
+      "name": "Air France",
+      "source": "FGMEMBERS/A350XWB",
+      "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
+      "path": "Models/Liveries/AFR.png",
+      "slot": "a350xwb",
+      "candidate": true
+    },
+    {
+      "model": "A359",
+      "id": "CPA",
+      "name": "Cathay Pacific",
+      "source": "FGMEMBERS/A350XWB",
+      "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
+      "path": "Models/Liveries/CPA.png",
+      "slot": "a350xwb",
+      "candidate": true
+    },
+    {
+      "model": "A359",
+      "id": "ETH",
+      "name": "Ethiopian Airlines",
+      "source": "FGMEMBERS/A350XWB",
+      "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
+      "path": "Models/Liveries/ETH.png",
+      "slot": "a350xwb",
+      "candidate": true
+    },
+    {
+      "model": "A359",
+      "id": "FIN",
+      "name": "Finnair",
+      "source": "FGMEMBERS/A350XWB",
+      "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
+      "path": "Models/Liveries/FIN.png",
+      "slot": "a350xwb",
+      "candidate": true
+    },
+    {
+      "model": "A359",
+      "id": "HVN",
+      "name": "Vietnam Airlines",
+      "source": "FGMEMBERS/A350XWB",
+      "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
+      "path": "Models/Liveries/HVN.png",
+      "slot": "a350xwb",
+      "candidate": true
+    },
+    {
+      "model": "A359",
+      "id": "QTR",
+      "name": "Qatar Airways",
+      "source": "FGMEMBERS/A350XWB",
+      "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
+      "path": "Models/Liveries/QTR.png",
+      "slot": "a350xwb",
+      "candidate": true
+    },
+    {
+      "model": "A359",
+      "id": "TAM",
+      "name": "TAM Airlines",
+      "source": "FGMEMBERS/A350XWB",
+      "ref": "04da937ab1ba0b07dabfd71d91aa33eb38316b90",
+      "path": "Models/Liveries/TAM-MSBCustom.png",
+      "slot": "a350xwb",
+      "candidate": true
+    },
+    {
+      "model": "B736",
+      "id": "AUA",
+      "name": "Austrian Airlines",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-600/AUA-600.png",
+      "slot": "737-600",
+      "candidate": true
+    },
+    {
+      "model": "B736",
+      "id": "CCA",
+      "name": "Air China",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-600/CCA-600.png",
+      "slot": "737-600",
+      "candidate": true
+    },
+    {
+      "model": "B736",
+      "id": "SAS",
+      "name": "Scandinavian Airlines",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-600/SAS-600.png",
+      "slot": "737-600",
+      "candidate": true
+    },
+    {
+      "model": "B736",
+      "id": "WJA",
+      "name": "WestJet",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-600/WJA-600.png",
+      "slot": "737-600",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "AAH",
+      "name": "Aloha Airlines",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-700/AAH.png",
+      "slot": "737-700",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "ARE",
+      "name": "Aires",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-700/ARE.png",
+      "slot": "737-700",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "ARG",
+      "name": "Aerolineas Argentinas",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-700/ARG-700.png",
+      "slot": "737-700",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "BER",
+      "name": "Air Berlin",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-700/BER.png",
+      "slot": "737-700",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "COA-SA",
+      "name": "Continental Star Alliance",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-700/COA-SA-700.png",
+      "slot": "737-700",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "DAL",
+      "name": "Delta Air Lines",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-700/DAL-700.png",
+      "slot": "737-700",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "EZY",
+      "name": "easyJet",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-700/EZY-700.png",
+      "slot": "737-700",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "GLO",
+      "name": "GOL",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-700/GOL-700.png",
+      "slot": "737-700",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "KAL",
+      "name": "Korean Air",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-700/KAL-700.png",
+      "slot": "737-700",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "SWA",
+      "name": "Southwest Airlines",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-700/SWA-700.png",
+      "slot": "737-700",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "TRS",
+      "name": "AirTran",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-700/TRS-700.png",
+      "slot": "737-700",
+      "candidate": true
+    },
+    {
+      "model": "B737",
+      "id": "VOZ",
+      "name": "Virgin Australia",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-700/VOZ-700.png",
+      "slot": "737-700",
+      "candidate": true
+    },
+    {
+      "model": "B739",
+      "id": "ASA",
+      "name": "Alaska Airlines",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-900/ASA-900.png",
+      "slot": "737-900",
+      "candidate": true
+    },
+    {
+      "model": "B739",
+      "id": "COA",
+      "name": "Continental Airlines",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-900/COA.png",
+      "slot": "737-900",
+      "candidate": true
+    },
+    {
+      "model": "B739",
+      "id": "JAI",
+      "name": "Jet Airways",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-900/JAI.png",
+      "slot": "737-900",
+      "candidate": true
+    },
+    {
+      "model": "B739",
+      "id": "KAL",
+      "name": "Korean Air",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-900/KAL-900.png",
+      "slot": "737-900",
+      "candidate": true
+    },
+    {
+      "model": "B739",
+      "id": "KLM",
+      "name": "KLM",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-900/KLM.png",
+      "slot": "737-900",
+      "candidate": true
+    },
+    {
+      "model": "B739",
+      "id": "LNI",
+      "name": "Lion Air",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-900/LNI-900.png",
+      "slot": "737-900",
+      "candidate": true
+    },
+    {
+      "model": "B739",
+      "id": "SHY",
+      "name": "Sky Airlines",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-900/SHY.png",
+      "slot": "737-900",
+      "candidate": true
+    },
+    {
+      "model": "B739",
+      "id": "TFL",
+      "name": "TUI fly Netherlands",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-900/TFL-900.png",
+      "slot": "737-900",
+      "candidate": true
+    },
+    {
+      "model": "B739",
+      "id": "UAL",
+      "name": "United Airlines",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-900/UAL-900.png",
+      "slot": "737-900",
+      "candidate": true
+    },
+    {
+      "model": "B739",
+      "id": "UAL-ECO",
+      "name": "United eco scheme",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-900/UAL-eco.png",
+      "slot": "737-900",
+      "candidate": true
+    },
+    {
+      "model": "B739",
+      "id": "UTA",
+      "name": "UTair",
+      "source": "FGMEMBERS/737NG",
+      "ref": "36e9efe73960fe02b7ec7d626713a4bae713ba23",
+      "path": "Models/Liveries-900/UTA-900.png",
+      "slot": "737-900",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "AFR",
+      "name": "Air France",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/AFR.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "AIC",
+      "name": "Air India",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/AIC.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "BAW",
+      "name": "British Airways",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/BAW.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "CAL",
+      "name": "China Airlines",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/CAL.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "CCA",
+      "name": "Air China",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/CCA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "CPA",
+      "name": "Cathay Pacific",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/CPA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "DAL",
+      "name": "Delta Air Lines",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/DAL.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "DLH",
+      "name": "Lufthansa",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/DLH.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "EVA",
+      "name": "EVA Air",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/EVA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "GIA",
+      "name": "Garuda Indonesia",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/GIA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "ANA-8957",
+      "name": "ANA JA8957",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/JA8957.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "ANA-8958",
+      "name": "ANA JA8958",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/JA8958.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "JAL",
+      "name": "Japan Airlines",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/JAL.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "KAL",
+      "name": "Korean Air",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/KAL.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "KLM",
+      "name": "KLM",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/KLM.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "MAS",
+      "name": "Malaysia Airlines",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/MAS.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "QFA",
+      "name": "Qantas",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/QFA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "SAA",
+      "name": "South African Airways",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/SAA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "SIA",
+      "name": "Singapore Airlines",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/SIA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "SVA",
+      "name": "Saudia",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/SVA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "UAL",
+      "name": "United Airlines",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/UAL.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "VIR",
+      "name": "Virgin Atlantic",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/VIR.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "SIA-SPK",
+      "name": "Singapore Airlines 9V-SPK",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/9V-SPK.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B744",
+      "id": "THA",
+      "name": "Thai Airways",
+      "source": "FGMEMBERS/747-400",
+      "ref": "887ff4746c373e7167e664457200165fb6dfaa22",
+      "path": "Models/Liveries/HS-TGW.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B748",
+      "id": "CCA",
+      "name": "Air China",
+      "source": "FGMEMBERS/747-8i",
+      "ref": "6f010e51868bfebfda5d7bebcdd329fdb0167f3b",
+      "path": "Models/Liveries/748I/CCA.png",
+      "slot": "fuselage",
+      "candidate": true
+    },
+    {
+      "model": "B748",
+      "id": "DLH",
+      "name": "Lufthansa",
+      "source": "FGMEMBERS/747-8i",
+      "ref": "6f010e51868bfebfda5d7bebcdd329fdb0167f3b",
+      "path": "Models/Liveries/748I/DLH.png",
+      "slot": "fuselage",
+      "candidate": true
+    },
+    {
+      "model": "B748",
+      "id": "DLH-RETRO",
+      "name": "Lufthansa retro",
+      "source": "FGMEMBERS/747-8i",
+      "ref": "6f010e51868bfebfda5d7bebcdd329fdb0167f3b",
+      "path": "Models/Liveries/748I/DLH_retro.png",
+      "slot": "fuselage",
+      "candidate": true
+    },
+    {
+      "model": "B748",
+      "id": "DLH-NEW",
+      "name": "Lufthansa new livery",
+      "source": "FGMEMBERS/747-8i",
+      "ref": "6f010e51868bfebfda5d7bebcdd329fdb0167f3b",
+      "path": "Models/Liveries/748I/Lufthansa_fuselage_new.png",
+      "slot": "fuselage",
+      "candidate": true
+    },
+    {
+      "model": "B748",
+      "id": "KAL",
+      "name": "Korean Air",
+      "source": "FGMEMBERS/747-8i",
+      "ref": "6f010e51868bfebfda5d7bebcdd329fdb0167f3b",
+      "path": "Models/Liveries/748I/Korean_fuselage.png",
+      "slot": "fuselage",
+      "candidate": true
+    },
+    {
+      "model": "B752",
+      "id": "AAL",
+      "name": "American Airlines",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/AAL-new.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B752",
+      "id": "BAW",
+      "name": "British Airways",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/BAW.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B752",
+      "id": "CCA",
+      "name": "Air China",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/CCA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B752",
+      "id": "COA",
+      "name": "Continental Airlines",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/COA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B752",
+      "id": "DAL",
+      "name": "Delta widget",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/DAL-widget.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B752",
+      "id": "FIN",
+      "name": "Finnair",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/FIN.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B752",
+      "id": "KLM",
+      "name": "KLM",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/KLM.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B752",
+      "id": "SVA",
+      "name": "Saudia",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/SVA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B752",
+      "id": "UAL",
+      "name": "United Airlines",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/UAL.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B752",
+      "id": "ICE",
+      "name": "Icelandair",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/Liveries/ICE.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B753",
+      "id": "BLN",
+      "name": "BLN",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/BLN-300.png",
+      "slot": "BLN-300,CFG-300,BOE",
+      "candidate": true
+    },
+    {
+      "model": "B753",
+      "id": "CFG",
+      "name": "Condor",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/CFG-300.png",
+      "slot": "BLN-300,CFG-300,BOE",
+      "candidate": true
+    },
+    {
+      "model": "B753",
+      "id": "CFG-NEW",
+      "name": "Condor new livery",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/CFG-300-New.png",
+      "slot": "BLN-300,CFG-300,BOE",
+      "candidate": true
+    },
+    {
+      "model": "B753",
+      "id": "UAL",
+      "name": "United Airlines",
+      "source": "FGMEMBERS/757-200",
+      "ref": "873a9a12ec1a2451ece37dff3bc1fbc888615042",
+      "path": "Models/UAL-300.png",
+      "slot": "BLN-300,CFG-300,BOE",
+      "candidate": true
+    },
+    {
+      "model": "B762",
+      "id": "AVA",
+      "name": "Avianca",
+      "source": "FGMEMBERS/767",
+      "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
+      "path": "Models/Liveries/767-200/AVA.png",
+      "slot": "DAL",
+      "candidate": true
+    },
+    {
+      "model": "B762",
+      "id": "CCA",
+      "name": "Air China",
+      "source": "FGMEMBERS/767",
+      "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
+      "path": "Models/Liveries/767-200/CCA.png",
+      "slot": "DAL",
+      "candidate": true
+    },
+    {
+      "model": "B762",
+      "id": "DAL",
+      "name": "Delta Air Lines",
+      "source": "FGMEMBERS/767",
+      "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
+      "path": "Models/Liveries/767-200/DAL.png",
+      "slot": "DAL",
+      "candidate": true
+    },
+    {
+      "model": "B762",
+      "id": "JAL",
+      "name": "Japan Airlines",
+      "source": "FGMEMBERS/767",
+      "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
+      "path": "Models/Liveries/767-200/JAL.png",
+      "slot": "DAL",
+      "candidate": true
+    },
+    {
+      "model": "B762",
+      "id": "LOT",
+      "name": "LOT Polish Airlines",
+      "source": "FGMEMBERS/767",
+      "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
+      "path": "Models/Liveries/767-200/LOT.png",
+      "slot": "DAL",
+      "candidate": true
+    },
+    {
+      "model": "B762",
+      "id": "RBA",
+      "name": "Royal Brunei Airlines",
+      "source": "FGMEMBERS/767",
+      "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
+      "path": "Models/Liveries/767-200/RBA.png",
+      "slot": "DAL",
+      "candidate": true
+    },
+    {
+      "model": "B762",
+      "id": "DAL-RETRO",
+      "name": "Delta historical",
+      "source": "FGMEMBERS/767",
+      "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
+      "path": "Models/Liveries/767-200/DAL_1962-1997.png",
+      "slot": "DAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "ANA",
+      "name": "All Nippon Airways",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/ANA.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "JAL",
+      "name": "Japan Airlines",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/JAL.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "ACA",
+      "name": "Air Canada",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/ACA.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "AFR",
+      "name": "Air France",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/AFR.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "AMX",
+      "name": "Aeromexico",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/AMX.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "ANZ",
+      "name": "Air New Zealand",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/ANZ.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "AUA",
+      "name": "Austrian Airlines",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/AUA.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "AVA",
+      "name": "Avianca",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/AVA.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "BAW",
+      "name": "British Airways",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/BAW.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "CCA",
+      "name": "Air China",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/CCA.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "DAL",
+      "name": "Delta Air Lines",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/DAL.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "ETD",
+      "name": "Etihad",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/ETD.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "ETH",
+      "name": "Ethiopian Airlines",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/ETH.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "KLM",
+      "name": "KLM",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/KLM.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "LAN",
+      "name": "LAN Airlines",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/LAN.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "LOT",
+      "name": "LOT Polish Airlines",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/LOT.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "QFA",
+      "name": "Qantas",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/QFA.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "UAL",
+      "name": "United Airlines",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/UAL.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B763",
+      "id": "DHK",
+      "name": "DHL Air",
+      "source": "FGMEMBERS/767-300",
+      "ref": "2afcefc662fa815fd3a369d23433dddd337e646c",
+      "path": "Models/Liveries/DHK.png",
+      "slot": "BOE,DAL,AAL",
+      "candidate": true
+    },
+    {
+      "model": "B764",
+      "id": "DAL",
+      "name": "Delta Air Lines",
+      "source": "FGMEMBERS/767",
+      "ref": "a31798b2f666e04d11ad2d94e904a7426523cc64",
+      "path": "Models/Liveries/767-400ER/DAL.png",
+      "slot": "DAL",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "AAL",
+      "name": "American Airlines",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/AAL.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "ACA",
+      "name": "Air Canada",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/ACA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "AFR",
+      "name": "Air France",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/AFR.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "ANA",
+      "name": "All Nippon Airways",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/ANA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "ANA-SA",
+      "name": "ANA Star Alliance",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/ANA-SA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "AIC",
+      "name": "Air India",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/AIC.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "AFL",
+      "name": "Aeroflot",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/AFL.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "ANZ",
+      "name": "Air New Zealand",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/ANZ.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "AUA",
+      "name": "Austrian Airlines",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/AUA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "AZA",
+      "name": "Alitalia",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/AZA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "CCA",
+      "name": "Air China",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/CCA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "CPA",
+      "name": "Cathay Pacific",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/CPA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "DAL",
+      "name": "Delta Air Lines",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/DAL.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "JAL",
+      "name": "Japan Airlines",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/JAL.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "JAL-ECO",
+      "name": "JAL Eco",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/JAL-eco.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "JAL-ONE",
+      "name": "JAL oneworld",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/JAL-one.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "KAL",
+      "name": "Korean Air",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/KAL.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "KLM",
+      "name": "KLM",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/KLM.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "MAS",
+      "name": "Malaysia Airlines",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/MAS.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "QTR",
+      "name": "Qatar Airways",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/QTR.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "SIA",
+      "name": "Singapore Airlines",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/SIA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "SVA",
+      "name": "Saudia",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/SVA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "CSN",
+      "name": "China Southern",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/CSN.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B772",
+      "id": "BAW-WAVES",
+      "name": "British Airways waves",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-200/BAW-waves.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "AAL",
+      "name": "American Airlines",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/AAL.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "ACA",
+      "name": "Air Canada",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/ACA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "AFL",
+      "name": "Aeroflot",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/AFL.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "AFR",
+      "name": "Air France",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/AFR.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "ANA",
+      "name": "All Nippon Airways",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/ANA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "ANA-731A",
+      "name": "ANA JA731A",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/ANA-JA731A.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "ANZ",
+      "name": "Air New Zealand",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/ANZ.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "BAW",
+      "name": "British Airways",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/BAW.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "CCA",
+      "name": "Air China",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/CCA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "CPA",
+      "name": "Cathay Pacific",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/CPA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "CPA-ONE",
+      "name": "Cathay Pacific oneworld",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/CPA-one.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "ETD",
+      "name": "Etihad",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/ETD.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "EVA",
+      "name": "EVA Air",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/EVA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "JAL",
+      "name": "Japan Airlines",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/JAL.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "JAL-ONE",
+      "name": "JAL oneworld",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/JAL-one.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "KAL",
+      "name": "Korean Air",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/KAL.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "KLM",
+      "name": "KLM",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/KLM.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "KLM-ORANGE",
+      "name": "KLM Orange Pride",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/KLM-Orange-Pride.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "KLM-NEW",
+      "name": "KLM new livery",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/KLM-New-livery.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "QTR",
+      "name": "Qatar Airways",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/QTR.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "SIA",
+      "name": "Singapore Airlines",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/SIA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "THA",
+      "name": "Thai Airways",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/THA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "THY",
+      "name": "Turkish Airlines",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/THY.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "UAE",
+      "name": "Emirates",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/UAE.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "PAL",
+      "name": "Philippine Airlines",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/PAL.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B773",
+      "id": "SVA",
+      "name": "Saudia",
+      "source": "FGMEMBERS/777",
+      "ref": "371a354e5805c3c54afac926fea16bb19ea71fda",
+      "path": "Models/Liveries-300/SVA.png",
+      "slot": "BOE,paint1",
+      "candidate": true
+    },
+    {
+      "model": "B789",
+      "id": "ACA",
+      "name": "Air Canada",
+      "source": "FGMEMBERS/787-9",
+      "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
+      "path": "Models/Liveries/ACA-new-livery.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B789",
+      "id": "ANA",
+      "name": "All Nippon Airways",
+      "source": "FGMEMBERS/787-9",
+      "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
+      "path": "Models/Liveries/ANA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B789",
+      "id": "ANZ",
+      "name": "Air New Zealand",
+      "source": "FGMEMBERS/787-9",
+      "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
+      "path": "Models/Liveries/ANZ.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B789",
+      "id": "BAW",
+      "name": "British Airways",
+      "source": "FGMEMBERS/787-9",
+      "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
+      "path": "Models/Liveries/BAW.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B789",
+      "id": "ETD",
+      "name": "Etihad",
+      "source": "FGMEMBERS/787-9",
+      "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
+      "path": "Models/Liveries/ETD.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B789",
+      "id": "HVN",
+      "name": "Vietnam Airlines",
+      "source": "FGMEMBERS/787-9",
+      "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
+      "path": "Models/Liveries/HVN.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B789",
+      "id": "JAL",
+      "name": "Japan Airlines",
+      "source": "FGMEMBERS/787-9",
+      "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
+      "path": "Models/Liveries/JAL.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B789",
+      "id": "KLM",
+      "name": "KLM",
+      "source": "FGMEMBERS/787-9",
+      "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
+      "path": "Models/Liveries/KLM.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B789",
+      "id": "QFA",
+      "name": "Qantas",
+      "source": "FGMEMBERS/787-9",
+      "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
+      "path": "Models/Liveries/QAN.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B789",
+      "id": "UAL",
+      "name": "United Airlines",
+      "source": "FGMEMBERS/787-9",
+      "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
+      "path": "Models/Liveries/UAL.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "B789",
+      "id": "VIR",
+      "name": "Virgin Atlantic",
+      "source": "FGMEMBERS/787-9",
+      "ref": "f58fce9fa08517f2fb1c19fc39bbb11773d4473c",
+      "path": "Models/Liveries/VRA.png",
+      "slot": "BOE",
+      "candidate": true
+    },
+    {
+      "model": "AT43",
+      "id": "AXL",
+      "name": "Air Exel",
+      "source": "FGMEMBERS/ATR-42-500",
+      "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
+      "path": "Models/Liveries/AXL.png",
+      "slot": "ATR,ADL,ARN",
+      "candidate": true
+    },
+    {
+      "model": "AT43",
+      "id": "BAW",
+      "name": "British Airways",
+      "source": "FGMEMBERS/ATR-42-500",
+      "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
+      "path": "Models/Liveries/BAW.png",
+      "slot": "ATR,ADL,ARN",
+      "candidate": true
+    },
+    {
+      "model": "AT43",
+      "id": "COA-N19452",
+      "name": "Continental Express N19452",
+      "source": "FGMEMBERS/ATR-42-500",
+      "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
+      "path": "Models/Liveries/N19452.png",
+      "slot": "ATR,ADL,ARN",
+      "candidate": true
+    },
+    {
+      "model": "AT43",
+      "id": "ADL",
+      "name": "Air Dolomiti",
+      "source": "FGMEMBERS/ATR-42-500",
+      "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
+      "path": "Models/ADL.png",
+      "slot": "ATR,ADL,ARN",
+      "candidate": true
+    },
+    {
+      "model": "AT43",
+      "id": "ARN",
+      "name": "ARN",
+      "source": "FGMEMBERS/ATR-42-500",
+      "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
+      "path": "Models/ARN.png",
+      "slot": "ATR,ADL,ARN",
+      "candidate": true
+    },
+    {
+      "model": "AT43",
+      "id": "CEB",
+      "name": "Cebu Pacific",
+      "source": "FGMEMBERS/ATR-42-500",
+      "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
+      "path": "Models/CEBU.png",
+      "slot": "ATR,ADL,ARN",
+      "candidate": true
+    },
+    {
+      "model": "AT43",
+      "id": "CNA",
+      "name": "CNA",
+      "source": "FGMEMBERS/ATR-42-500",
+      "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
+      "path": "Models/CNA.png",
+      "slot": "ATR,ADL,ARN",
+      "candidate": true
+    },
+    {
+      "model": "AT43",
+      "id": "CSA",
+      "name": "Czech Airlines",
+      "source": "FGMEMBERS/ATR-42-500",
+      "ref": "dcde2008b428dff1257bd7ce9e5d09d0c2de0b4b",
+      "path": "Models/CSA.png",
+      "slot": "ATR,ADL,ARN",
+      "candidate": true
+    },
+    {
+      "model": "CRJ7",
+      "id": "ASH",
+      "name": "Mesa Airlines",
+      "source": "FGMEMBERS/CRJ700-family",
+      "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
+      "path": "Models/Liveries/CRJ700/ASH.png",
+      "slot": "CRJ700-Blank",
+      "candidate": true
+    },
+    {
+      "model": "CRJ7",
+      "id": "DAN",
+      "name": "DAN",
+      "source": "FGMEMBERS/CRJ700-family",
+      "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
+      "path": "Models/Liveries/CRJ700/DAN.png",
+      "slot": "CRJ700-Blank",
+      "candidate": true
+    },
+    {
+      "model": "CRJ7",
+      "id": "EXK",
+      "name": "EXK",
+      "source": "FGMEMBERS/CRJ700-family",
+      "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
+      "path": "Models/Liveries/CRJ700/EXK.png",
+      "slot": "CRJ700-Blank",
+      "candidate": true
+    },
+    {
+      "model": "CRJ9",
+      "id": "JZA",
+      "name": "Air Canada Jazz",
+      "source": "FGMEMBERS/CRJ700-family",
+      "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
+      "path": "Models/Liveries/CRJ900/JZA.png",
+      "slot": "CRJ900-Blank",
+      "candidate": true
+    },
+    {
+      "model": "CRJ9",
+      "id": "JZA-1",
+      "name": "Air Canada Jazz alternate 1",
+      "source": "FGMEMBERS/CRJ700-family",
+      "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
+      "path": "Models/Liveries/CRJ900/JZA-1.png",
+      "slot": "CRJ900-Blank",
+      "candidate": true
+    },
+    {
+      "model": "CRJ9",
+      "id": "JZA-2",
+      "name": "Air Canada Jazz alternate 2",
+      "source": "FGMEMBERS/CRJ700-family",
+      "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
+      "path": "Models/Liveries/CRJ900/JZA-2.png",
+      "slot": "CRJ900-Blank",
+      "candidate": true
+    },
+    {
+      "model": "CRJ9",
+      "id": "JZA-3",
+      "name": "Air Canada Jazz alternate 3",
+      "source": "FGMEMBERS/CRJ700-family",
+      "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
+      "path": "Models/Liveries/CRJ900/JZA-3.png",
+      "slot": "CRJ900-Blank",
+      "candidate": true
+    },
+    {
+      "model": "CRJ9",
+      "id": "SKW",
+      "name": "SkyWest Airlines",
+      "source": "FGMEMBERS/CRJ700-family",
+      "ref": "4862db2fe6e4ebab817ccf387c63f847bcf49c5a",
+      "path": "Models/Liveries/CRJ900/SKW.png",
+      "slot": "CRJ900-Blank",
+      "candidate": true
+    },
+    {
+      "model": "BCS1",
+      "id": "SWR",
+      "name": "Swiss",
+      "source": "FGMEMBERS/CSeries",
+      "ref": "1b67de5144810691152226a24139a2234c3e2257",
+      "path": "Models/Liveries/CS100/swiss.png",
+      "slot": "cs100",
+      "candidate": true
+    },
+    {
+      "model": "BCS3",
+      "id": "BTI",
+      "name": "airBaltic",
+      "source": "FGMEMBERS/CSeries",
+      "ref": "1b67de5144810691152226a24139a2234c3e2257",
+      "path": "Models/Liveries/CS300/BTI.png",
+      "slot": "cs300",
+      "candidate": true
+    },
+    {
+      "model": "BAE146",
+      "id": "BCY",
+      "name": "CityJet",
+      "source": "FGMEMBERS/Jumbolino",
+      "ref": "611c98ddc5a2e71e41363c3f6a263dad39188aba",
+      "path": "Models/Liveries/BCY.png",
+      "slot": "EWG,FRAJA4",
+      "candidate": true
+    },
+    {
+      "model": "BAE146",
+      "id": "EWG",
+      "name": "Eurowings",
+      "source": "FGMEMBERS/Jumbolino",
+      "ref": "611c98ddc5a2e71e41363c3f6a263dad39188aba",
+      "path": "Models/Liveries/EWG.png",
+      "slot": "EWG,FRAJA4",
+      "candidate": true
+    },
+    {
+      "model": "BAE146",
+      "id": "LMI",
+      "name": "LMI",
+      "source": "FGMEMBERS/Jumbolino",
+      "ref": "611c98ddc5a2e71e41363c3f6a263dad39188aba",
+      "path": "Models/Liveries/LMI.png",
+      "slot": "EWG,FRAJA4",
+      "candidate": true
+    },
+    {
+      "model": "BAE146",
+      "id": "SWR",
+      "name": "Swiss",
+      "source": "FGMEMBERS/Jumbolino",
+      "ref": "611c98ddc5a2e71e41363c3f6a263dad39188aba",
+      "path": "Models/Liveries/SWR.png",
+      "slot": "EWG,FRAJA4",
+      "candidate": true
     }
   ]
 }
