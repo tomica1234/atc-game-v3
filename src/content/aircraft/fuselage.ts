@@ -1,6 +1,39 @@
 import * as T from 'three';
-import { fairSections } from '../../tower/windshield';
-type Section = [number, number, number, number];
+export type Section = [number, number, number, number];
+
+// Longitudinal station arcs become the two halves of the fuselage. A monotone
+// cubic through each measurement rounds the radome without overshooting the
+// cylindrical cabin or introducing a negative radius at the tip.
+export function fairSections(samples: Section[]): Section[] {
+  const points: Section[] = [];
+  const slope = (a: Section, b: Section, k: number): number => (b[k]! - a[k]!) / (b[0] - a[0]);
+  function tangent(i: number, k: number): number {
+    if (!i) return slope(samples[0]!, samples[1]!, k);
+    if (i === samples.length - 1) return slope(samples[i - 1]!, samples[i]!, k);
+    const a = slope(samples[i - 1]!, samples[i]!, k),
+      b = slope(samples[i]!, samples[i + 1]!, k);
+    return a * b > 0 ? (2 * a * b) / (a + b) : 0;
+  }
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1]!,
+      b = samples[i]!,
+      width = b[0] - a[0];
+    const steps = a[0] < -12 ? 5 : a[0] > 6 ? 3 : 1;
+    points.push(a);
+    for (let j = 1; j < steps; j++) {
+      const t = j / steps,
+        f = t * t * (3 - 2 * t);
+      const values = [a[0] + width * t];
+      for (let k = 1; k < 4; k++) {
+        const derivative = t * (1 - t) * ((1 - t) * tangent(i - 1, k) - t * tangent(i, k));
+        values.push(a[k]! + (b[k]! - a[k]!) * f + width * derivative);
+      }
+      points.push(values as Section);
+    }
+  }
+  points.push(samples.at(-1)!);
+  return points;
+}
 
 /** Generate the same UV-mapped hull from arbitrary longitudinal cross sections. */
 export function fuselageGeometry(stations: Section[]): T.BufferGeometry {

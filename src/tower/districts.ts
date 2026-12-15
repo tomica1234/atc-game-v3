@@ -85,9 +85,9 @@ export async function districts(
   };
   const version = read();
   if (version !== (ground ? 2 : 1)) throw new Error('Unknown district format');
-  const precision = ground ? 2 : 8,
-    centreX = ground ? -8000 : 1600,
-    centreZ = ground ? 0 : 500;
+  const packing = activeAirport.cityPacking;
+  if (!packing) throw new Error('Missing city mesh packing definition');
+  const [centreX, centreZ, precision] = ground ? packing.skyline : packing.urban;
   const groups = read(),
     covered = new Set<number>();
   const material = surfaces(evening);

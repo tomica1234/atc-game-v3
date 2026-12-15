@@ -55,3 +55,8 @@ OSM/PLATEAU data formats. The example `rjoo-geodata.json` captures the original
 Itami projection, geographic bounds, runway footprints, widths and dataset URLs.
 Original commands remain wrappers. PLATEAU import requires compatible Draco
 mesh and feature-ID formats; other releases may require a decoder adapter.
+
+Fuselage and wing generators now live in `src/content/aircraft`, with separate
+cross-section data and independent flap, spoiler and flex morph targets. Existing
+engine, tail, gear and livery assembly still has model-specific branches. City
+mesh packing settings must match the importer configuration.

@@ -101,7 +101,10 @@ function relief(
   const altitude = (x: number, z: number, u: number, v: number): number =>
     terrain
       ? (height(u, v) - terrain.elevation) *
-          smooth((Math.hypot(x - terrain.center[0], z - terrain.center[1]) - terrain.flatRadius) / terrain.blend) -
+          smooth(
+            (Math.hypot(x - terrain.center[0], z - terrain.center[1]) - terrain.flatRadius) /
+              terrain.blend,
+          ) -
         0.36
       : height(u, v) - 0.36;
   function ground(x: number, z: number): number {

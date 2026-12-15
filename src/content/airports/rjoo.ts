@@ -288,6 +288,7 @@ export const RJOO_PROFILE: AirportProfile = {
     z: [1422.80846, -1415.28891, 0.15694, -0.154121, 0.306816],
   },
   tower: [1788.4, 773.5],
+  cityPacking: { urban: [1600, 500, 8], skyline: [-8000, 0, 2] },
   terrain: { elevation: 11, center: [1600, 270], flatRadius: 4580, blend: 2100 },
   runwayEnds: [
     { id: '32L', reciprocal: '14R', physicalId: '32L', parallel: '32R' },
