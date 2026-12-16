@@ -19,7 +19,6 @@ function create(type: Aircraft, company: Airline, compact: boolean): T.Group {
   procedural.name = 'procedural';
   procedural.scale.setScalar(lengths[type] / 38);
   model.add(procedural);
-  attachRealAircraft(model, type, lengths[type], height(type));
   return model;
 }
 function animator(model: T.Group) {
@@ -126,7 +125,17 @@ export function fleet(
     const illuminate = aircraftLighting(model, p.type, evening);
     const tractor = !p.arriving ? tow(scene, p) : null;
     scene.add(low, model);
-    return { p, model, animate, illuminate, tractor, low, lowGear, shade: contact(p.type) };
+    return {
+      p,
+      model,
+      animate,
+      illuminate,
+      tractor,
+      low,
+      lowGear,
+      shade: contact(p.type),
+      sourceRequested: false,
+    };
   });
   const stationary = apronAircraft
     .filter(([id]) => !game.planes.some((p) => p.spot === id))
@@ -145,7 +154,7 @@ export function fleet(
       shade.position.set(x, 0.015, z);
       shade.rotation.order = 'YXZ';
       shade.rotation.y = model.rotation.y;
-      return { model, low };
+      return { model, low, type, sourceRequested: false };
     });
   const update = (
     camera: T.PerspectiveCamera,
@@ -156,12 +165,18 @@ export function fleet(
     contactSmoke();
     const eye = camera.position;
     if (lamp) lamp.visible = false;
-    for (const { model, low } of stationary) {
+    for (const parked of stationary) {
+      const { model, low } = parked;
       const dist = model.position.distanceToSquared(eye);
       low.visible = dist > 174 ** 2;
       model.visible = !low.visible;
+      if (!parked.sourceRequested && !low.visible) {
+        parked.sourceRequested = true;
+        attachRealAircraft(model, parked.type, lengths[parked.type], height(parked.type));
+      }
     }
-    for (const { p, model, low, lowGear, tractor, shade, animate, illuminate } of active) {
+    for (const aircraft of active) {
+      const { p, model, low, lowGear, tractor, shade, animate, illuminate } = aircraft;
       if ((p.arriving && p.release > t) || (!p.arriving && p.phase === 'done' && p.end + 60 < t)) {
         low.visible = model.visible = shade.visible = false;
         continue;
@@ -173,6 +188,10 @@ export function fleet(
       const dist = eye.distanceTo(model.position);
       const high = dist < 210 || p === focus || dist * camera.fov < 3600;
       low.visible = !high;
+      if (high && !aircraft.sourceRequested) {
+        aircraft.sourceRequested = true;
+        attachRealAircraft(model, p.type, lengths[p.type], height(p.type));
+      }
       lowGear.visible = a.gear > 0.4;
       model.visible = high && !(forward && focus === p);
       if (model.visible) {
