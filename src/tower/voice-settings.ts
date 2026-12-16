@@ -36,15 +36,15 @@ export function bindVoicePicker(root: HTMLElement, o: Options, changed: () => vo
       reset();
       return;
     }
-    voice?.setOptions({ muted: o.muted, volume: o.volume, rate: o.tempo });
     for (const role of roles) {
       const button = box.querySelector<HTMLButtonElement>('[data-sample="' + role + '"]')!;
       button.onclick = () => {
         stop();
-        if (!o.volume) {
-          caption.textContent = '無線音量を上げて試聴してください。';
+        if (o.muted || !o.volume) {
+          caption.textContent = '無線をオンにして試聴してください。';
           return;
         }
+        voice?.setOptions({ muted: false, volume: o.volume, rate: o.tempo });
         const controller = role === 'controller';
         const text = controller
           ? 'All Nippon two zero two, runway three two right, cleared to land.'
