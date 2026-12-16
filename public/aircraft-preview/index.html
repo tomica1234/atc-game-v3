@@ -43,8 +43,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=id=>document.getElementById(id);
 const status=(s,error=false)=>{$('status').textContent=s;$('status').dataset.error=String(error);};
 const raw=(repo,ref,path)=>'https://raw.githubusercontent.com/'+repo+'/'+ref+'/'+path.split('/').map(encodeURIComponent).join('/');
-const get=async url=>{const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status+' '+url);return r;};
-const catalog=await (await get('./catalog.json')).json();
+const get=async (url,options)=>{const r=await fetch(url,options);if(!r.ok)throw Error('HTTP '+r.status+' '+url);return r;};
+const catalog=await (await get('./catalog.json',{cache:'no-cache'})).json();
 const model=$('model'),paint=$('paint'),slot=$('slot'),upload=$('upload'),host=$('stage');
 const add=(el,value,text=value)=>el.add(new Option(text,value));
 for(const m of catalog.models){const n=catalog.liveries.filter(l=>l.model===m.id).length;add(model,m.id,m.id+(m.name?' '+m.name:'')+'  ·  '+n+' 塗装');}
@@ -55,15 +55,16 @@ const gltf=new GLTFLoader(),texLoader=new T.TextureLoader();
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.setClearColor('#b4c2d0');host.append(renderer.domElement);
-const scene=new T.Scene(),camera=new T.OrthographicCamera(-23,23,23,-23,.1,1000),controls=new OrbitControls(camera,renderer.domElement);
+const scene=new T.Scene(),aircraftLayer=new T.Group(),camera=new T.OrthographicCamera(-23,23,23,-23,.1,1000),controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.minZoom=.25;controls.maxZoom=10;
+scene.add(aircraftLayer);
 scene.add(new T.HemisphereLight('#f0f7ff','#68778c',2.5));
 for(const [color,intensity,pos] of [['#fff2e0',3,[-22,38,-29]],['#c9dcff',1.4,[25,14,18]]]){const light=new T.DirectionalLight(color,intensity);light.position.set(...pos);scene.add(light);}
 function resize(){const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),r=w/h;renderer.setSize(w,h);camera.left=-23*Math.max(1,r);camera.right=-camera.left;camera.top=23*Math.max(1,1/r);camera.bottom=-camera.top;camera.updateProjectionMatrix();}
 function view(name){const positions={perspective:[50,23,-62],front:[0,0,-90],side:[90,0,0],opposite:[-90,0,0],top:[0,90,.01],rear:[0,0,90]};camera.position.set(...(positions[name]||positions.perspective));controls.target.set(0,0,0);camera.lookAt(controls.target);controls.update();}
 new ResizeObserver(resize).observe(host);resize();view('perspective');
 renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
-// Convert legacy GLB 1 in memory. No third-party binary is stored on Pages.
+// Convert the source GLB 1 assets in memory before displaying them.
 function upgrade(data,id){
  const d=new DataView(data);if(d.getUint32(0,true)!==0x46546c67||d.getUint32(8,true)!==data.byteLength)throw Error('Invalid GLB');
  const version=d.getUint32(4,true);if(version===2)return data;
@@ -107,41 +108,64 @@ function upgrade(data,id){
  dv.setUint32(0,0x46546c67,true);dv.setUint32(4,2,true);dv.setUint32(8,total,true);dv.setUint32(12,jp,true);dv.setUint32(16,0x4e4f534a,true);
  bytes.fill(32,20,20+jp);bytes.set(js,20);dv.setUint32(20+jp,bp,true);dv.setUint32(24+jp,0x004e4942,true);bytes.set(bin,28+jp);return b;
 }
-let current,request=0,paintRequest=0;
-function dispose(obj){obj.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of [].concat(o.material)){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}}});for(const tex of obj.activeTextures||[])tex.dispose();}
-async function load(){
- const id=model.value,token=++request;++paintRequest;
- document.body.removeAttribute('data-model-ready');document.body.removeAttribute('data-paint-ready');
- paint.disabled=slot.disabled=upload.disabled=$('manual-paint').disabled=true;paint.replaceChildren();slot.replaceChildren();
- status('機体を読み込み中…');
- if(current){scene.remove(current.group);dispose(current);current=undefined;}
+let current,modelRequest,paintRequest=0;
+function dispose(group){
+ const resources=new Set();
+ group.traverse(o=>{
+  if(!o.isMesh)return;
+  resources.add(o.geometry);
+  for(const m of [].concat(o.material)){
+   resources.add(m);
+   for(const value of Object.values(m))if(value?.isTexture)resources.add(value);
+  }
+ });
+ for(const resource of resources)resource.dispose();
+}
+async function load(requestedPaint){
+ const id=model.value;
+ modelRequest?.abort();
+ modelRequest=new AbortController();
+ const {signal}=modelRequest;
+ ++paintRequest;
+ for(const key of ['modelReady','paintReady','slots','paintSlots'])delete document.body.dataset[key];
+ paint.disabled=slot.disabled=upload.disabled=$('manual-paint').disabled=true;
+ paint.replaceChildren();slot.replaceChildren();upload.value='';
+ aircraftLayer.clear();
+ if(current){restore(current);dispose(current.group);current=undefined;}
+ renderer.render(scene,camera);
+ status(id+' を読み込み中…');
  try{
-  const m=catalog.models.find(x=>x.id===id),data=await(await get(m.local?'./'+m.file:raw(catalog.source,catalog.revision,m.file))).arrayBuffer();
+  const m=catalog.models.find(x=>x.id===id);
+  if(!m)throw Error('この機種のモデルがありません');
+  const url=m.local||m.bundled?'./'+m.file:raw(catalog.source,catalog.revision,m.file);
+  const data=await (await get(url,{signal})).arrayBuffer();
+  if(signal.aborted)return;
   if(data.byteLength!==m.bytes)throw Error('モデルのサイズが一致しません');
-  const parsed=await gltf.parseAsync(upgrade(data,id),'');
-  const airframe=parsed.scene;airframe.updateMatrixWorld(true);
+  const {scene:airframe}=await gltf.parseAsync(upgrade(data,id),'');
+  if(signal.aborted){dispose(airframe);return;}
+  airframe.updateMatrixWorld(true);
   const box=new T.Box3().setFromObject(airframe),size=box.getSize(new T.Vector3());
-  if(!Number.isFinite(size.length())||!size.length())throw Error('Invalid model bounds');
-  const group=new T.Group();airframe.position.sub(box.getCenter(new T.Vector3()));group.add(airframe);group.scale.setScalar(38/Math.max(size.x,size.z));
+  const span=Math.max(size.x,size.z);
+  if(!Number.isFinite(span)||span<=0){dispose(airframe);throw Error('Invalid model bounds');}
+  const group=new T.Group();airframe.position.sub(box.getCenter(new T.Vector3()));group.add(airframe);group.scale.setScalar(38/span);
   const slots=new Map(),originals=new Map();
   airframe.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(!m.map)continue;const key=m.userData.paintSlot||m.map.name;if(!key)continue;if(!slots.has(key))slots.set(key,new Set());slots.get(key).add(m);originals.set(m,m.map);}});
-  const next={id,group,slots,originals,active:null};
-  if(token!==request){dispose(next);return;}
-  current=next;scene.add(group);
+  const next={id,group,slots,originals,activeTextures:[]};
+  current=next;aircraftLayer.add(group);
   fillPaints(next);
   for(const key of slots.keys())add(slot,key);
   const first=catalog.liveries.find(l=>l.model===id);if(first){const matched=resolveSlot(next,first);if(matched)slot.value=matched[0];}
   paint.disabled=false;slot.disabled=upload.disabled=$('manual-paint').disabled=!slots.size;
   document.body.dataset.modelReady=id;document.body.dataset.paintReady='original';document.body.dataset.slots=JSON.stringify([...slots.keys()]);
   status('表示中：'+id);camera.zoom=1;resize();view('perspective');
-  const requested=params.get('airline');if(requested&&[...paint.options].some(o=>o.value===requested)){paint.value=requested;await applyPaint();}
- }catch(e){if(token===request)status('読み込みに失敗：'+e.message,true);}
+  if(requestedPaint&&[...paint.options].some(o=>o.value===requestedPaint)){paint.value=requestedPaint;await applyPaint();}
+ }catch(e){if(!signal.aborted)status('読み込みに失敗：'+e.message,true);}
 }
 function fillPaints(a){
- const old=paint.value;paint.replaceChildren();add(paint,'original',catalog.models.find(m=>m.id===a.id)?.originalName||'元の塗装');
+ paint.replaceChildren();add(paint,'original',catalog.models.find(m=>m.id===a.id)?.originalName||'元の塗装');
  const entries=catalog.liveries.filter(x=>x.model===a.id).sort((a,b)=>(b.region==='JP')-(a.region==='JP')||a.name.localeCompare(b.name,'ja'));
  for(const l of entries)add(paint,l.id,l.name+(l.candidate?' · UV確認中':''));
- paint.value=[...paint.options].some(o=>o.value===old)?old:'original';
+ paint.value='original';
 }
 function restore(a){for(const tex of a.activeTextures||[])tex.dispose();a.activeTextures=[];for(const [m,map] of a.originals){m.map=map;m.needsUpdate=true;}}
 const textureSize=t=>[t.image?.width||t.image?.videoWidth||0,t.image?.height||t.image?.videoHeight||0];
@@ -175,8 +199,8 @@ function resolveSlot(a,l){
 }
 async function applyPaint(){
  const a=current,token=++paintRequest;if(!a)return;
- delete document.body.dataset.paintReady;restore(a);const l=catalog.liveries.find(x=>x.model===a.id&&x.id===paint.value);
- if(!l){restore(a);document.body.dataset.paintReady='original';status('元の塗装');return;}
+ delete document.body.dataset.paintReady;delete document.body.dataset.paintSlots;restore(a);const l=catalog.liveries.find(x=>x.model===a.id&&x.id===paint.value);
+ if(!l){document.body.dataset.paintReady='original';status('元の塗装');return;}
  status(l.name+' の塗装を読み込み中…');
  try{const target=resolveSlot(a,l);if(!target){status('塗装スロットを自動判定できません。',true);return;}slot.value=target[0];if(await setPaint(a,target,raw(l.source,l.ref,l.path),token)){document.body.dataset.paintReady=l.id;status('表示中：'+l.name);}}catch(e){if(token===paintRequest){status('塗装の読み込みに失敗：'+e.message,true);}}
 }
@@ -186,7 +210,7 @@ upload.onchange=async()=>{const a=current,f=upload.files?.[0];if(!a||!f)return;c
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>view(b.dataset.view);
 $('rotate').onclick=()=>{if(current)current.group.rotation.y+=Math.PI/2;};
 $('reset').onclick=()=>{camera.zoom=1;camera.updateProjectionMatrix();view('perspective');};
-void load();
+void load(params.get('airline'));
 </script>
 <script>window.addEventListener('error',e=>{const s=document.getElementById('status');if(s&&s.textContent.includes('読み込み中'))s.textContent='ビューアーの起動に失敗しました。WebGL2とネット接続を確認してください。';});window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('status');if(s)s.textContent='起動エラー：'+String(e.reason);});</script>
 </body></html>
