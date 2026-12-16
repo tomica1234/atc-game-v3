@@ -54,6 +54,7 @@ function sources(): string {
  <ol>${photos.map((p) => `<li><a href="${p.source}">${p.author}</a> · <a href="${p.url}">${p.license}</a></li>`).join('')}</ol>
  <p>機体音・環境音は <a href="https://freesound.org/people/SoundsLikeYukon/sounds/732866/">SoundsLikeYukon</a>、<a href="https://freesound.org/people/UnderlinedDesigns/sounds/195051/">UnderlinedDesigns</a>、<a href="https://freesound.org/people/courter/sounds/447826/">courter</a>、<a href="https://freesound.org/people/papedo/sounds/478218/">papedo</a> の録音（Freesound / CC0）を加工しました。</p>
  <p>近距離の機体モデルは <a href="./aircraft-preview/AIRCRAFT-CREDITS.md">Flightradar24 / FlightGear（GPL-2.0）</a>を使用しています。</p>
+ <p>無線音声は <a href="https://github.com/OHF-Voice/piper1-gpl">Piper</a> と <a href="./audio/radio/VOICE-CREDITS.md">John / Kristin の英語音声モデル</a>から事前生成しています。</p>
  <p>空・路面素材 <a href="./environment/CREDITS.txt">Poly Haven / CC0</a><br>書体 <a href="./itm/OFL-Geist.txt">Geist Sans / SIL OFL 1.1</a></p>
  <p><a href="./itm/SOURCES.md">各素材の出典と加工内容</a></p>`;
 }
@@ -62,7 +63,7 @@ function settings(options: Options): string {
  <label class="pref">3D画質<select id="quality"><option value="auto">自動</option><option value="fine">高画質</option><option value="lite">軽量</option></select></label>
  ${mixer(options)}
  <label class="pref">指示のヒント<input type="checkbox" id="assist" ${options.assist ? 'checked' : ''}></label>
- <p>音声は端末の英語読み上げを使用します。音声が使えない場合も交信記録で遊べます。</p><p>設定とベスト記録はこのブラウザに保存されます。</p>`;
+ <p>無線は事前収録した英語音声を再生します。未収録の文がある場合は端末の読み上げに切り替わります。</p><p>設定とベスト記録はこのブラウザに保存されます。</p>`;
 }
 
 export function boot(root: HTMLElement): void {

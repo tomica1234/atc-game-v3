@@ -9,7 +9,7 @@
 
 import { SimulationEngine } from '../core/engine/simulation-engine';
 import { createRadioSpeech } from '../rendering/audio/browser-speech';
-import type { BrowserRadioSpeech } from '../rendering/audio/browser-speech';
+import type { RecordedRadioSpeech } from '../rendering/audio/browser-speech';
 import { getActiveRunway } from '../core/airport/airport-data';
 import { getAirport } from '../core/airport/airport-registry';
 import {
@@ -99,7 +99,7 @@ export class GameController {
   private timeScaleIndex = DEFAULT_TIME_SCALE_INDEX;
 
   /** Browser radio voice. Null when the browser offers no speech synthesis. */
-  private readonly radioSpeech: BrowserRadioSpeech | null = createRadioSpeech();
+  private readonly radioSpeech: RecordedRadioSpeech | null = createRadioSpeech();
 
   /** Whether radio audio is currently enabled. */
   private voiceEnabled = true;
