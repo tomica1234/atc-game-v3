@@ -2,6 +2,7 @@
 import { approach, runways } from './flightpath';
 import { pose } from './itami';
 import { spans } from '../content/aircraft/catalog';
+import { airConflict, groundConflict } from './collision';
 import {
   TowerEngine,
   digits,
@@ -29,6 +30,9 @@ export {
   duration,
   groundStop,
   groundTime,
+  stopping,
+  taxiDuration,
+  taxiMotion,
   onFinal,
   returning,
   timing,
@@ -73,6 +77,7 @@ export const orders: Record<Order, string> = {
   depart: '離陸許可',
   continue: '進入継続',
   slow: '減速 130 kt',
+  resumeSpeed: '通常進入速度に戻す',
   clear: '着陸許可',
   park: '駐機場へ誘導',
   groundHold: 'その場で待機',
@@ -163,6 +168,8 @@ function phrase(p: Plane, o: Order): string {
       return 'continue approach';
     case 'slow':
       return 'reduce speed to one three zero knots';
+    case 'resumeSpeed':
+      return 'resume normal speed';
     case 'clear':
       return 'runway ' + name + ', cleared to land';
     case 'park':
@@ -173,6 +180,23 @@ function phrase(p: Plane, o: Order): string {
       return 'continue taxiing';
     case 'around':
       return 'go around, I say again, go around';
+  }
+}
+
+export function readbackPhrase(p: Plane, o: Order): string {
+  switch (o) {
+    case 'holdShort':
+      return 'holding short of runway ' + runway(p.strip);
+    case 'continue':
+      return 'continuing approach';
+    case 'around':
+      return 'going around';
+    case 'slow':
+      return 'reducing to one three zero knots';
+    case 'resumeSpeed':
+      return 'resuming normal speed';
+    default:
+      return phrase(p, o);
   }
 }
 
@@ -303,5 +327,7 @@ export const itamiRules: EngineRules<Strip, Entry, Day> = {
 export class Tower extends TowerEngine<Strip, Entry, Day> {
   constructor(day: Day) {
     super(day, itamiRules);
+    this.airCollisionDuring = (from, to) => airConflict(this, from, to);
+    this.groundCollisionAt = (time) => groundConflict(this, time);
   }
 }

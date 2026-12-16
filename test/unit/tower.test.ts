@@ -129,3 +129,53 @@ test('line up holds the runway until released', () => {
   g.advance(45);
   expect(g.occupied('32R')).toBeUndefined();
 });
+
+test('hold position brakes along the taxi route and resumes from the stopped position', () => {
+  const game = new Tower(days[0]!);
+  const departure = game.planes.find((p) => !p.arriving)!;
+  expect(game.command(departure, 'push')).toBe(true);
+  game.advance(timing.push);
+  expect(game.command(departure, 'taxi')).toBe(true);
+  game.advance(43);
+  const before = pose(departure, game.time);
+  expect(before.speed).toBeGreaterThan(0);
+  expect(game.command(departure, 'groundHold')).toBe(true);
+  expect(pose(departure, game.time)).toEqual(before);
+  game.advance(0.4);
+  expect(pose(departure, game.time).speed).toBeGreaterThan(0);
+  expect(game.command(departure, 'resumeGround')).toBe(false);
+  game.advance(1.7);
+  expect(pose(departure, game.time).speed).toBeLessThan(before.speed);
+  game.advance(2);
+  const stopped = pose(departure, game.time);
+  expect(stopped.speed).toBe(0);
+  expect(Math.hypot(stopped.x - before.x, stopped.z - before.z)).toBeGreaterThan(2);
+  game.advance(5);
+  expect(pose(departure, game.time)).toEqual(stopped);
+  expect(game.command(departure, 'resumeGround')).toBe(true);
+  expect(pose(departure, game.time)).toEqual(stopped);
+  game.advance(1);
+  expect(pose(departure, game.time).speed).toBeGreaterThan(0);
+  expect(pose(departure, game.time).speed).toBeLessThan(before.speed);
+});
+
+test('allows another continue approach and accelerates back to normal without moving the aircraft', () => {
+  const game = new Tower(days[1]!);
+  const arrival = game.planes.find((p) => p.arriving)!;
+  game.advance(5);
+  expect(game.command(arrival, 'continue')).toBe(true);
+  expect(game.command(arrival, 'continue')).toBe(true);
+  expect(game.command(arrival, 'slow')).toBe(true);
+  const slowPose = pose(arrival, game.time);
+  const slowEta = arrival.eta;
+  expect(game.command(arrival, 'resumeSpeed')).toBe(true);
+  expect(arrival.eta).toBeLessThan(slowEta);
+  expect(pose(arrival, game.time).x).toBeCloseTo(slowPose.x);
+  expect(pose(arrival, game.time).speed).toBeCloseTo(slowPose.speed);
+  game.advance(4);
+  const accelerating = pose(arrival, game.time).speed;
+  expect(accelerating).toBeGreaterThan(slowPose.speed);
+  game.advance(4);
+  expect(pose(arrival, game.time).speed).toBeGreaterThan(accelerating);
+  expect(game.command(arrival, 'slow')).toBe(true);
+});

@@ -1,5 +1,5 @@
 import { physicalStrip, type Plane } from './operations';
-import { circuitDuration, normalSpeed, finalSeconds, miles } from './engine';
+import { approachSpeed, circuitDuration, normalSpeed, finalSeconds, miles } from './engine';
 export { normalSpeed, finalSeconds, returnSeconds, circuitSeconds, miles } from './engine';
 import { runways } from '../content/airports/rjoo';
 export { runways } from '../content/airports/rjoo';
@@ -49,7 +49,7 @@ export function approach(p: Plane, t: number): Pose {
   const dz = target.z - previous.z;
   const vz = (dz * 30 * u * u * (1 - u) ** 2) / duration;
   const az = (dz * 60 * u * (1 - u) * (1 - 2 * u)) / duration ** 2;
-  const vx = normalSpeed * p.speed * direction;
+  const vx = normalSpeed * approachSpeed(p, t) * direction;
   const d = miles(p, t) * 1852;
   const a = level(
     target.touchdown - d * direction,

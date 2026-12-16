@@ -7,6 +7,7 @@ import {
   onFinal,
   labels,
   groundTime,
+  stopping,
   timing,
   parallel,
   reciprocal,
@@ -40,7 +41,10 @@ export function waiting(p: Plane, game: Tower): boolean {
 function actionable(p: Plane, game: Tower): boolean {
   return game
     .options(p)
-    .some((o) => !['around', 'slow', 'change', 'continue'].includes(o) && !game.reason(p, o));
+    .some(
+      (o) =>
+        !['around', 'slow', 'resumeSpeed', 'change', 'continue'].includes(o) && !game.reason(p, o),
+    );
 }
 export function nextRequest(game: Tower, selected: Plane | undefined): Plane | undefined {
   return game.visible
@@ -57,6 +61,7 @@ export function status(p: Plane, game: Tower): string {
   if (returning(p, game.time)) return '復行中';
   if (p.phase === 'inbound')
     return onFinal(p, game.time) ? '着陸許可待ち' : p.continued ? '進入継続中' : '進入中';
+  if (stopping(p, game.time)) return 'ブレーキ中';
   if (p.phase === 'depart' && p.end - game.time > timing.roll) return '滑走路へ進入中';
   return labels[p.phase];
 }
@@ -64,6 +69,7 @@ export function countdown(p: Plane, game: Tower): string {
   if (returning(p, game.time))
     return '再進入 ' + duration(p.missed + circuitDuration(p) - game.time);
   if (['inbound', 'final'].includes(p.phase)) return miles(p, game.time).toFixed(1) + ' NM';
+  if (p.phase === 'groundHold') return stopping(p, game.time) ? '減速中' : '待機中';
   if (p.end > game.time) return duration(p.end - game.time);
   if (p.arriving) return '待機 ' + duration(groundTime(p, game.time));
   return p.delay ? '遅延' : duration(p.eta - game.time);
@@ -72,6 +78,8 @@ export function remaining(p: Plane, game: Tower): string {
   if (p.phase === 'done') return '管制完了　+' + p.award + ' pt';
   if (p.phase === 'inbound' || p.phase === 'final')
     return '接地まで ' + duration(p.eta - game.time);
+  if (p.phase === 'groundHold')
+    return stopping(p, game.time) ? '停止に向けて減速中' : 'その場で待機中';
   if (!p.arriving && p.phase !== 'depart')
     return p.delay
       ? '出発遅延　+' + duration(game.time - p.eta)
@@ -109,6 +117,10 @@ export function hint(p: Plane, g: Tower): string {
       ? '進入を継続中です。着陸には別途、許可が必要です。'
       : '着陸許可を出せます。許可後は直前の離陸や横断が制限されます。';
   }
+  if (p.phase === 'groundHold')
+    return stopping(p, g.time)
+      ? '機体はブレーキをかけて停止します。'
+      : '停止しました。進路を確認してから走行を再開できます。';
   if (next && !wait) return g.reason(p, next) + '。先行便の状況を確認しましょう。';
   switch (p.phase) {
     case 'gate':
@@ -119,7 +131,7 @@ export function hint(p: Plane, g: Tower): string {
           ? '787は滑走路端のW1を使います。'
           : p.type === 'B738'
             ? 'W2ならW1より44秒早く到着します。'
-            : '小型機は手前の32Rから離陸します。') + ' 誘導路Aは1便ずつ使えます。'
+            : '小型機は手前の32Rから離陸します。') + ' 誘導路では必要に応じて待機を指示できます。'
       );
     case 'hold':
     case 'lined':

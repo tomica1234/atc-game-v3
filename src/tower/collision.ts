@@ -1,4 +1,6 @@
-import { pose, spans } from './itami';
+import { getAircraftDefinition } from '../content/aircraft/catalog';
+import { airTrafficAt, type AirImpact } from './engine';
+import { mix, pose, spans } from './itami';
 import { physicalStrip, timing, type Order, type Plane, type Tower } from './operations';
 
 function commandedPose(plane: Plane, order: Order, time: number): Plane {
@@ -88,4 +90,67 @@ export function groundConflict(game: Tower, time: number): [Plane, Plane] | unde
     }
   }
   return undefined;
+}
+
+/** Sweep the relative motion through an aircraft-sized contact volume. */
+export function airConflict(game: Tower, from: number, to: number): AirImpact | undefined {
+  const airborne = game.planes.filter((p) => airTrafficAt(p, to));
+  let earliest = Infinity;
+  let impact: AirImpact | undefined;
+  for (const [i, a] of airborne.entries()) {
+    for (let j = i + 1; j < airborne.length; j++) {
+      const b = airborne[j]!;
+      const start = Math.max(from, a.release, b.release, a.start, b.start);
+      const a0 = pose(a, start),
+        a1 = pose(a, to);
+      const b0 = pose(b, start),
+        b1 = pose(b, to);
+      // At least one frame of each flight must be off the runway in this interval.
+      if (Math.max(a0.alt, a1.alt) <= 1 || Math.max(b0.alt, b1.alt) <= 1) continue;
+      const da = getAircraftDefinition(a.type),
+        db = getAircraftDefinition(b.type);
+      const horizontal = (Math.max(da.span, da.length) + Math.max(db.span, db.length)) * 0.46;
+      const vertical = (da.height + db.height) * 0.26;
+      const center = (da.height - db.height) * 0.43;
+      const x = (a0.x - b0.x) / horizontal;
+      const y = (a0.alt - b0.alt + center) / vertical;
+      const z = (a0.z - b0.z) / horizontal;
+      const dx = (a1.x - b1.x) / horizontal - x;
+      const dy = (a1.alt - b1.alt + center) / vertical - y;
+      const dz = (a1.z - b1.z) / horizontal - z;
+      const speed2 = dx * dx + dy * dy + dz * dz;
+      const dot = x * dx + y * dy + z * dz;
+      const distance2 = x * x + y * y + z * z;
+      let enter = 0;
+      let exit = 1;
+      if (speed2 > 1e-9) {
+        const discriminant = dot * dot - speed2 * (distance2 - 1);
+        if (discriminant < 0) continue;
+        const root = Math.sqrt(discriminant);
+        enter = Math.max(0, (-dot - root) / speed2);
+        exit = Math.min(1, (-dot + root) / speed2);
+      } else if (distance2 > 1) continue;
+      for (const [before, after] of [
+        [a0.alt, a1.alt],
+        [b0.alt, b1.alt],
+      ] as const) {
+        if (before <= 1) enter = Math.max(enter, (1 - before) / (after - before));
+        else if (after <= 1) exit = Math.min(exit, (1 - before) / (after - before));
+      }
+      if (enter > exit) continue;
+      const when = mix(start, to, enter);
+      if (when >= earliest) continue;
+      earliest = when;
+      impact = {
+        first: a.id,
+        second: b.id,
+        x: mix((a0.x + b0.x) / 2, (a1.x + b1.x) / 2, enter),
+        y:
+          mix((a0.alt + b0.alt) / 2, (a1.alt + b1.alt) / 2, enter) +
+          (da.height + db.height) * 0.215,
+        z: mix((a0.z + b0.z) / 2, (a1.z + b1.z) / 2, enter),
+      };
+    }
+  }
+  return impact;
 }

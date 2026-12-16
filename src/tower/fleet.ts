@@ -129,7 +129,12 @@ export function fleet(
     contactSmoke();
     if (lamp) lamp.visible = false;
     for (const { p, model, tractor, shade, animate, illuminate } of active) {
-      if ((p.arriving && p.release > t) || (!p.arriving && p.phase === 'done' && p.end + 60 < t)) {
+      if (
+        p.id === game.impact?.first ||
+        p.id === game.impact?.second ||
+        (p.arriving && p.release > t) ||
+        (!p.arriving && p.phase === 'done' && p.end + 60 < t)
+      ) {
         model.visible = shade.visible = false;
         continue;
       }
