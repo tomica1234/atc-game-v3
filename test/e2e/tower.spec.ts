@@ -362,12 +362,24 @@ test('voice picker previews prerecorded voices and persists playback speed on a 
   });
   await click(page, '[data-sample="controller"]');
   await expect
-    .poll(() => page.evaluate(() => (window as unknown as { playedAudio: string[] }).playedAudio))
-    .toContain(expect.stringContaining('/controller-'));
+    .poll(() =>
+      page.evaluate(() =>
+        (window as unknown as { playedAudio: string[] }).playedAudio.some((source) =>
+          source.includes('/controller-'),
+        ),
+      ),
+    )
+    .toBe(true);
   await click(page, '[data-sample="pilot"]');
   await expect
-    .poll(() => page.evaluate(() => (window as unknown as { playedAudio: string[] }).playedAudio))
-    .toContain(expect.stringContaining('/pilot-'));
+    .poll(() =>
+      page.evaluate(() =>
+        (window as unknown as { playedAudio: string[] }).playedAudio.some((source) =>
+          source.includes('/pilot-'),
+        ),
+      ),
+    )
+    .toBe(true);
   expect(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
@@ -395,6 +407,12 @@ test('radio audio follows the selected aircraft while keeping other traffic in t
   ).toHaveLength(0);
   await command(page, 'ANA202', 'clear');
   await expect
-    .poll(() => page.evaluate(() => (window as unknown as { playedAudio: string[] }).playedAudio))
-    .toContain(expect.stringContaining('/controller-'));
+    .poll(() =>
+      page.evaluate(() =>
+        (window as unknown as { playedAudio: string[] }).playedAudio.some((source) =>
+          source.includes('/controller-'),
+        ),
+      ),
+    )
+    .toBe(true);
 });
