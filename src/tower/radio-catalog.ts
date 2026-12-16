@@ -68,11 +68,7 @@ export function buildRadioRecordingCatalog(): RecordedRadioPhrase[] {
             };
             for (const [phase, report] of Object.entries(reports)) {
               const station =
-                phase === 'gate' || phase === 'ready'
-                  ? 'Osaka Ground, '
-                  : phase === 'approach'
-                    ? 'Osaka Tower, '
-                    : '';
+                phase === 'gate' ? 'Osaka Ground, ' : phase === 'approach' ? 'Osaka Tower, ' : '';
               add('pilot', `${station}${plane.id}, ${report}.`, plane.id);
             }
 

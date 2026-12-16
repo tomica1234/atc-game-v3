@@ -1,8 +1,5 @@
 # Radio voice credits
 
-The in-game radio clips are synthetic speech generated in advance with Piper. They are prerecorded audio files, not recordings of live radio traffic or of the model voice actors.
+The Itami radio clips are synthetic speech generated in advance with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), an Apache 2.0 model. The controller speaks in the American English `am_michael` voice and the pilot in `af_heart`. See the [Kokoro voice list](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md).
 
-- Controller voice: `en_US-john-medium`, US English male voice. [Model card](https://huggingface.co/rhasspy/piper-voices/blob/b145f2ac26522d6a2ccde0164b7b0e48b1e3199c/en/en_US/john/medium/MODEL_CARD)
-- Pilot voice: `en_US-kristin-medium`, US English female voice. [Model card](https://huggingface.co/rhasspy/piper-voices/blob/b145f2ac26522d6a2ccde0164b7b0e48b1e3199c/en/en_US/kristin/medium/MODEL_CARD)
-- Speech engine: [Piper](https://github.com/OHF-Voice/piper1-gpl)
-- The John and Kristin voice cards identify LibriVox recordings as their public domain training data.
+The recordings use [Kokoro-82M for MLX](https://huggingface.co/mlx-community/Kokoro-82M-bf16/tree/a71e4d38b236d968966a2002c4c895dbd12b1c3c) and the [Misaki English phonemizer](https://github.com/hexgrad/misaki).

@@ -1,132 +1,94 @@
 #!/usr/bin/env python3
-"""Render the Itami radio catalog with Piper and package seekable AAC voice banks."""
-
-from __future__ import annotations
+"""Render the Itami radio catalog with Kokoro and package it as AAC."""
 
 import argparse
 import json
-import re
 import shutil
 import subprocess
 import tempfile
 import wave
 from pathlib import Path
 
+import numpy as np
+from mlx_audio.tts.utils import load_model
 
-def run(command: list[str]) -> str:
-    result = subprocess.run(command, check=True, text=True, capture_output=True)
-    return result.stdout + result.stderr
+VOICE_BY_ROLE = {"controller": "am_michael", "pilot": "af_heart"}
 
 
-def wav_frames(path: Path) -> tuple[int, int, bytes]:
-    with wave.open(str(path), "rb") as reader:
-        if reader.getnchannels() != 1 or reader.getsampwidth() != 2:
-            raise ValueError(f"Expected mono 16-bit PCM from Piper: {path}")
-        return reader.getframerate(), reader.getnframes(), reader.readframes(reader.getnframes())
+def encode(wav_path: Path, target: Path, bitrate: int) -> None:
+    subprocess.run(
+        ["afconvert", str(wav_path), str(target), "-f", "m4af", "-d", "aac", "-b", str(bitrate)],
+        check=True,
+    )
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, default=Path("scripts/radio/phrases.json"))
     parser.add_argument("--output-dir", type=Path, default=Path("public/audio/radio"))
-    parser.add_argument("--piper", default="piper-tts")
-    parser.add_argument("--controller-model", type=Path, required=True)
-    parser.add_argument("--pilot-model", type=Path, required=True)
-    parser.add_argument("--batch-size", type=int, default=192)
+    parser.add_argument("--model", required=True, help="Local directory with Kokoro MLX weights and voices")
     parser.add_argument("--pack-size", type=int, default=32)
-    parser.add_argument("--silence-ms", type=int, default=260)
     parser.add_argument("--bitrate", type=int, default=32000)
     args = parser.parse_args()
 
-    if shutil.which(args.piper) is None:
-        raise SystemExit(f"Piper executable not found: {args.piper}")
-    if shutil.which("afconvert") is None:
-        raise SystemExit("afconvert is required to encode the radio audio banks as AAC.")
-    phrases = json.loads(args.catalog.read_text())
+    if args.pack_size < 1:
+        parser.error("--pack-size must be positive")
+    if not shutil.which("afconvert"):
+        parser.error("macOS afconvert is required to encode the AAC audio files")
+    phrases = json.loads(args.catalog.read_text(encoding="utf-8"))
+    if not phrases or any(p["role"] not in VOICE_BY_ROLE for p in phrases):
+        parser.error("catalog must contain controller or pilot phrases")
+
+    kokoro = load_model(args.model)
+    index = {}
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    index: dict[str, dict[str, str | float]] = {}
-    silence_frames: int | None = None
-    sample_rate: int | None = None
 
-    with tempfile.TemporaryDirectory(prefix="atc-radio-recordings-") as temp_name:
+    # Stage the banks together so a synthesis failure cannot leave an index pointing at partial audio.
+    with tempfile.TemporaryDirectory(prefix=".recording-", dir=args.output_dir) as temp_name:
         temp = Path(temp_name)
-        for role in ("controller", "pilot"):
-            selected = [phrase for phrase in phrases if phrase["role"] == role]
-            model = args.controller_model if role == "controller" else args.pilot_model
-            config = Path(str(model) + ".json")
-            if not model.is_file() or not config.is_file():
-                raise SystemExit(f"Piper model and adjacent .json config are required: {model}")
-            for batch_number, offset in enumerate(range(0, len(selected), args.batch_size)):
-                batch = selected[offset : offset + args.batch_size]
-                batch_dir = temp / f"{role}-{batch_number:02d}"
-                batch_dir.mkdir()
-                input_file = batch_dir / "phrases.txt"
-                input_file.write_text("\n".join(phrase["text"] for phrase in batch) + "\n")
-                output_dir = batch_dir / "clips"
-                log = run(
-                    [
-                        args.piper,
-                        "--model",
-                        str(model),
-                        "--config",
-                        str(config),
-                        "--input-file",
-                        str(input_file),
-                        "--output-dir",
-                        str(output_dir),
-                        "--output-dir-naming",
-                        "timestamp",
-                    ]
-                )
-                written = [Path(path) for path in re.findall(r"Wrote (.+?\.wav)", log)]
-                if len(written) != len(batch):
-                    raise RuntimeError(
-                        f"Piper wrote {len(written)} of {len(batch)} {role} clips in batch {batch_number}."
-                    )
-
-                for pack_offset in range(0, len(batch), args.pack_size):
-                    pack_number = offset + pack_offset
-                    pack_name = f"{role}-{pack_number:04d}.m4a"
-                    wav_path = batch_dir / f"{role}-{pack_number:04d}.wav"
-                    pack_phrases = batch[pack_offset : pack_offset + args.pack_size]
-                    pack_clips = written[pack_offset : pack_offset + args.pack_size]
-                    pack_index: list[tuple[str, float, float]] = []
-                    frames = 0
-                    with wave.open(str(wav_path), "wb") as writer:
-                        writer.setnchannels(1)
-                        writer.setsampwidth(2)
-                        first_rate, _, _ = wav_frames(pack_clips[0])
-                        writer.setframerate(first_rate)
-                        if sample_rate is None:
-                            sample_rate = first_rate
-                            silence_frames = round(first_rate * args.silence_ms / 1000)
-                            silence = b"\0\0" * silence_frames
-                        elif first_rate != sample_rate:
-                            raise ValueError("Piper voice sample rates do not match.")
-
-                        for phrase, clip in zip(pack_phrases, pack_clips):
-                            rate, count, pcm = wav_frames(clip)
-                            if rate != sample_rate:
-                                raise ValueError(f"Unexpected Piper sample rate in {clip}")
-                            start = frames / rate
-                            duration = count / rate
-                            writer.writeframesraw(pcm)
-                            frames += count
-                            writer.writeframesraw(silence)
-                            frames += silence_frames or 0
-                            pack_index.append((phrase["text"], start, duration))
-
-                    target = args.output_dir / pack_name
-                    run(["afconvert", str(wav_path), str(target), "-f", "m4af", "-d", "aac", "-b", str(args.bitrate)])
-                    for text, start, duration in pack_index:
+        for role, voice in VOICE_BY_ROLE.items():
+            texts = [phrase["text"] for phrase in phrases if phrase["role"] == role]
+            for offset in range(0, len(texts), args.pack_size):
+                name = f"{role}-kokoro-{offset:04d}.m4a"
+                wav_path = temp / "pack.wav"
+                frames = 0
+                with wave.open(str(wav_path), "wb") as writer:
+                    writer.setnchannels(1)
+                    writer.setsampwidth(2)
+                    for text in texts[offset : offset + args.pack_size]:
+                        clips = list(kokoro.generate(text, voice=voice, lang_code="a"))
+                        if len(clips) != 1:
+                            raise ValueError(f"Expected one audio segment for {text}")
+                        samples = np.array(clips[0].audio, dtype=np.float32).ravel()
+                        rate = clips[0].sample_rate
+                        if not np.isfinite(samples).all() or not samples.size:
+                            raise ValueError(f"Invalid audio for {text}")
+                        if not frames:
+                            writer.setframerate(rate)
+                        silence_frames = round(rate * 0.30)
+                        pcm = np.rint(np.clip(samples, -1, 1) * 32767).astype("<i2")
+                        writer.writeframesraw(pcm.tobytes())
+                        writer.writeframesraw(b"\0\0" * silence_frames)
                         index[f"{role}\n{text}"] = {
-                            "file": pack_name,
-                            "start": round(start, 6),
-                            "duration": round(duration, 6),
+                            "file": name,
+                            "start": round(frames / rate, 6),
+                            "duration": round(len(pcm) / rate, 6),
                         }
-                    print(f"{role}: {len(pack_phrases)} clips → {target} ({target.stat().st_size:,} bytes)")
+                        frames += len(pcm) + silence_frames
+                encode(wav_path, temp / name, args.bitrate)
+                print(f"{role}: {min(offset + args.pack_size, len(texts))}/{len(texts)}", flush=True)
 
-    (args.output_dir / "index.json").write_text(json.dumps(index, separators=(",", ":")))
+        if len(index) != len(phrases):
+            raise ValueError("The recording catalog contains duplicate messages")
+        (temp / "index.json").write_text(json.dumps(index, separators=(",", ":")), encoding="utf-8")
+        for pack in temp.glob("*.m4a"):
+            pack.replace(args.output_dir / pack.name)
+        (temp / "index.json").replace(args.output_dir / "index.json")
+        active_files = {clip["file"] for clip in index.values()}
+        for role in VOICE_BY_ROLE:
+            for pack in args.output_dir.glob(f"{role}-*.m4a"):
+                if pack.name not in active_files:
+                    pack.unlink()
     print(f"Wrote index with {len(index)} recorded messages.")
 
 

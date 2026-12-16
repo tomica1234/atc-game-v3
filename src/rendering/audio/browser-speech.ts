@@ -196,7 +196,7 @@ interface RecordedClip {
 
 type RecordedClipIndex = Readonly<Record<string, RecordedClip>>;
 
-/** Play pre-rendered Piper speech, preserving the same queue/mute controls as live speech. */
+/** Play prerecorded radio speech, preserving the same queue/mute controls as live speech. */
 export class RecordedRadioSpeech implements SpeechOutput {
   private readonly queue: RadioMessage[] = [];
   private readonly audio: Record<'controller' | 'pilot', HTMLAudioElement>;
@@ -400,7 +400,9 @@ export function createRadioSpeech(): RecordedRadioSpeech | null {
   const fallback = createBrowserRadioSpeech();
   const fetchIndex = async (): Promise<RecordedClipIndex | null> => {
     try {
-      const response = await fetch(`${import.meta.env.BASE_URL}audio/radio/index.json`);
+      const response = await fetch(`${import.meta.env.BASE_URL}audio/radio/index.json`, {
+        cache: 'no-cache',
+      });
       if (!response.ok) return null;
       return (await response.json()) as RecordedClipIndex;
     } catch {
