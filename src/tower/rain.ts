@@ -16,7 +16,7 @@ export function wetField(scene: T.Scene, game: Tower, quality: Quality): WetFiel
   const fine = quality === 'fine';
   const target = compactTextures(quality)
     ? undefined
-    : new T.WebGLRenderTarget(fine ? 640 : 320, fine ? 400 : 200);
+    : new T.WebGLRenderTarget(fine ? 512 : 320, fine ? 320 : 200);
   const mirror = new T.PerspectiveCamera();
   mirror.layers.set(1);
   mirror.matrixAutoUpdate = false;
@@ -26,7 +26,7 @@ export function wetField(scene: T.Scene, game: Tower, quality: Quality): WetFiel
     clock = { value: 0 },
     strength = { value: 0 };
   let reflectionTime = -Infinity;
-  const rain = drops(game.day.wind, fine ? 3200 : target ? 1800 : 1100, intensity, clock);
+  const rain = drops(game.day.wind, fine ? 2200 : target ? 1000 : 500, intensity, clock);
   scene.add(rain);
   const reflect = (subjects: T.Object3D[]): void => {
     if (!target) return;
@@ -52,7 +52,7 @@ export function wetField(scene: T.Scene, game: Tower, quality: Quality): WetFiel
     }
     // Wet reflections are costly; reuse the last image between updates.
     const now = performance.now();
-    if (now - reflectionTime < 80) return;
+    if (now - reflectionTime < 120) return;
     reflectionTime = now;
     strength.value = 0;
     // Mirror in world space, then reverse camera X to retain right-handedness.
@@ -199,7 +199,7 @@ function drops(
     fragmentShader: `
       varying float alpha;
       void main(){
-        gl_FragColor=vec4(.815,.879,.946,alpha*.15);
+        gl_FragColor=vec4(.815,.879,.946,alpha*.12);
       }`,
     depthWrite: false,
     transparent: true,
