@@ -93,5 +93,7 @@ export function buildRadioRecordingCatalog(): RecordedRadioPhrase[] {
     text: 'Runway three two right, cleared to land, All Nippon two zero two.',
   });
 
-  return [...phrases.values()].sort((a, b) => a.role.localeCompare(b.role) || a.text.localeCompare(b.text));
+  return [...phrases.values()].sort(
+    (a, b) => a.role.localeCompare(b.role) || a.text.localeCompare(b.text),
+  );
 }
