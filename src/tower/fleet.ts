@@ -1,10 +1,11 @@
 import { touchdown } from './touchdown';
 import { aircraftLighting, beam } from './illumination';
-import type * as T from 'three';
+import * as T from 'three';
 import { airliner, parkedSilhouette } from './airliner';
 import { aircraftShade, tow } from './handling';
 import { apronAircraft, lengths, pose, stand, standYaw, smooth, type Pose } from './itami';
 import { airframe } from './loft';
+import { attachRealAircraft } from './real-aircraft';
 import type { Aircraft, Plane, Tower } from './operations';
 import type { Airline } from './livery';
 
@@ -13,8 +14,12 @@ function height(type: Aircraft): number {
   return spec.ground / spec.unit;
 }
 function create(type: Aircraft, company: Airline, compact: boolean): T.Group {
-  const model = airliner(company, type, compact);
-  model.scale.setScalar(lengths[type] / 38);
+  const model = new T.Group();
+  const procedural = airliner(company, type, compact);
+  procedural.name = 'procedural';
+  procedural.scale.setScalar(lengths[type] / 38);
+  model.add(procedural);
+  attachRealAircraft(model, type, lengths[type], height(type));
   return model;
 }
 function animator(model: T.Group) {
