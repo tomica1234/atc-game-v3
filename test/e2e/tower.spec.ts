@@ -340,83 +340,61 @@ test('shows approach radar and separate ground control on a phone without WebGL'
   await expect(page.locator('#map')).toHaveJSProperty('width', 340);
 });
 
-test('voice picker supports delayed English voices, preview and persisted selection on a phone', async ({
+test('voice picker previews prerecorded voices and persists playback speed on a phone', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
   await page.addInitScript(() => {
-    const synth = new EventTarget();
-    let ready = false;
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
-      configurable: true,
-      value: class {
-        constructor(public text: string) {}
-      },
-    });
-    Object.defineProperty(window, 'speechSynthesis', {
-      configurable: true,
-      value: Object.assign(synth, {
-        cancel: () => {},
-        getVoices: () =>
-          ready
-            ? ['Whisper (English)', 'Allison (Enhanced)', 'Daniel'].map((name) => ({
-                lang: 'en-US',
-                name,
-                voiceURI: name,
-              }))
-            : [],
-        speak: (u: SpeechSynthesisUtterance) => {
-          document.body.dataset.spoken = [u.voice?.name, u.rate.toFixed(2), u.text].join('|');
-        },
-      }),
-    });
-    window.addEventListener('populate', () => {
-      ready = true;
-      synth.dispatchEvent(new Event('voiceschanged'));
-    });
+    (window as unknown as { playedAudio: string[] }).playedAudio = [];
+    HTMLMediaElement.prototype.play = function () {
+      (window as unknown as { playedAudio: string[] }).playedAudio.push(this.src);
+      return Promise.resolve();
+    };
   });
+  await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('./');
   await click(page, '#setup');
   await page.locator('.voice-picker summary').click();
-  await expect(page.locator('#towerVoice')).toBeDisabled();
-  await page.evaluate(() => window.dispatchEvent(new Event('populate')));
-  await expect(page.locator('#towerVoice option')).toHaveCount(3);
-  await page.selectOption('#towerVoice', 'Daniel');
-  await page.selectOption('#pilotVoice', 'Allison (Enhanced)');
+  await expect(page.locator('.voice-fields')).toContainText('米国英語・男性');
+  await expect(page.locator('.voice-fields')).toContainText('米国英語・女性');
   await page.locator('#tempo').evaluate((el: HTMLInputElement) => {
     el.value = '89';
     el.dispatchEvent(new Event('input'));
   });
-  await click(page, '[data-sample="towerVoice"]');
-  await expect(page.locator('body')).toHaveAttribute('data-spoken', /^Daniel\|0\.89\|All Nippon/);
-  await click(page, '[data-sample="pilotVoice"]');
-  await expect(page.locator('body')).toHaveAttribute(
-    'data-spoken',
-    /^Allison.*Runway three two right/,
-  );
+  await click(page, '[data-sample="controller"]');
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { playedAudio: string[] }).playedAudio))
+    .toContain(expect.stringContaining('/controller-'));
+  await click(page, '[data-sample="pilot"]');
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { playedAudio: string[] }).playedAudio))
+    .toContain(expect.stringContaining('/pilot-'));
   expect(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
   await page.reload();
   await click(page, '#setup');
-  await page.evaluate(() => window.dispatchEvent(new Event('populate')));
-  await expect(page.locator('#towerVoice')).toHaveValue('Daniel');
-  await expect(page.locator('#pilotVoice')).toHaveValue('Allison (Enhanced)');
   await expect(page.locator('#tempo')).toHaveValue('89');
 });
 
 test('radio audio follows the selected aircraft while keeping other traffic in the log', async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { playedAudio: string[] }).playedAudio = [];
+    HTMLMediaElement.prototype.play = function () {
+      (window as unknown as { playedAudio: string[] }).playedAudio.push(this.src);
+      return Promise.resolve();
+    };
+  });
   const advance = await start(page);
   await click(page, '#audio');
   await advance(100);
   await expect(page.locator('#log')).toContainText('ANA202');
   expect(
-    await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken.join(' ')),
-  ).not.toContain('All Nippon two zero two');
+    await page.evaluate(() => (window as unknown as { playedAudio: string[] }).playedAudio),
+  ).toHaveLength(0);
   await command(page, 'ANA202', 'clear');
   await expect
-    .poll(() => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken.join(' ')))
-    .toContain('All Nippon two zero two');
+    .poll(() => page.evaluate(() => (window as unknown as { playedAudio: string[] }).playedAudio))
+    .toContain(expect.stringContaining('/controller-'));
 });
