@@ -27,7 +27,7 @@ import {
 import { rainReport } from './weather';
 import { guide } from './start';
 import { chart } from './map';
-import { groundConflict, runwayConflict } from './collision';
+import { runwayConflict } from './collision';
 import { ambience } from './ambience';
 import { radar } from './radar';
 import { timeline } from './timeline';
@@ -45,6 +45,7 @@ import {
 } from './guidance';
 import { pose, routeGuide, type Airport } from './itami';
 import type { SceneView } from './field';
+import type { AirImpact } from './engine';
 import { playback, reviewControls } from './playback';
 import { reviewPoint, type Recording } from './recording';
 import './desk.css';
@@ -52,6 +53,7 @@ import './desk.css';
 const cameras = ['機体', '管制塔', '千里川', '地図', 'レーダー'];
 const cameraIcons: Icon[] = ['focus', 'tower', 'pin', 'map', 'radar'];
 const speeds = [1, 2, 4, 8, 16];
+const impactPresentationMs = 2600;
 
 export function openDesk(
   root: HTMLElement,
@@ -62,7 +64,6 @@ export function openDesk(
   const day = days[stage]!;
   const game = new Tower(day);
   game.collisionCheck = (plane, order) => runwayConflict(game, plane, order);
-  game.groundCollisionAt = (time) => groundConflict(game, time);
   root.innerHTML = `<main class="desk">
  <header class="console-bar">
    ${brand}<section class="identity"><b>ITM</b><span>大阪国際空港</span></section>
@@ -88,6 +89,7 @@ export function openDesk(
    <button id="inset" title="地図を開く" aria-label="地図を開く">${icon('expand')}</button>
    <div id="zoom"><button id="nose-view" title="機首から前を見る（6）" aria-label="機首から前を見る" aria-pressed="false">前方</button><button id="plus" aria-label="拡大">+</button><button id="reset" title="視点を戻す" aria-label="視点を戻す">${icon('focus')}</button><button id="minus" aria-label="縮小">−</button></div>
    <div id="event" role="status" hidden></div>
+   <div id="impact" role="status" hidden><b>空中衝突</b><span></span></div>
    <small class="sources"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span> / <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（加工）</a> / <a href="./itm/SOURCES.md" target="_blank" rel="noopener">PLATEAU · Mapzen</a></span></small>
  </section>
  <aside class="traffic">
@@ -132,6 +134,9 @@ export function openDesk(
     cache = '',
     lastUi = -1;
   let reopenLog = false;
+  let shownImpact: AirImpact | undefined,
+    impactStartedAt = 0;
+  const impactNotice = get('impact');
   function note(text: string): void {
     statusText('event', text);
     get('event').hidden = false;
@@ -238,6 +243,7 @@ export function openDesk(
       'clear',
       'continue',
       'slow',
+      'resumeSpeed',
       'change',
       'park',
       'groundHold',
@@ -388,7 +394,10 @@ export function openDesk(
       b.hidden = !p || !possible.includes(o);
       if (b.hidden || !p) continue;
       const reason = game.reason(p, o);
-      const main = !focusOrder && !reason && !['around', 'change', 'slow', 'continue'].includes(o);
+      const main =
+        !focusOrder &&
+        !reason &&
+        !['around', 'change', 'slow', 'resumeSpeed', 'continue'].includes(o);
       if (main) focusOrder = true;
       b.disabled = !!reason;
       const risk = o === 'around' || game.risk(p, o);
@@ -495,7 +504,7 @@ export function openDesk(
       staged = undefined;
       field?.reset();
     }
-    if (game.finished && !over && !review.active) finish();
+    if (game.finished && !game.impact && !over && !review.active) finish();
   }
   function skip(): void {
     if (over || sheet.open || !loaded) return;
@@ -503,6 +512,7 @@ export function openDesk(
       review.jump();
       return;
     }
+    if (game.finished) return;
     const critical = game.visible.filter(
       (p) => urgent(p, game) && p.eta - game.time <= (p.arriving ? 20.01 : 10.01),
     );
@@ -612,6 +622,7 @@ export function openDesk(
     location.reload();
   }
   function pause(): void {
+    if (game.impact && !review.active) return;
     if (over) return;
     if (sheet.open) {
       resume();
@@ -690,6 +701,7 @@ export function openDesk(
   };
   function finish(): void {
     over = true;
+    impactNotice.hidden = true;
     review.checkpoint(true);
     const record = best(stage);
     const high =
@@ -811,14 +823,33 @@ export function openDesk(
           ? routeGuide(selected, previewOrder)
           : undefined
         : undefined;
-      if (view !== 3 && view !== 4) field?.draw(view, selected, dt, changed, previewPath);
+      const impact = game.impact;
+      if (impact !== shownImpact) {
+        shownImpact = impact;
+        impactStartedAt = t;
+        impactNotice.hidden = !impact;
+        if (impact) {
+          statusText('event', '');
+          get('event').hidden = true;
+          impactNotice.querySelector('span')!.textContent = `${impact.first} / ${impact.second}`;
+          if (!review.active) {
+            voice.stop();
+            sound.impact();
+            if (field && !fallback) setView(0);
+          }
+        }
+      }
+      const impactAge = impact ? Math.max(0, (t - impactStartedAt) / 1000) : undefined;
+      if (impact && !review.active && t - impactStartedAt >= impactPresentationMs) finish();
+      if (!over && view !== 3 && view !== 4)
+        field?.draw(view, selected, dt, changed, previewPath, impactAge);
       changed = false;
       if (t >= until) get('event').hidden = true;
     }
     const listener = view === 3 || view === 4 ? undefined : field?.listener();
     sound.render(
       listener,
-      !loaded || sheet.open || over || document.hidden || review.paused,
+      !loaded || sheet.open || over || !!game.impact || document.hidden || review.paused,
       voice.speaking(),
       speed,
     );

@@ -1,5 +1,5 @@
 import { speakCallsign } from '../core/radio/phraseology';
-import { days, orders, parallel, runway, Tower, type Strip } from './operations';
+import { days, orders, parallel, readbackPhrase, runway, Tower, type Strip } from './operations';
 
 export type RecordedRadioRole = 'controller' | 'pilot';
 
@@ -39,17 +39,7 @@ export function buildRadioRecordingCatalog(): RecordedRadioPhrase[] {
               const instruction = game.instruction(plane, order as keyof typeof orders);
               add('controller', `${plane.id}, ${instruction}.`, plane.id);
 
-              const line = game.phrase(plane, order as keyof typeof orders);
-              const readback =
-                order === 'holdShort'
-                  ? `holding short of runway ${runway(plane.strip)}`
-                  : order === 'continue'
-                    ? 'continuing approach'
-                    : order === 'around'
-                      ? 'going around'
-                      : order === 'slow'
-                        ? 'reducing to one three zero knots'
-                        : line;
+              const readback = readbackPhrase(plane, order as keyof typeof orders);
               add('pilot', `${readback}, ${plane.id}.`, plane.id);
             }
 

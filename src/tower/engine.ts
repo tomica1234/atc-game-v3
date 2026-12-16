@@ -56,6 +56,9 @@ export interface PlaneState<S extends string, E extends string> {
   taxiQueued?: boolean;
   heldPhase?: Phase;
   heldProgress?: number;
+  heldRate?: number;
+  groundResume?: { at: number; elapsed: number; ramp: number };
+  speedUpAt?: number;
 }
 export type Order =
   | 'far'
@@ -72,6 +75,7 @@ export type Order =
   | 'depart'
   | 'continue'
   | 'slow'
+  | 'resumeSpeed'
   | 'clear'
   | 'park'
   | 'groundHold'
@@ -121,8 +125,21 @@ export const finalSeconds = 8 * 25;
 export const returnSeconds = 480;
 export const circuitSeconds = returnSeconds - finalSeconds;
 
+const reducedApproachSpeed = 130 / 144;
+const approachSpeedRamp = 8;
+
+function speedRampLeft(p: FlightState, time: number): number {
+  return p.speedUpAt === undefined
+    ? 0
+    : Math.min(approachSpeedRamp, Math.max(0, p.speedUpAt + approachSpeedRamp - time));
+}
+export function approachSpeed(p: FlightState, time: number): number {
+  return p.speed - ((1 - reducedApproachSpeed) * speedRampLeft(p, time)) / approachSpeedRamp;
+}
 export function miles(p: FlightState, t: number): number {
-  return Math.max(0, ((p.eta - t) * p.speed) / 25);
+  const rampLeft = speedRampLeft(p, t);
+  const shortfall = ((1 - reducedApproachSpeed) * rampLeft ** 2) / (2 * approachSpeedRamp);
+  return Math.max(0, ((p.eta - t) * p.speed - shortfall) / 25);
 }
 
 export function digits(n: number): string {
@@ -205,12 +222,69 @@ export const groundStop: Phase[] = [
   'taxiQueue',
   'lined',
 ];
+const brakeReaction = 0.8;
+const brakeRamp = 2.6;
+const taxiRestartRamp = 2;
+
+export function taxiDuration(phase: Phase): number {
+  return phase === 'park' ? timing.park : phase === 'taxiC1' ? timing.taxiC1 : timing.taxi;
+}
+
+/** Advance the existing taxi trajectory at the commanded rate. */
+export function taxiMotion(p: FlightState, time: number): { elapsed: number; rate: number } {
+  if (p.phase === 'groundHold' && p.heldPhase) {
+    const total = taxiDuration(p.heldPhase);
+    const initial = (p.heldProgress ?? 0) * total;
+    const initialRate = p.heldRate ?? 0;
+    const dt = Math.max(0, time - p.start);
+    const braking = Math.min(brakeRamp, Math.max(0, dt - brakeReaction));
+    const elapsed = Math.min(
+      total,
+      initial +
+        initialRate * (Math.min(dt, brakeReaction) + braking - braking ** 2 / (2 * brakeRamp)),
+    );
+    return {
+      elapsed,
+      rate: elapsed >= total ? 0 : initialRate * (1 - braking / brakeRamp),
+    };
+  }
+  const resume = p.groundResume;
+  if (!resume) return { elapsed: time - p.start, rate: 1 };
+  const dt = Math.max(0, time - resume.at);
+  const ramp = Math.min(dt, resume.ramp);
+  return {
+    elapsed: resume.elapsed + (resume.ramp ? ramp ** 2 / (2 * resume.ramp) : 0) + dt - ramp,
+    rate: resume.ramp ? ramp / resume.ramp : 1,
+  };
+}
+
+export function stopping(p: FlightState, time: number): boolean {
+  return p.phase === 'groundHold' && taxiMotion(p, time).rate > 0;
+}
+
 export function groundTime(p: FlightState, time: number): number {
+  let since = groundStop.includes(p.phase) ? Math.max(p.release, p.start) : time;
+  if (p.phase === 'groundHold')
+    since = Math.min(time, p.start + (p.heldRate ? brakeReaction + brakeRamp : 0));
+  return p.groundWait + Math.max(0, time - since);
+}
+
+export interface AirImpact {
+  first: string;
+  second: string;
+  x: number;
+  y: number;
+  z: number;
+}
+const collisionTick = 0.25;
+const airPhases: ReadonlySet<Phase> = new Set(['inbound', 'final', 'depart']);
+export function airTrafficAt(p: FlightState, time: number): boolean {
   return (
-    p.groundWait +
-    (groundStop.includes(p.phase) ? Math.max(0, time - Math.max(p.release, p.start)) : 0)
+    p.release <= time &&
+    (airPhases.has(p.phase) || (p.phase === 'done' && !p.arriving && time <= p.end + 60))
   );
 }
+
 function runwayDuration(p: FlightState, o: Order): number {
   return o === 'cross' ? timing.cross : p.phase === 'lined' ? timing.roll : timing.depart;
 }
@@ -223,6 +297,8 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   planes: PlaneState<S, E>[];
   events: string[] = [];
   accident?: string;
+  impact?: AirImpact;
+  airCollisionDuring?: (from: number, to: number) => AirImpact | undefined;
   collisionCheck?: (plane: PlaneState<S, E>, order: Order) => PlaneState<S, E> | undefined;
   groundCollisionAt?: (time: number) => [PlaneState<S, E>, PlaneState<S, E>] | undefined;
   get near(): S {
@@ -240,6 +316,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
     const initial = this.rules.makePlanes(this.day).sort((a, b) => a.release - b.release);
     this.time = this.chain = this.points = this.misses = this.delays = 0;
     delete this.accident;
+    delete this.impact;
     this.events.length = 0;
     this.planes.forEach((plane, i) => {
       delete plane.circuitStart;
@@ -247,6 +324,9 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
       delete plane.taxiQueued;
       delete plane.heldPhase;
       delete plane.heldProgress;
+      delete plane.heldRate;
+      delete plane.groundResume;
+      delete plane.speedUpAt;
       delete plane.pushEndedAt;
       delete plane.award;
       delete plane.delayReason;
@@ -319,19 +399,20 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
       const choices = this.rules.readyOptions(p);
       return choices.filter((o) => o !== 'change' || (!p.changed && this.rules.parallel(p.strip)));
     }
+    const choices: Order[] = [...(actions[p.phase] ?? [])];
     if (p.phase === 'inbound' && !p.changed && p.eta - this.time >= 180) {
-      const options: Order[] = ['clear', 'continue', 'slow'];
-      if (this.rules.parallel(p.strip)) options.push('change');
-      options.push('reverse');
-      return options;
+      if (this.rules.parallel(p.strip)) choices.push('change');
+      choices.push('reverse');
     }
-    return actions[p.phase] ?? [];
+    if (p.slowed && (p.phase === 'inbound' || p.phase === 'final')) choices.push('resumeSpeed');
+    return choices;
   }
   reason(p: PlaneState<S, E>, o: Order): string {
     if (this.finished || this.time < p.release || !this.options(p).includes(o)) return '指示不可';
     const left = p.eta - this.time;
     if (returning(p, this.time)) return '復行経路を飛行中';
-    if (o === 'continue' && p.continued) return '継続指示済み';
+    if (o === 'resumeSpeed' && left < 15) return '接地直前';
+    if (o === 'resumeGround' && stopping(p, this.time)) return 'ブレーキ中';
     if (o === 'slow' && (p.slowed || left < 100)) return p.slowed ? '減速済み' : '進入終盤';
     if (o === 'change' && p.arriving && left < 180) return '変更期限を超過';
     const apronReason = this.rules.apronReason(this.planes, this.time, p, o);
@@ -395,6 +476,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
           p.circuitDuration = 800;
           p.eta = this.time + p.circuitDuration + finalSeconds;
           p.speed = 1;
+          delete p.speedUpAt;
           p.continued = false;
           p.slowed = false;
           p.delay = true;
@@ -422,34 +504,47 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
       case 'continue':
         p.continued = true;
         break;
-      case 'slow':
+      case 'slow': {
+        const distance = miles(p, this.time);
+        delete p.speedUpAt;
         p.slowed = true;
-        p.speed = 130 / 144;
-        p.eta = this.time + (p.eta - this.time) / p.speed;
+        p.speed = reducedApproachSpeed;
+        p.eta = this.time + (distance * 25) / p.speed;
         break;
+      }
+      case 'resumeSpeed': {
+        const distance = miles(p, this.time);
+        p.slowed = false;
+        p.speed = 1;
+        p.speedUpAt = this.time;
+        p.eta = this.time + distance * 25 + ((1 - reducedApproachSpeed) * approachSpeedRamp) / 2;
+        if (p.phase === 'final') p.end = p.eta;
+        break;
+      }
       case 'clear':
         this.set(p, 'final', p.eta - this.time);
         break;
       case 'park':
         this.set(p, 'park', timing.park);
         break;
-      case 'groundHold':
+      case 'groundHold': {
+        const moving = taxiMotion(p, this.time);
         p.heldPhase = p.phase;
-        p.heldProgress = Math.max(0, Math.min(1, (this.time - p.start) / (p.end - p.start)));
-        p.phase = 'groundHold';
-        p.start = this.time;
-        p.end = Number.POSITIVE_INFINITY;
+        p.heldProgress = Math.min(1, Math.max(0, moving.elapsed / taxiDuration(p.phase)));
+        p.heldRate = p.heldProgress === 1 ? 0 : moving.rate;
+        this.set(p, 'groundHold', Number.POSITIVE_INFINITY);
         break;
+      }
       case 'resumeGround': {
         const phase = p.heldPhase ?? 'taxi';
-        const progress = p.heldProgress ?? 0;
-        const total =
-          phase === 'park' ? timing.park : phase === 'taxiC1' ? timing.taxiC1 : timing.taxi;
-        p.phase = phase;
-        p.start = this.time - total * progress;
-        p.end = this.time + total * (1 - progress);
+        const elapsed = taxiMotion(p, this.time).elapsed;
+        const remaining = Math.max(0, taxiDuration(phase) - elapsed);
+        const ramp = Math.min(taxiRestartRamp, 2 * remaining);
+        this.set(p, phase, remaining + ramp / 2);
+        p.groundResume = { at: this.time, elapsed, ramp };
         delete p.heldPhase;
         delete p.heldProgress;
+        delete p.heldRate;
         break;
       }
       case 'push':
@@ -467,6 +562,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   }
   private set(p: PlaneState<S, E>, phase: Phase, d = 0): void {
     p.groundWait = groundTime(p, this.time);
+    delete p.groundResume;
     p.phase = phase;
     p.start = this.time;
     p.end = this.time + d;
@@ -490,6 +586,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
     this.set(p, 'inbound');
     p.eta = this.time + timing.return;
     p.speed = 1;
+    delete p.speedUpAt;
     p.continued = false;
     p.slowed = false;
     p.delay = true;
@@ -503,6 +600,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
     for (const p of this.planes) {
       if (p.phase === 'done') continue;
       candidates.push(p.release, p.end);
+      if (stopping(p, this.time)) candidates.push(p.start + brakeReaction + brakeRamp);
       const groundEvent = this.rules.nextGroundEvent(p, this.visible);
       if (groundEvent !== undefined) candidates.push(groundEvent);
       if (p.phase === 'inbound') {
@@ -525,19 +623,39 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   advanceTo(at: number): void {
     const target = Math.min(at, this.day.limit);
     while (this.time < target && !this.finished) {
-      const monitoringGround = this.planes.some(
-        (p) => p.phase === 'taxi' || p.phase === 'taxiC1' || p.phase === 'park',
-      );
+      const monitoringGround =
+        this.groundCollisionAt &&
+        this.planes.some(
+          (p) =>
+            p.phase === 'taxi' ||
+            p.phase === 'taxiC1' ||
+            p.phase === 'park' ||
+            (p.phase === 'groundHold' &&
+              this.time < p.start + brakeReaction + brakeRamp + collisionTick),
+        );
+      const monitoringAir =
+        this.airCollisionDuring && this.planes.filter((p) => airTrafficAt(p, this.time)).length > 1;
+      const scanAt = Math.floor(this.time / collisionTick) * collisionTick + collisionTick;
       this.time = Math.min(
         target,
-        ...(monitoringGround ? [this.time + 0.5] : []),
+        monitoringGround || monitoringAir ? scanAt : Infinity,
         ...this.planes.flatMap((p) =>
-          [p.end, p.eta, p.phase === 'inbound' ? p.eta - timing.decision : 0].filter(
+          [p.release, p.end, p.eta, p.phase === 'inbound' ? p.eta - timing.decision : 0].filter(
             (t) => t > this.time,
           ),
         ),
       );
-      const collision = this.groundCollisionAt?.(this.time);
+      if (monitoringAir && this.time === scanAt) {
+        const impact = this.airCollisionDuring?.(scanAt - collisionTick, scanAt);
+        if (impact) {
+          this.impact = impact;
+          this.accident = impact.first + ' と ' + impact.second + ' が空中で衝突';
+          this.events.push('事故　' + this.accident + '。勤務終了');
+          break;
+        }
+      }
+      const collision =
+        monitoringGround && this.time === scanAt && this.groundCollisionAt?.(this.time);
       if (collision) {
         this.accident = collision[0].id + ' と ' + collision[1].id + ' が誘導路上で接触';
         this.events.push('事故　' + this.accident + '。勤務終了');

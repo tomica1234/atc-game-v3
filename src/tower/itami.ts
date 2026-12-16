@@ -4,6 +4,8 @@ export { clamp, smooth, mix, runways, type Pose } from './flightpath';
 import {
   entryLane,
   timing,
+  taxiDuration,
+  taxiMotion,
   type Aircraft,
   type Phase,
   type Order,
@@ -334,10 +336,12 @@ function ground(p: Plane, phase: Phase, t: number, duration: number): Pose {
   return out;
 }
 export function pose(p: Plane, t: number): Pose {
-  if (p.phase === 'groundHold' && p.heldPhase) {
-    const total =
-      p.heldPhase === 'park' ? timing.park : p.heldPhase === 'taxiC1' ? timing.taxiC1 : timing.taxi;
-    return ground(p, p.heldPhase, (p.heldProgress ?? 0) * total, total);
+  if ((p.phase === 'groundHold' && p.heldPhase) || p.groundResume) {
+    const phase = p.heldPhase ?? p.phase;
+    const motion = taxiMotion(p, t);
+    const sample = ground(p, phase, motion.elapsed, taxiDuration(phase));
+    sample.speed *= motion.rate;
+    return sample;
   }
   const elapsed = t - p.start,
     duration = p.end - p.start;

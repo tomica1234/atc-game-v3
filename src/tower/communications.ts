@@ -5,6 +5,7 @@ import { hhmmss, icon, type Options } from './interface';
 import {
   onFinal,
   parallel,
+  readbackPhrase,
   returning,
   runway,
   type Order,
@@ -97,7 +98,6 @@ export function radio(
     if (p.id === focused) voice?.speak(message);
   }
   function order(p: Plane, o: Order): void {
-    const line = game.phrase(p, o);
     const ground = [
       'push',
       'taxi',
@@ -107,18 +107,11 @@ export function radio(
       'taxiC1',
       'park',
       'holdShort',
+      'groundHold',
+      'resumeGround',
     ].includes(o);
     say(p, p.id + ', ' + game.instruction(p, o) + '.', ground, 'atc');
-    const answer =
-      o === 'holdShort'
-        ? 'holding short of runway ' + runway(p.strip)
-        : o === 'continue'
-          ? 'continuing approach'
-          : o === 'around'
-            ? 'going around'
-            : o === 'slow'
-              ? 'reducing to one three zero knots'
-              : line;
+    const answer = readbackPhrase(p, o);
     replies.push({ at: game.time + 1.4, p, text: answer + ', ' + p.id + '.', ground });
     if (o === 'continue') note(p.id + ' 進入継続。着陸許可は別に必要です');
     if (o === 'around') reports.set(p, 'around');

@@ -47,6 +47,7 @@ export function ambience(
     speaking: boolean,
     speed: number,
   ) => void;
+  impact: () => void;
   close: () => void;
 } {
   let context: AudioContext | undefined, bus: GainNode | undefined;
@@ -178,6 +179,31 @@ export function ambience(
       }
     }
   }
+  function impact(): void {
+    const ac = context;
+    if (!ac || ac.state !== 'running' || options.muted || options.effects <= 0) return;
+    const seconds = 0.95;
+    const sample = ac.createBuffer(1, Math.ceil(ac.sampleRate * seconds), ac.sampleRate);
+    const data = sample.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const source = ac.createBufferSource();
+    source.buffer = sample;
+    const filter = ac.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(640, ac.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(72, ac.currentTime + seconds);
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0, ac.currentTime);
+    gain.gain.linearRampToValueAtTime(options.effects * 0.42, ac.currentTime + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + seconds);
+    source.connect(filter).connect(gain).connect(ac.destination);
+    source.onended = () => {
+      source.disconnect();
+      filter.disconnect();
+      gain.disconnect();
+    };
+    source.start();
+  }
   function close(): void {
     if (context) void context.close().catch(() => {});
     context = bus = ramp = undefined;
@@ -185,5 +211,5 @@ export function ambience(
     tracks.clear();
     samples.clear();
   }
-  return { activate, render, close };
+  return { activate, render, impact, close };
 }
