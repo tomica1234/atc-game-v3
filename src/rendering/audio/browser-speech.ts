@@ -188,6 +188,185 @@ export class BrowserRadioSpeech implements SpeechOutput {
   }
 }
 
+interface RecordedClip {
+  readonly file: string;
+  readonly start: number;
+  readonly duration: number;
+}
+
+type RecordedClipIndex = Readonly<Record<string, RecordedClip>>;
+
+/** Play pre-rendered Piper speech, preserving the same queue/mute controls as live speech. */
+export class RecordedRadioSpeech implements SpeechOutput {
+  private readonly queue: RadioMessage[] = [];
+  private readonly audio: Record<'controller' | 'pilot', HTMLAudioElement>;
+  private active: object | null = null;
+  private watchdog: ReturnType<typeof setTimeout> | undefined;
+  private options = DEFAULT_VOICE_OPTIONS;
+  private readonly index: Promise<RecordedClipIndex | null>;
+
+  constructor(
+    private readonly fallback: BrowserRadioSpeech | null,
+    fetchIndex: () => Promise<RecordedClipIndex | null>,
+    createAudio: () => HTMLAudioElement,
+  ) {
+    this.index = fetchIndex();
+    this.audio = { controller: createAudio(), pilot: createAudio() };
+    for (const audio of Object.values(this.audio)) {
+      audio.preload = 'metadata';
+      audio.volume = this.options.volume;
+    }
+  }
+
+  get isSpeaking(): boolean {
+    return this.active !== null || this.fallback?.isSpeaking === true;
+  }
+
+  setOptions(options: Partial<BrowserRadioVoiceOptions>): void {
+    this.options = { ...this.options, ...options };
+    this.fallback?.setOptions(options);
+    for (const audio of Object.values(this.audio)) {
+      audio.volume = this.options.volume;
+      audio.playbackRate = Math.min(1.25, Math.max(0.75, this.options.rate));
+    }
+    if (this.options.muted) this.cancel();
+  }
+
+  speak(message: RadioMessage): void {
+    if (this.options.muted) return;
+    if (this.queue.length >= MAX_SPEECH_QUEUE) this.queue.shift();
+    this.queue.push(message);
+    this.drainQueue();
+  }
+
+  replay(message: RadioMessage): void {
+    this.cancel();
+    this.speak(message);
+  }
+
+  private drainQueue(): void {
+    if (this.active !== null) return;
+    const message = this.queue.shift();
+    if (!message) return;
+    const token = {};
+    this.active = token;
+    void this.play(message, token);
+  }
+
+  private async play(message: RadioMessage, token: object): Promise<void> {
+    const role = message.type === 'CONTROLLER_INSTRUCTION' ? 'controller' : 'pilot';
+    const text = radioSpeechText(message);
+    const clip = (await this.index)?.[role + '\n' + text];
+    if (this.active !== token) return;
+    if (!clip) {
+      this.playFallback(message, token);
+      return;
+    }
+
+    const audio = this.audio[role];
+    const done = (): void => {
+      if (this.active !== token) return;
+      clearTimeout(this.watchdog);
+      audio.pause();
+      audio.removeEventListener('timeupdate', checkEnd);
+      audio.removeEventListener('error', failed);
+      this.active = null;
+      this.drainQueue();
+    };
+    const checkEnd = (): void => {
+      if (audio.currentTime >= clip.start + clip.duration - 0.015) done();
+    };
+    const failed = (): void => {
+      if (this.active !== token) return;
+      clearTimeout(this.watchdog);
+      audio.pause();
+      audio.removeEventListener('timeupdate', checkEnd);
+      audio.removeEventListener('error', failed);
+      this.playFallback(message, token);
+    };
+
+    try {
+      const source = `${import.meta.env.BASE_URL}audio/radio/${clip.file}`;
+      if (audio.dataset.source !== source) {
+        audio.pause();
+        audio.src = source;
+        audio.dataset.source = source;
+        audio.load();
+        await this.waitFor(audio, 'loadedmetadata', 'error', 15000);
+      }
+      if (this.active !== token) return;
+      if (Math.abs(audio.currentTime - clip.start) > 0.02) {
+        audio.currentTime = clip.start;
+        await this.waitFor(audio, 'seeked', 'error', 8000);
+      }
+      if (this.active !== token) return;
+      audio.volume = this.options.volume;
+      audio.playbackRate = Math.min(1.25, Math.max(0.75, this.options.rate));
+      audio.addEventListener('timeupdate', checkEnd);
+      audio.addEventListener('error', failed, { once: true });
+      this.watchdog = setTimeout(done, (clip.duration / audio.playbackRate) * 1000 + 900);
+      await audio.play();
+    } catch {
+      if (this.active === token) this.playFallback(message, token);
+    }
+  }
+
+  private waitFor(
+    audio: HTMLAudioElement,
+    successEvent: string,
+    failureEvent: string,
+    timeoutMs: number,
+  ): Promise<void> {
+    if (successEvent === 'loadedmetadata' && audio.readyState >= HTMLMediaElement.HAVE_METADATA)
+      return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const cleanup = (): void => {
+        audio.removeEventListener(successEvent, success);
+        audio.removeEventListener(failureEvent, failure);
+        clearTimeout(timer);
+      };
+      const success = (): void => {
+        cleanup();
+        resolve();
+      };
+      const failure = (): void => {
+        cleanup();
+        reject(new Error('Recorded radio audio could not be loaded.'));
+      };
+      const timer = setTimeout(failure, timeoutMs);
+      audio.addEventListener(successEvent, success, { once: true });
+      audio.addEventListener(failureEvent, failure, { once: true });
+    });
+  }
+
+  private playFallback(message: RadioMessage, token: object): void {
+    if (!this.fallback) {
+      this.active = null;
+      this.drainQueue();
+      return;
+    }
+    this.fallback.replay(message);
+    const check = (): void => {
+      if (this.active !== token) return;
+      if (!this.fallback?.isSpeaking) {
+        this.active = null;
+        this.drainQueue();
+        return;
+      }
+      this.watchdog = setTimeout(check, 120);
+    };
+    this.watchdog = setTimeout(check, 120);
+  }
+
+  cancel(): void {
+    this.queue.length = 0;
+    this.active = null;
+    clearTimeout(this.watchdog);
+    for (const audio of Object.values(this.audio)) audio.pause();
+    this.fallback?.cancel();
+  }
+}
+
 /**
  * Build the browser radio voice, or null when speech synthesis is unavailable.
  *
@@ -195,7 +374,7 @@ export class BrowserRadioSpeech implements SpeechOutput {
  * leaves per-utterance selection to selectRadioVoice, using a new snapshot of the
  * list on every transmission. A missing API yields null and the game stays text-only.
  */
-export function createRadioSpeech(): BrowserRadioSpeech | null {
+function createBrowserRadioSpeech(): BrowserRadioSpeech | null {
   const synth = typeof window !== 'undefined' ? (window.speechSynthesis ?? null) : null;
   if (synth === null) return null;
 
@@ -213,4 +392,20 @@ export function createRadioSpeech(): BrowserRadioSpeech | null {
   const voices = englishVoices();
 
   return new BrowserRadioSpeech(speechSynthesisLike, createUtterance, voices);
+}
+
+/** Use static radio recordings where available, with device speech as a compatibility fallback. */
+export function createRadioSpeech(): RecordedRadioSpeech | null {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+  const fallback = createBrowserRadioSpeech();
+  const fetchIndex = async (): Promise<RecordedClipIndex | null> => {
+    try {
+      const response = await fetch(`${import.meta.env.BASE_URL}audio/radio/index.json`);
+      if (!response.ok) return null;
+      return (await response.json()) as RecordedClipIndex;
+    } catch {
+      return null;
+    }
+  };
+  return new RecordedRadioSpeech(fallback, fetchIndex, () => new Audio());
 }
