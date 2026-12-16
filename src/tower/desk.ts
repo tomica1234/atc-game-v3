@@ -846,7 +846,7 @@ export function openDesk(
   void data.then(async (d) => {
     try {
       const { fieldView } = await import('./field');
-      field = fieldView(get('world'), d, game, options.quality, select, () => ready(false));
+      field = await fieldView(get('world'), d, game, options.quality, select, () => ready(false));
       ready(true);
     } catch (e) {
       console.warn('3D', e);

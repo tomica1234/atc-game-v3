@@ -80,7 +80,8 @@
     {
       "id": "B738",
       "file": "models/b738.glb",
-      "bytes": 3014225
+      "bytes": 3014225,
+      "bundled": true
     },
     {
       "id": "B739",
@@ -139,6 +140,7 @@
       "id": "B788",
       "file": "models/b788.glb",
       "bytes": 2254139,
+      "bundled": true,
       "originalName": "元の塗装（Boeingハウスカラー）"
     },
     {
@@ -185,7 +187,8 @@
     {
       "id": "E170",
       "file": "models/e170.glb",
-      "bytes": 2570387
+      "bytes": 2570387,
+      "bundled": true
     },
     {
       "id": "E190",
@@ -206,6 +209,7 @@
       "id": "DH8D",
       "file": "models/q400.glb",
       "bytes": 2374135,
+      "bundled": true,
       "originalName": "元の塗装（Q400ハウスカラー）"
     },
     {

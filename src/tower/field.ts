@@ -9,9 +9,10 @@ import { airfield } from './apron';
 import { terminal } from './terminal';
 import { skyAndTerrain } from './scenery';
 import { fleet } from './fleet';
+import { loadViewerAircraft } from './real-aircraft';
 import { inspectionPose, lengths, pose, smooth, tower, type Airport, type XY } from './itami';
 import type { Plane, Tower } from './operations';
-import { compactTextures, type Quality } from './interface';
+import type { Quality } from './interface';
 
 export interface SceneView {
   listener: () => Observer;
@@ -25,14 +26,14 @@ export interface SceneView {
     routePreview?: readonly XY[],
   ) => void;
 }
-export function fieldView(
+export async function fieldView(
   root: HTMLElement,
   data: Airport,
   game: Tower,
   quality: Quality,
   select: (p: Plane) => void,
   onLoss: () => void,
-): SceneView {
+): Promise<SceneView> {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-label', '大阪国際空港 3Dビュー');
   const opts = {
@@ -42,6 +43,7 @@ export function fieldView(
   };
   const context = canvas.getContext('webgl2', opts) as WebGL2RenderingContext | null;
   if (!context) throw new Error('WebGL 2 unavailable');
+  const models = await loadViewerAircraft();
   const renderer = new T.WebGLRenderer({ canvas, context, ...opts });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.98;
@@ -150,7 +152,7 @@ export function fieldView(
   void bank(scene, quality)
     .then(refresh)
     .catch((e: unknown) => console.warn('Senri river', e));
-  const aircraft = fleet(scene, game, compactTextures(quality));
+  const aircraft = fleet(scene, game, models);
   wet?.reflect([sun, fill, ...scene.children.slice(apronStart)]);
   let followTime = -Infinity,
     followYaw = 0,
