@@ -93,7 +93,7 @@ async function load(type: Aircraft, entry: PreviewModel): Promise<T.Group> {
 
 export function loadViewerAircraft(): Promise<ReadonlyMap<Aircraft, T.Group>> {
   return (templates ??= (async () => {
-    const response = await fetch(`${preview}catalog.json`);
+    const response = await fetch(`${preview}catalog.json`, { cache: 'no-cache' });
     if (!response.ok) throw new Error(`Could not load aircraft catalog: ${response.status}`);
     const catalog = (await response.json()) as { models: PreviewModel[] };
     const entries = await Promise.all(
