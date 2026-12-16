@@ -630,7 +630,8 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
             p.phase === 'taxi' ||
             p.phase === 'taxiC1' ||
             p.phase === 'park' ||
-            stopping(p, this.time),
+            (p.phase === 'groundHold' &&
+              this.time < p.start + brakeReaction + brakeRamp + collisionTick),
         );
       const monitoringAir =
         this.airCollisionDuring && this.planes.filter((p) => airTrafficAt(p, this.time)).length > 1;

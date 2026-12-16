@@ -65,3 +65,27 @@ it('detects a midair impact between simulation samples during a time jump', () =
   expect(game.impact).toMatchObject({ first: first.id, second: second.id });
   expect(game.impact!.y).toBeGreaterThan(0);
 });
+
+it('checks contact on the scan immediately after a braking aircraft stops', () => {
+  const game = new Tower(days[0]!);
+  const [first, second] = game.planes.filter((p) => !p.arriving);
+  if (!first || !second) throw new Error('Expected two departures');
+  for (const plane of game.planes) plane.phase = 'done';
+  const held = {
+    phase: 'groundHold',
+    heldPhase: 'taxi',
+    heldProgress: 0.35,
+    release: 0,
+    type: first.type,
+    spot: first.spot,
+    strip: first.strip,
+    entry: first.entry,
+    end: Infinity,
+  } as const;
+  Object.assign(first, held, { start: 100.01, heldRate: 1 });
+  Object.assign(second, held, { start: 80, heldRate: 0 });
+  game.time = 103.43; // After the brakes finish, but before the 103.50 contact scan.
+  game.advance(1);
+  expect(game.time).toBe(103.5);
+  expect(game.accident).toContain('誘導路上で接触');
+});
