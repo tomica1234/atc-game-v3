@@ -60,6 +60,7 @@ export function ambience(
   const tracks = new Map<Plane, Track>();
   const samples = new Map<Clip, AudioBuffer>();
   let explosion: Promise<AudioBuffer | undefined> | undefined;
+  let recordedBlast: AudioBuffer | undefined;
   let scrape: AudioBuffer | undefined;
   function activate(): void {
     if (options.muted || options.effects <= 0 || typeof AudioContext === 'undefined') return;
@@ -75,6 +76,10 @@ export function ambience(
       bus.connect(ac.destination);
       explosion = fetchExplosion()
         .then((data) => ac.decodeAudioData(data))
+        .then((buffer) => {
+          if (ac === context) recordedBlast = buffer;
+          return buffer;
+        })
         .catch(() => undefined);
       for (const name of ['jet', 'ramp', 'prop', 'contact'] as const) {
         void fetch(airportAsset(activeAirport, name + '.wav'))
@@ -201,7 +206,7 @@ export function ambience(
         options.effects <= 0
       )
         return;
-      if (ac.currentTime > when + 0.6) return;
+      if (ac.currentTime > when + 1.5) return;
       const gain = ac.createGain();
       gain.gain.value = options.effects * volume;
       const source = ac.createBufferSource();
@@ -216,6 +221,8 @@ export function ambience(
     if (kind === 'ground') {
       scrape ??= groundContactSound(ac);
       play(scrape, 0.72, 0);
+    } else if (recordedBlast) {
+      play(recordedBlast, 0.9, explosionOffset);
     } else {
       void explosion?.then((sample) => play(sample, 0.9, explosionOffset));
     }
@@ -223,7 +230,7 @@ export function ambience(
   function close(): void {
     if (context) void context.close().catch(() => {});
     context = bus = ramp = undefined;
-    explosion = scrape = undefined;
+    explosion = recordedBlast = scrape = undefined;
     previous = lastFrame = level = -1;
     tracks.clear();
     samples.clear();
