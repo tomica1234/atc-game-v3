@@ -1,8 +1,10 @@
 import * as T from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { impactEffect } from '../tower/impact-effect';
-import { loadViewerAircraft } from '../tower/real-aircraft';
-import { contactAt, contactSound, fireDelay } from './sound';
+import { loadViewerAircraft, viewerAircraftParts } from '../tower/real-aircraft';
+import { groundContact } from './ground-contact';
+import { contactAt, contactSound, fetchExplosion, fireDelay } from './sound';
+import { breakWing } from './wing-break';
 import './preview.css';
 
 const stage = document.querySelector<HTMLElement>('#stage')!;
@@ -11,32 +13,16 @@ const cue = document.querySelector<HTMLElement>('#cue')!;
 const playButton = document.querySelector<HTMLButtonElement>('#play')!;
 const viewButton = document.querySelector<HTMLButtonElement>('#view')!;
 const volume = document.querySelector<HTMLInputElement>('#volume')!;
+const scenario = document.querySelector<HTMLSelectElement>('#scenario')!;
 const duration = 4.4;
 
-/** Locate the most outboard vertex of the actual airframe. */
-function wingtip(aircraft: T.Group, side: number): T.Vector3 {
-  aircraft.updateMatrixWorld(true);
-  const tip = new T.Vector3();
-  const vertex = new T.Vector3();
-  aircraft.traverse((object) => {
-    if (!(object instanceof T.Mesh)) return;
-    const geometry: unknown = object.geometry;
-    if (!(geometry instanceof T.BufferGeometry)) return;
-    const positions: unknown = geometry.getAttribute('position');
-    if (!(
-      positions instanceof T.BufferAttribute || positions instanceof T.InterleavedBufferAttribute
-    ))
-      return;
-    for (let i = 0; i < positions.count; i++) {
-      vertex.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld);
-      if (vertex.x * side > tip.x * side) tip.copy(vertex);
-    }
-  });
-  return tip;
-}
-
-function flight(model: T.Group, side: number, speed: number): (time: number) => void {
-  const tip = wingtip(model, side);
+function flight(
+  model: T.Group,
+  side: 1 | -1,
+  speed: number,
+  cutFraction: number,
+): (time: number) => void {
+  const { tip, update } = breakWing(model, side, cutFraction);
   const heading = -side * 0.14;
   const contact = tip.clone().applyAxisAngle(T.Object3D.DEFAULT_UP, heading).negate();
   const approach = new T.Vector3(side * 2.8, 0, -speed);
@@ -46,6 +32,7 @@ function flight(model: T.Group, side: number, speed: number): (time: number) => 
     const relative = time - contactAt;
     if (relative < 0) {
       model.position.addScaledVector(approach, relative);
+      update(relative);
       return;
     }
     const reaction = Math.min(relative * 2, 1);
@@ -55,10 +42,11 @@ function flight(model: T.Group, side: number, speed: number): (time: number) => 
     model.rotation.y -= side * reaction * 0.17;
     model.rotation.z += side * reaction * (side > 0 ? 0.29 : 0.53);
     model.rotation.x -= reaction * 0.2;
+    update(relative - 0.015);
   };
 }
 
-function fragments(scene: T.Scene): (time: number) => void {
+function fragments(scene: T.Scene): (time: number, origin: T.Vector3, ground: boolean) => void {
   const material = new T.MeshStandardMaterial({
     color: '#a3a8aa',
     roughness: 0.6,
@@ -83,14 +71,15 @@ function fragments(scene: T.Scene): (time: number) => void {
       ),
     };
   });
-  return (time) => {
+  return (time, origin, ground) => {
     const age = time - contactAt;
     for (const [i, { mesh, spark, velocity }] of pieces.entries()) {
       const life = spark ? 0.23 + (i % 5) * 0.07 : 2.6;
-      mesh.visible = age >= 0 && age < life;
+      mesh.visible = age >= 0 && age < life && (!ground || i % 2 === 0);
       if (!mesh.visible) continue;
-      mesh.position.copy(velocity).multiplyScalar(age);
+      mesh.position.copy(origin).addScaledVector(velocity, age * (ground ? 0.24 : 1));
       mesh.position.y -= age * age * (spark ? 2 : 5);
+      if (ground && mesh.position.y < 0) mesh.position.y = 0.02;
       mesh.rotation.set(i + age * 12, age * 3, i * 0.4 + age * 8);
       if (spark) mesh.scale.set(0.11, 0.11, 0.9 * (1 - age / life));
       else mesh.scale.set(0.44 + (i % 3) * 0.28, 0.12, 0.85);
@@ -100,6 +89,7 @@ function fragments(scene: T.Scene): (time: number) => void {
 
 async function start(): Promise<void> {
   const renderer = new T.WebGLRenderer({ antialias: true });
+  renderer.localClippingEnabled = true;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -111,6 +101,12 @@ async function start(): Promise<void> {
   scene.add(new T.HemisphereLight('#f3f7ff', '#61707e', 1.8));
   const sun = new T.DirectionalLight('#fff3df', 2.8);
   sun.position.set(-65, 100, -90);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -65;
+  sun.shadow.camera.right = sun.shadow.camera.top = 65;
+  sun.shadow.camera.far = 250;
+  sun.shadow.normalBias = 0.04;
   scene.add(sun);
   let ready = false;
   const skyUrl = `${import.meta.env.BASE_URL}environment/kloofendal_48d_partly_cloudy_puresky.hdr`;
@@ -124,15 +120,28 @@ async function start(): Promise<void> {
       if (ready) render();
     })
     .catch(() => {});
+  const explosionData = fetchExplosion().catch((error: unknown) => {
+    console.warn('Collision preview explosion', error);
+    return undefined;
+  });
   const models = await loadViewerAircraft();
   const left = models.get('B788')!.clone(true);
   const right = models.get('DH8D')!.clone(true);
+  for (const model of [left, right]) {
+    for (const gear of viewerAircraftParts(model).gear) gear.visible = false;
+  }
+  const ground = groundContact(
+    scene,
+    models.get('B788')!.clone(true),
+    models.get('DH8D')!.clone(true),
+  );
   scene.add(left, right);
-  const moveLeft = flight(left, 1, 19);
-  const moveRight = flight(right, -1, 13);
+  const moveLeft = flight(left, 1, 19, 0.68);
+  const moveRight = flight(right, -1, 13, 0.7);
   const showImpact = impactEffect(scene);
   const showFragments = fragments(scene);
   const impact = { first: 'B788', second: 'DH8D', x: 0, y: 0, z: 0 };
+  const airContact = new T.Vector3();
   let viewportWidth = 0;
   let viewportHeight = 0;
   let overhead = false;
@@ -140,72 +149,118 @@ async function start(): Promise<void> {
   let frame = 0;
   let playRequest = 0;
   let audio: AudioContext | undefined;
-  let buffer: AudioBuffer | undefined;
-  let source: AudioBufferSourceNode | undefined;
+  const contactBuffers = new Map<boolean, AudioBuffer>();
+  const sources = new Set<AudioBufferSourceNode>();
+  let blastBuffer: Promise<AudioBuffer | undefined> | undefined;
   let output: GainNode | undefined;
 
   function render(): void {
+    const taxi = scenario.value === 'ground';
+    ground.group.visible = taxi;
+    left.visible = right.visible = !taxi;
+    renderer.shadowMap.enabled = taxi;
     const width = stage.clientWidth;
     const height = stage.clientHeight;
     camera.aspect = width / Math.max(1, height);
     const distance = Math.max(1, 1.45 / camera.aspect);
-    const offset: [number, number, number] = overhead ? [0, 140, 0.1] : [61, 67, 102];
+    const offset: [number, number, number] = overhead
+      ? [0, 140, 0.1]
+      : taxi
+        ? [100, 42, 37]
+        : [61, 67, 102];
     camera.position.set(...offset);
     camera.position.multiplyScalar(distance);
-    camera.lookAt(0, -1, -8 - 4 * Math.max(0, time - contactAt));
+    camera.lookAt(0, taxi ? 2 : -1, taxi ? 5 : -8 - 4 * Math.max(0, time - contactAt));
     camera.updateProjectionMatrix();
     if (width !== viewportWidth || height !== viewportHeight) {
       renderer.setSize(width, height, false);
       viewportWidth = width;
       viewportHeight = height;
     }
-    moveLeft(time);
-    moveRight(time);
-    showFragments(time);
+    if (taxi) ground.update(time);
+    else {
+      moveLeft(time);
+      moveRight(time);
+    }
+    showFragments(time, taxi ? ground.point : airContact, taxi);
     const fireAge = time - contactAt - fireDelay;
-    showImpact(fireAge > 0 ? impact : undefined, Math.max(0, fireAge));
+    showImpact(!taxi && fireAge > 0 ? impact : undefined, Math.max(0, fireAge));
     renderer.render(scene, camera);
   }
   function stopSound(): void {
-    if (source) {
-      source.stop();
-      source = undefined;
-    }
+    for (const source of sources) source.stop();
+    sources.clear();
+  }
+  function playSound(
+    ac: AudioContext,
+    destination: GainNode,
+    data: AudioBuffer,
+    when: number,
+    level: number,
+    offset = 0,
+  ): void {
+    const gain = ac.createGain();
+    gain.gain.value = level;
+    gain.connect(destination);
+    const track = ac.createBufferSource();
+    track.buffer = data;
+    track.connect(gain);
+    track.onended = () => {
+      track.disconnect();
+      gain.disconnect();
+      sources.delete(track);
+    };
+    sources.add(track);
+    track.start(when, offset);
   }
   async function play(): Promise<void> {
     const current = ++playRequest;
+    const taxi = scenario.value === 'ground';
     cancelAnimationFrame(frame);
     stopSound();
     try {
       audio ??= new AudioContext();
-      await audio.resume();
+      const ac = audio;
+      await ac.resume();
+      if (!taxi) {
+        blastBuffer ??= explosionData
+          .then((data) => (data ? ac.decodeAudioData(data) : undefined))
+          .catch((error: unknown) => {
+            console.warn('Collision preview audio decode', error);
+            return undefined;
+          });
+      }
+      const blast = taxi ? undefined : await blastBuffer;
       if (current !== playRequest) return;
-      buffer ??= contactSound(audio);
       if (!output) {
-        output = audio.createGain();
-        output.connect(audio.destination);
+        output = ac.createGain();
+        output.connect(ac.destination);
+      }
+      if (ac.state === 'running') {
+        output.gain.value = volume.valueAsNumber / 100;
+        const contact = contactBuffers.get(taxi) ?? contactSound(ac, taxi);
+        contactBuffers.set(taxi, contact);
+        const when = ac.currentTime + contactAt;
+        playSound(ac, output, contact, when, taxi ? 0.72 : 0.62);
+        // Start close to the transient, skipping the recorder's lead-in.
+        if (blast) playSound(ac, output, blast, when + fireDelay, 0.9, 0.585);
       }
     } catch {
       // The animation remains available if the browser cannot open audio.
     }
     if (current !== playRequest) return;
-    if (audio?.state === 'running' && buffer && output) {
-      output.gain.value = volume.valueAsNumber / 100;
-      const track = audio.createBufferSource();
-      source = track;
-      track.buffer = buffer;
-      track.connect(output);
-      track.onended = () => {
-        track.disconnect();
-        if (source === track) source = undefined;
-      };
-      track.start(audio.currentTime + contactAt);
-    }
     playButton.textContent = '最初から再生';
     const began = performance.now();
     function draw(now: number): void {
       time = Math.min(duration, (now - began) / 1000);
-      const label = time < contactAt ? '接近' : time < contactAt + fireDelay ? '接触' : '接触後';
+      const label =
+        time < contactAt
+          ? '接近'
+          : taxi
+            ? '接触・停止'
+            : time < contactAt + 0.18
+              ? '翼端が接触'
+              : '翼が破断';
       if (cue.textContent !== label) cue.textContent = label;
       render();
       if (time < duration) frame = requestAnimationFrame(draw);
@@ -214,6 +269,15 @@ async function start(): Promise<void> {
   }
   volume.addEventListener('input', () => {
     if (output) output.gain.value = volume.valueAsNumber / 100;
+  });
+  scenario.addEventListener('change', () => {
+    ++playRequest;
+    cancelAnimationFrame(frame);
+    stopSound();
+    time = 0;
+    cue.textContent = '';
+    playButton.textContent = '音を出して再生';
+    render();
   });
   playButton.addEventListener('click', () => void play());
   viewButton.addEventListener('click', () => {
@@ -225,7 +289,7 @@ async function start(): Promise<void> {
   new ResizeObserver(render).observe(stage);
   ready = true;
   loading.hidden = true;
-  playButton.disabled = viewButton.disabled = false;
+  playButton.disabled = viewButton.disabled = scenario.disabled = false;
   render();
 }
 
