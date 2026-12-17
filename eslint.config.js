@@ -63,6 +63,30 @@ export default tseslint.config(
     ...tseslint.configs.disableTypeChecked,
   },
   {
+    // This tool runs in Node and makes the offline bake in Chromium.
+    files: ['scripts/reproject-aircraft-liveries.mjs'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      ...tseslint.configs.disableTypeChecked.languageOptions,
+      globals: {
+        AbortSignal: 'readonly',
+        Blob: 'readonly',
+        Buffer: 'readonly',
+        ImageData: 'readonly',
+        atob: 'readonly',
+        console: 'readonly',
+        createImageBitmap: 'readonly',
+        document: 'readonly',
+        fetch: 'readonly',
+        process: 'readonly',
+      },
+    },
+    rules: {
+      ...tseslint.configs.disableTypeChecked.rules,
+      '@typescript-eslint/explicit-function-return-type': 'off',
+    },
+  },
+  {
     // The units module is the one sanctioned place to flip a signed quantity.
     // Everywhere else, negating a branded value stays an error so that sign
     // conversions are deliberate and visible.

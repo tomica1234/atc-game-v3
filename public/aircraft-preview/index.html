@@ -9,7 +9,7 @@
 *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;flex-direction:column}
 header{display:flex;justify-content:space-between;align-items:center;padding:15px 20px;border-bottom:1px solid #354353;background:#151f2b}h1{font-size:18px;margin:0}a{color:#9cc9ff}small{color:#9daebe}
 #layout{display:grid;grid-template-columns:270px 1fr;flex:1;min-height:0}
-aside{padding:18px;background:#151f2b;display:flex;flex-direction:column;gap:12px}label{display:grid;gap:6px;color:#b9c8d9;font-size:13px}
+aside{padding:18px;background:#151f2b;display:flex;flex-direction:column;gap:12px}label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;color:#b9c8d9;font-size:13px}
 select,button,input{font:inherit;color:inherit;background:#243346;border:1px solid #42566c;border-radius:7px;padding:9px;max-width:100%}
 button{cursor:pointer}button:hover{background:#34516c}button:disabled,select:disabled{opacity:.5}#stage{position:relative;min-height:420px;height:calc(100dvh - 68px);overflow:hidden;background:#aebdc9}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -25,14 +25,15 @@ details{font-size:12px;color:#b9c8d9}details summary{cursor:pointer}details[open
 <header><h1>機体ビューア</h1><a href="../">ゲームに戻る</a></header>
 <main id="layout">
 <aside>
+<label>航空会社<select id="airline" aria-label="航空会社"></select></label>
 <label>機種<select id="model" aria-label="機種"></select></label>
 <label>航空会社の塗装<select id="paint" aria-label="航空会社の塗装" disabled></select></label>
-<div id="views"><button data-view="perspective">斜め</button><button data-view="front">正面</button><button data-view="side">右側面</button><button data-view="opposite">左側面</button><button data-view="top">上面</button><button data-view="rear">後面</button><button id="rotate">機体90°</button><button id="reset">拡大リセット</button></div>
+<div id="views"><button data-view="perspective">斜め</button><button data-view="front">正面</button><button data-view="side">右側面</button><button data-view="opposite">左側面</button><button data-view="top">上面</button><button data-view="bottom">下面</button><button data-view="rear">後面</button><button id="rotate">機体90°</button><button id="reset">拡大リセット</button></div>
 <div id="status" role="status">読み込み中…</div>
 <details><summary>追加ツール・素材情報</summary>
 <label>自作塗装用スロット<select id="slot" disabled></select></label>
 <button id="manual-paint" disabled>選択スロットに適用（試験）</button><label>自作テクスチャ（PNG/JPEG）<input id="upload" type="file" accept="image/png,image/jpeg" disabled></label>
-<div id="credits"><a href="https://github.com/Flightradar24/fr24-3d-models" target="_blank" rel="noopener">FR24 / FlightGear</a><br><a href="https://github.com/stagworksde/skytrails-aircraft-models/tree/v0.2.0" target="_blank" rel="noopener">Skytrails / FlightGear (GPL-2.0)</a></div>
+<div id="credits"><a href="https://github.com/Flightradar24/fr24-3d-models" target="_blank" rel="noopener">FR24 / FlightGear</a><br><a href="https://github.com/stagworksde/skytrails-aircraft-models/tree/v0.2.0" target="_blank" rel="noopener">Skytrails / FlightGear (GPL-2.0)</a><br><a href="./AIRCRAFT-CREDITS.md" target="_blank" rel="noopener">モデル・塗装の出典</a></div>
 </details>
 </aside><section id="stage" aria-label="3D機体ビュー"></section>
 </main>
@@ -43,14 +44,32 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=id=>document.getElementById(id);
 const status=(s,error=false)=>{$('status').textContent=s;$('status').dataset.error=String(error);};
 const raw=(repo,ref,path)=>'https://raw.githubusercontent.com/'+repo+'/'+ref+'/'+path.split('/').map(encodeURIComponent).join('/');
+const paintUrl=l=>l.file?'./'+l.file:raw(l.source,l.ref,l.path);
 const get=async (url,options)=>{const r=await fetch(url,options);if(!r.ok)throw Error('HTTP '+r.status+' '+url);return r;};
 const catalog=await (await get('./catalog.json',{cache:'no-cache'})).json();
-const model=$('model'),paint=$('paint'),slot=$('slot'),upload=$('upload'),host=$('stage');
+
+// Airline prefix -> display name map
+const AIRLINE_BY_PREFIX={"UAE": "Emirates", "SIA": "Singapore Airlines", "DLH": "Lufthansa", "QFA": "Qantas", "BAW": "British Airways", "AFR": "Air France", "MAS": "Malaysia Airlines", "ETD": "Etihad", "JEX": "Japan Airlines (JAL)", "KAL": "Korean Air", "UAL": "United Airlines", "AAL": "American Airlines", "KLM": "KLM", "RYR": "Ryanair", "AIC": "Air India", "LAN": "LATAM", "FIN": "Finnair", "LOT": "LOT Polish Airlines", "DAL": "Delta Air Lines", "ASA": "Alaska Airlines", "ACA": "Air Canada", "QLK": "Qantas", "SAS": "SAS Scandinavian Airlines", "WIF": "Wideroe", "CAL": "China Airlines", "CMP": "Copa Airlines", "GIA": "Garuda Indonesia", "THY": "Turkish Airlines", "TRA": "Transavia", "TUI": "TUI", "EXS": "Jet2", "WJA": "WestJet", "NOK": "Nok Air", "AVA": "Avianca", "ARG": "Aerolineas Argentinas", "MAH": "Malev", "MDA": "Mandarin Airlines", "MSR": "EgyptAir", "HLF": "TUI", "BER": "Air Berlin", "AEA": "Air Europa SkyTeam", "AJA": "AnadoluJet（旧ブランド）", "NOS": "Neos", "COA": "Continental Airlines", "BTI": "airBaltic", "AUA": "Austrian Airlines", "BEL": "Brussels Airlines", "ELO": "Eurolot", "BEE": "Flybe", "LGL": "Luxair", "POE": "Porter Airlines", "SAT": "SATA Air Acores", "BBC": "Biman Bangladesh Airlines", "AZA": "Alitalia", "FFT": "Frontier Airlines", "KQA": "Kenya Airways", "USA": "US Airways", "RPA": "Republic Airways", "AZU": "Azul", "HOP": "HOP!", "KLC": "KLM", "KZR": "Air Astana", "LAM": "LAM Mozambique Airlines", "MGX": "Montenegro Airlines", "JBU": "JetBlue", "TIB": "TRIP Linhas Aereas", "VOZ": "Virgin Australia", "ROT": "TAROM", "EZY": "easyJet", "TAP": "TAP Air Portugal", "TAR": "Tunisair", "AEE": "Aegean Airlines", "CCA": "Air China", "NKS": "Spirit Airlines", "JAT": "Jat Airways", "AFL": "Aeroflot", "ANZ": "Air New Zealand", "IBE": "Iberia", "IGO": "IndiGo", "JST": "Jetstar", "PAL": "Philippine Airlines", "SWR": "SWISS", "CEB": "Cebu Pacific", "VLG": "Vueling", "WZZ": "Wizz Air", "ALK": "SriLankan Airlines", "EIN": "Aer Lingus", "SVA": "Saudia", "AAR": "Asiana Airlines", "AWE": "America West", "QTR": "Qatar Airways", "CES": "China Eastern", "FJI": "Fiji Airways", "EVA": "EVA Air", "CPA": "Cathay Pacific", "THA": "Thai Airways", "VIR": "Virgin Atlantic", "XAX": "AirAsia X", "SAA": "South African Airways", "ETH": "Ethiopian Airlines", "HVN": "Vietnam Airlines", "TAM": "TAM Airlines", "AAH": "Aloha Airlines", "ARE": "Aires", "GLO": "GOL", "SWA": "Southwest Airlines", "TRS": "AirTran", "JAI": "Jet Airways", "LNI": "Lion Air", "SHY": "Sky Airlines", "TFL": "TUI", "UTA": "UTair", "ANA": "ANA (All Nippon Airways)", "JAL": "Japan Airlines (JAL)", "ICE": "Icelandair", "BLN": "Blue Line（要素材再確認）", "CFG": "Condor", "RBA": "Royal Brunei Airlines", "AMX": "Aeromexico", "DHK": "DHL Air", "CSN": "China Southern", "AXL": "Air Exel", "ADL": "Air Dolomiti", "ARN": "ARN", "CNA": "CNA", "CSA": "Czech Airlines", "ASH": "Mesa Airlines", "DAN": "DAN", "EXK": "EXK", "JZA": "Air Canada", "SKW": "SkyWest Airlines", "BCY": "CityJet", "EWG": "Eurowings", "LMI": "LMI", "JTA": "日本トランスオーシャン航空 / JTA", "SEJ": "SpiceJet", "ELY": "EL AL Israel Airlines", "RAM": "Royal Air Maroc", "UBG": "US-Bangla Airlines"};
+
+const AIRLINE_ALIASES={JEX:'JAL',QLK:'QFA',KLC:'KLM',JZA:'ACA',HLF:'TUI',TFL:'TUI'};
+const airlineCode=l=>{
+ const prefix=l.id.split('-')[0];
+ return AIRLINE_ALIASES[prefix]??prefix;
+};
+const airlineName=l=>AIRLINE_BY_PREFIX[airlineCode(l)]||l.name||airlineCode(l);
+
+// Build sorted unique airline list
+const allAirlines=[...new Set(catalog.liveries.map(airlineName).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
+
+const model=$('model'),airlineSel=$('airline'),paint=$('paint'),slot=$('slot'),upload=$('upload'),host=$('stage');
 const add=(el,value,text=value)=>el.add(new Option(text,value));
-for(const m of catalog.models){const n=catalog.liveries.filter(l=>l.model===m.id).length;add(model,m.id,m.id+(m.name?' '+m.name:'')+'  ·  '+n+' 塗装');}
+
+// Populate airline dropdown (all airlines, independent of model)
+add(airlineSel,'','すべての航空会社');
+for(const name of allAirlines)add(airlineSel,name,name);
+
 const params=new URLSearchParams(location.search);
 
-model.value=catalog.models.some(m=>m.id===params.get('model'))?params.get('model'):'A388';
 const gltf=new GLTFLoader(),texLoader=new T.TextureLoader();
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;
@@ -61,10 +80,11 @@ scene.add(aircraftLayer);
 scene.add(new T.HemisphereLight('#f0f7ff','#68778c',2.5));
 for(const [color,intensity,pos] of [['#fff2e0',3,[-22,38,-29]],['#c9dcff',1.4,[25,14,18]]]){const light=new T.DirectionalLight(color,intensity);light.position.set(...pos);scene.add(light);}
 function resize(){const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),r=w/h;renderer.setSize(w,h);camera.left=-23*Math.max(1,r);camera.right=-camera.left;camera.top=23*Math.max(1,1/r);camera.bottom=-camera.top;camera.updateProjectionMatrix();}
-function view(name){const positions={perspective:[50,23,-62],front:[0,0,-90],side:[90,0,0],opposite:[-90,0,0],top:[0,90,.01],rear:[0,0,90]};camera.position.set(...(positions[name]||positions.perspective));controls.target.set(0,0,0);camera.lookAt(controls.target);controls.update();}
+function view(name){const positions={perspective:[50,23,-62],front:[0,0,-90],side:[90,0,0],opposite:[-90,0,0],top:[0,90,.01],bottom:[0,-90,-.01],rear:[0,0,90]};camera.position.set(...(positions[name]||positions.perspective));controls.target.set(0,0,0);camera.lookAt(controls.target);controls.update();}
 new ResizeObserver(resize).observe(host);resize();view('perspective');
 renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
-// Convert the source GLB 1 assets in memory before displaying them.
+
+// GLB1 -> GLB2 converter (same as before)
 function upgrade(data,id){
  const d=new DataView(data);if(d.getUint32(0,true)!==0x46546c67||d.getUint32(8,true)!==data.byteLength)throw Error('Invalid GLB');
  const version=d.getUint32(4,true);if(version===2)return data;
@@ -108,6 +128,91 @@ function upgrade(data,id){
  dv.setUint32(0,0x46546c67,true);dv.setUint32(4,2,true);dv.setUint32(8,total,true);dv.setUint32(12,jp,true);dv.setUint32(16,0x4e4f534a,true);
  bytes.fill(32,20,20+jp);bytes.set(js,20);dv.setUint32(20+jp,bp,true);dv.setUint32(24+jp,0x004e4942,true);bytes.set(bin,28+jp);return b;
 }
+
+const glazingMaterials={
+ A318:'Glass_001',A319:'Glass',A320:'Glass_002',A321:'Glass_001',A343:'Glass',
+ B736:'windows',B737:'windows',B738:'windows',B739:'windows',B744:'glass',
+ B752:'glass_001',B753:'glass_001',B762:'_Silver__004',B764:'_Silver__009',
+ B772:'Transparent',B773:'Transparent',CRJ7:'Glass',CRJ9:'Glass',
+ DH8D:'windows_000',E170:'ac3dmat0',E190:'ac3dmat0',
+};
+function finishGlazing(airframe,id){
+ airframe.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  const cabin=id==='A359'&&mesh.name==='cabin_windows';
+  const isGlazing=material=>material.transparent&&(
+   cabin||(id==='A388'&&mesh.name==='windscreen')||
+   (id==='B763'&&mesh.name==='Glass_Front')||material.name===glazingMaterials[id]
+  );
+  const finish=material=>{
+   if(!isGlazing(material))return material;
+   const glass=cabin?material.clone():material;
+   glass.color.setHex(0x34424c);glass.opacity=1;glass.transparent=false;
+   glass.depthWrite=true;glass.roughness=.3;glass.needsUpdate=true;
+   return glass;
+  };
+  mesh.material=Array.isArray(mesh.material)?mesh.material.map(finish):finish(mesh.material);
+ });
+}
+
+const gearBayCovers={
+ A359:{outline:[[1.70,-.45],[2.10,-.49],[2.19,-.86],[2.93,-.79],[2.93,.49],[2.44,.67],[1.70,.77]],height:[-3.58,.16,.11]},
+ B752:{outline:[[1.38,-.45],[2.33,-.73],[3.08,-.28],[3.12,.48],[1.38,.58]],height:[-3.42,.105,.12]},
+ B753:{outline:[[1.35,.06],[2.05,-.31],[2.70,.15],[2.70,.77],[1.35,.78]],height:[-3.01,.11,.12]},
+ B772:{outline:[[1.79,-.45],[2.75,-.81],[3.12,-.65],[3.12,.11],[1.79,.42]],height:[-3.65,.14,.14]},
+ B773:{outline:[[1.50,-.25],[2.38,-.59],[2.73,-.47],[2.73,.24],[1.50,.48]],height:[-3.19,.14,.14]},
+};
+function coverGearBays(group,id){
+ const cover=gearBayCovers[id];
+ if(!cover)return;
+ group.updateMatrixWorld(true);
+ const ray=new T.Raycaster(),downside=new T.Vector3(0,1,0);
+ const [level,slopeAcross,slopeAlong]=cover.height;
+ for(const side of [-1,1]){
+  ray.set(new T.Vector3(side*3.8,-20,0),downside);
+  const surface=ray.intersectObject(group,true).find(hit=>hit.uv&&hit.object.material.map);
+  if(!surface)continue;
+  const outline=cover.outline.map(([x,z])=>new T.Vector2(x*side,z));
+  const positions=outline.flatMap(({x,y:z})=>[x,level+slopeAcross*Math.abs(x)+slopeAlong*z,z]);
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new T.Float32BufferAttribute(outline.flatMap(()=>surface.uv.toArray()),2));
+  geometry.setIndex(T.ShapeUtils.triangulateShape(outline,[]).flat());
+  geometry.computeVertexNormals();
+  const panel=new T.Mesh(geometry,surface.object.material);
+  panel.name='Main gear bay cover';
+  panel.scale.setScalar(1/group.scale.x);
+  group.add(panel);
+ }
+}
+
+const retractedWheels={
+ CRJ7:{x:.65,y:-3.42,z:1.22,radius:.54},
+ CRJ9:{x:.58,y:-3.05,z:1.46,radius:.48},
+};
+function addRetractedWheels(group,id){
+ const placement=retractedWheels[id];
+ if(!placement)return;
+ const tire=new T.Mesh(
+  new T.LatheGeometry([[.64,-.22],[.87,-.22],[.96,-.17],[1,-.07],[1,.17],[.91,.29],[.64,.29]].map(([r,y])=>new T.Vector2(r,y)),32),
+  new T.MeshStandardMaterial({color:0x272a2e,roughness:.84})
+ );
+ const hub=new T.Mesh(
+  new T.CylinderGeometry(.65,.65,.3,32),
+  new T.MeshStandardMaterial({color:0xaab2bb,metalness:.12,roughness:.52})
+ );
+ hub.position.y=-.065;
+ const wheel=new T.Group();
+ wheel.name='Retracted main wheel';
+ wheel.add(tire,hub);
+ wheel.scale.setScalar(placement.radius/group.scale.x);
+ for(const side of [-1,1]){
+  const placed=side<0?wheel:wheel.clone();
+  placed.position.set(side*placement.x,placement.y,placement.z).divideScalar(group.scale.x);
+  group.add(placed);
+ }
+}
+
 let current,modelRequest,paintRequest=0;
 function dispose(group){
  const resources=new Set();
@@ -121,6 +226,41 @@ function dispose(group){
  });
  for(const resource of resources)resource.dispose();
 }
+
+function airlineLiveries(){
+ const airline=airlineSel.value;
+ return airline?catalog.liveries.filter(l=>airlineName(l)===airline):catalog.liveries;
+}
+
+function updateModelOptions(selected=model.value){
+ const counts=new Map();
+ for(const livery of airlineLiveries())counts.set(livery.model,(counts.get(livery.model)??0)+1);
+ model.replaceChildren();
+ add(model,'','機種を選択');
+ for(const aircraft of catalog.models){
+  const count=counts.get(aircraft.id)??0;
+  if(airlineSel.value&&!count)continue;
+  add(model,aircraft.id,`${aircraft.id}${aircraft.name?' '+aircraft.name:''}  ·  ${count} 塗装`);
+ }
+ model.value=[...model.options].some(option=>option.value===selected)?selected:'';
+}
+
+function updatePaintOptions(preferred){
+ paint.replaceChildren();
+ const aircraft=catalog.models.find(entry=>entry.id===model.value);
+ if(!aircraft){
+  add(paint,'','機種を選択');
+  return;
+ }
+ const entries=airlineLiveries().filter(livery=>livery.model===aircraft.id)
+  .sort((a,b)=>(b.region==='JP')-(a.region==='JP')||a.name.localeCompare(b.name,'ja'));
+ add(paint,'original',aircraft.originalName||'元の塗装');
+ for(const livery of entries)add(paint,livery.id,livery.name+(livery.candidate?' · UV確認中':''));
+ const standard=airlineSel.value?(entries.find(livery=>livery.id.endsWith('-STANDARD'))
+  ??entries.find(livery=>livery.id===airlineCode(livery))??entries[0]):undefined;
+ paint.value=[...paint.options].some(option=>option.value===preferred)?preferred:(standard?.id??'original');
+}
+
 async function load(requestedPaint){
  const id=model.value;
  modelRequest?.abort();
@@ -129,10 +269,17 @@ async function load(requestedPaint){
  ++paintRequest;
  for(const key of ['modelReady','paintReady','slots','paintSlots'])delete document.body.dataset[key];
  paint.disabled=slot.disabled=upload.disabled=$('manual-paint').disabled=true;
- paint.replaceChildren();slot.replaceChildren();upload.value='';
+ slot.replaceChildren();upload.value='';
+ updatePaintOptions(requestedPaint);
  aircraftLayer.clear();
  if(current){restore(current);dispose(current.group);current=undefined;}
  renderer.render(scene,camera);
+
+ if(!id){
+  status(airlineSel.value?`候補の${model.options.length-1}機種から選択してください`:'航空会社または機種を選択してください');
+  return;
+ }
+
  status(id+' を読み込み中…');
  try{
   const m=catalog.models.find(x=>x.id===id);
@@ -143,74 +290,93 @@ async function load(requestedPaint){
   if(data.byteLength!==m.bytes)throw Error('モデルのサイズが一致しません');
   const {scene:airframe}=await gltf.parseAsync(upgrade(data,id),'');
   if(signal.aborted){dispose(airframe);return;}
+  finishGlazing(airframe,id);
   airframe.updateMatrixWorld(true);
   const box=new T.Box3().setFromObject(airframe),size=box.getSize(new T.Vector3());
   const span=Math.max(size.x,size.z);
   if(!Number.isFinite(span)||span<=0){dispose(airframe);throw Error('Invalid model bounds');}
   const group=new T.Group();airframe.position.sub(box.getCenter(new T.Vector3()));group.add(airframe);group.scale.setScalar(38/span);
+  coverGearBays(group,id);
+  addRetractedWheels(group,id);
   const slots=new Map(),originals=new Map();
-  airframe.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(!m.map)continue;const key=m.userData.paintSlot||m.map.name;if(!key)continue;if(!slots.has(key))slots.set(key,new Set());slots.get(key).add(m);originals.set(m,m.map);}});
+  airframe.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(!m.map)continue;const key=m.userData.paintSlot||m.map.name;if(!key)continue;if(!slots.has(key))slots.set(key,new Set());slots.get(key).add(m);originals.set(m,{map:m.map,color:m.color.clone()});}});
   const next={id,group,slots,originals,activeTextures:[]};
   current=next;aircraftLayer.add(group);
-  fillPaints(next);
   for(const key of slots.keys())add(slot,key);
   const first=catalog.liveries.find(l=>l.model===id);if(first){const matched=resolveSlot(next,first);if(matched)slot.value=matched[0];}
-  paint.disabled=false;slot.disabled=upload.disabled=$('manual-paint').disabled=!slots.size;
+  paint.disabled=slot.disabled=upload.disabled=$('manual-paint').disabled=!slots.size;
   document.body.dataset.modelReady=id;document.body.dataset.paintReady='original';document.body.dataset.slots=JSON.stringify([...slots.keys()]);
   status('表示中：'+id);camera.zoom=1;resize();view('perspective');
-  if(requestedPaint&&[...paint.options].some(o=>o.value===requestedPaint)){paint.value=requestedPaint;await applyPaint();}
+  if(!paint.disabled&&paint.value!=='original')await applyPaint();
  }catch(e){if(!signal.aborted)status('読み込みに失敗：'+e.message,true);}
 }
-function fillPaints(a){
- paint.replaceChildren();add(paint,'original',catalog.models.find(m=>m.id===a.id)?.originalName||'元の塗装');
- const entries=catalog.liveries.filter(x=>x.model===a.id).sort((a,b)=>(b.region==='JP')-(a.region==='JP')||a.name.localeCompare(b.name,'ja'));
- for(const l of entries)add(paint,l.id,l.name+(l.candidate?' · UV確認中':''));
- paint.value='original';
-}
-function restore(a){for(const tex of a.activeTextures||[])tex.dispose();a.activeTextures=[];for(const [m,map] of a.originals){m.map=map;m.needsUpdate=true;}}
+
+function restore(a){for(const tex of a.activeTextures||[])tex.dispose();a.activeTextures=[];for(const [m,original] of a.originals){m.map=original.map;m.color.copy(original.color);m.needsUpdate=true;}}
 const textureSize=t=>[t.image?.width||t.image?.videoWidth||0,t.image?.height||t.image?.videoHeight||0];
 async function setPaint(a,key,url,token,manual=false){
  const keys=Array.isArray(key)?key:[key], mats=new Set(keys.flatMap(k=>[...(a.slots.get(k)||[])]));
  if(!mats.size)throw Error('このモデルに対応する塗装スロットがありません: '+keys.join(', '));
  const tex=await texLoader.loadAsync(url);if(token!==paintRequest||a!==current){tex.dispose();return false;}
  const [w,h]=textureSize(tex);
- for(const m of mats){const [ow,oh]=textureSize(a.originals.get(m));if(!manual&&w&&h&&ow&&oh&&Math.abs(Math.log((w/h)/(ow/oh)))>0.12){tex.dispose();throw Error('元テクスチャと縦横比が違います ('+w+'×'+h+' / '+ow+'×'+oh+')。対応UVの確認が必要です。');}}
+ for(const m of mats){const [ow,oh]=textureSize(a.originals.get(m).map);if(!manual&&w&&h&&ow&&oh&&Math.abs(Math.log((w/h)/(ow/oh)))>0.12){tex.dispose();throw Error('元テクスチャと縦横比が違います ('+w+'×'+h+' / '+ow+'×'+oh+')。対応UVの確認が必要です。');}}
  restore(a);
- // Each original material can have a different UV transform. Retain it rather than sharing one mutable texture.
  a.activeTextures=[];
  for(const m of mats){
-  const original=a.originals.get(m), copy=tex.clone();
+  const original=a.originals.get(m).map, copy=tex.clone();
   copy.flipY=original.flipY;copy.colorSpace=T.SRGBColorSpace;copy.wrapS=original.wrapS;copy.wrapT=original.wrapT;copy.repeat.copy(original.repeat);copy.offset.copy(original.offset);copy.center.copy(original.center);copy.rotation=original.rotation;copy.channel=original.channel;copy.anisotropy=8;copy.needsUpdate=true;
-  a.activeTextures.push(copy);m.map=copy;m.needsUpdate=true;
+  a.activeTextures.push(copy);m.map=copy;m.color.setHex(0xffffff);m.needsUpdate=true;
  }
  tex.dispose();document.body.dataset.paintSlots=JSON.stringify(keys);return true;
 }
+
 function resolveSlot(a,l){
  if(!l.slot)return null;
- // glTF1 exporters may duplicate one source image into _001, _002 etc.
- // Those names identify the same UV atlas, not alternative paint slots.
  const norm=s=>s.toLowerCase().replace(/(?:[_ .-]png)(?:[_ .-]\d+)?$/i,'').replace(/[^a-z0-9]/g,'').replace(/^737(?=\d{3}$)/,'37');
  const aliases=l.slot.split(',').map(norm),keys=[...a.slots.keys()];
  const matches=keys.filter(k=>aliases.includes(norm(k)));
  if(matches.length)return matches;
- // Single-image airframes have no second atlas to accidentally recolor.
  if(keys.length===1)return keys;
  return null;
 }
+
 async function applyPaint(){
  const a=current,token=++paintRequest;if(!a)return;
- delete document.body.dataset.paintReady;delete document.body.dataset.paintSlots;restore(a);const l=catalog.liveries.find(x=>x.model===a.id&&x.id===paint.value);
+ delete document.body.dataset.paintReady;delete document.body.dataset.paintSlots;restore(a);
+ const l=catalog.liveries.find(x=>x.model===a.id&&x.id===paint.value);
  if(!l){document.body.dataset.paintReady='original';status('元の塗装');return;}
  status(l.name+' の塗装を読み込み中…');
- try{const target=resolveSlot(a,l);if(!target){status('塗装スロットを自動判定できません。',true);return;}slot.value=target[0];if(await setPaint(a,target,raw(l.source,l.ref,l.path),token)){document.body.dataset.paintReady=l.id;status('表示中：'+l.name);}}catch(e){if(token===paintRequest){status('塗装の読み込みに失敗：'+e.message,true);}}
+ try{const target=resolveSlot(a,l);if(!target){status('塗装スロットを自動判定できません。',true);return;}slot.value=target[0];if(await setPaint(a,target,paintUrl(l),token)){document.body.dataset.paintReady=l.id;status('表示中：'+l.name);}}catch(e){if(token===paintRequest){status('塗装の読み込みに失敗：'+e.message,true);}}
 }
-$('manual-paint').onclick=async()=>{const a=current,l=catalog.liveries.find(x=>x.model===a?.id&&x.id===paint.value);if(!a||!l)return;const token=++paintRequest;try{if(await setPaint(a,slot.value,raw(l.source,l.ref,l.path),token,true)){document.body.dataset.paintReady=l.id;status('表示中：'+l.name);}}catch(e){if(token===paintRequest)status(e.message,true);}};
-model.onchange=()=>{void load();};paint.onchange=()=>{void applyPaint();};
+
+$('manual-paint').onclick=async()=>{const a=current,l=catalog.liveries.find(x=>x.model===a?.id&&x.id===paint.value);if(!a||!l)return;const token=++paintRequest;try{if(await setPaint(a,slot.value,paintUrl(l),token,true)){document.body.dataset.paintReady=l.id;status('表示中：'+l.name);}}catch(e){if(token===paintRequest)status(e.message,true);}};
+
+airlineSel.onchange=()=>{
+ const previousPaint=paint.value;
+ updateModelOptions();
+ if(current?.id===model.value){
+  updatePaintOptions(previousPaint==='original'&&airlineSel.value?undefined:previousPaint);
+  if(!paint.disabled&&paint.value!==document.body.dataset.paintReady)void applyPaint();
+  return;
+ }
+ void load();
+};
+
+model.onchange=()=>{void load();};
+paint.onchange=()=>{void applyPaint();};
+
 upload.onchange=async()=>{const a=current,f=upload.files?.[0];if(!a||!f)return;const token=++paintRequest,url=URL.createObjectURL(f);delete document.body.dataset.paintReady;try{if(await setPaint(a,slot.value,url,token,true)){status('自作塗装を適用しました');paint.value='';document.body.dataset.paintReady='custom';}}catch(e){if(token===paintRequest)status(e.message,true);}finally{URL.revokeObjectURL(url);upload.value='';}};
+
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>view(b.dataset.view);
 $('rotate').onclick=()=>{if(current)current.group.rotation.y+=Math.PI/2;};
 $('reset').onclick=()=>{camera.zoom=1;camera.updateProjectionMatrix();view('perspective');};
-void load(params.get('airline'));
+
+const initialModel=params.get('model')||'';
+const airlineParam=params.get('airline')||'';
+const requestedPaint=catalog.liveries.find(livery=>livery.model===initialModel&&livery.id===airlineParam);
+const airlineMatch=requestedPaint??catalog.liveries.find(livery=>livery.id===airlineParam);
+airlineSel.value=allAirlines.includes(airlineParam)?airlineParam:(airlineMatch?airlineName(airlineMatch):'');
+updateModelOptions(initialModel);
+void load(requestedPaint?.id);
 </script>
 <script>window.addEventListener('error',e=>{const s=document.getElementById('status');if(s&&s.textContent.includes('読み込み中'))s.textContent='ビューアーの起動に失敗しました。WebGL2とネット接続を確認してください。';});window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('status');if(s)s.textContent='起動エラー：'+String(e.reason);});</script>
 </body></html>
