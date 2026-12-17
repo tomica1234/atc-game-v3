@@ -7,7 +7,7 @@ const root=path.resolve('dist/aircraft-preview');
 const catalog=JSON.parse(await fs.readFile(path.join(root,'catalog.json'),'utf8'));
 const shard=Number(process.argv[2]||0), count=Number(process.argv[3]||4);
 const out=path.resolve('aircraft-audit',String(shard));await fs.mkdir(out,{recursive:true});
-const mime={'.html':'text/html','.json':'application/json','.js':'text/javascript','.glb':'model/gltf-binary','.png':'image/png'};
+const mime={'.html':'text/html','.json':'application/json','.js':'text/javascript','.glb':'model/gltf-binary','.png':'image/png','.webp':'image/webp'};
 const server=http.createServer(async(req,res)=>{try{let file=decodeURIComponent(new URL(req.url,'http://localhost').pathname);if(file==='/')file='/index.html';const target=path.resolve(root,'.'+file);if(!target.startsWith(root+path.sep))throw Error('path');const data=await fs.readFile(target);res.writeHead(200,{'Content-Type':mime[path.extname(target)]||'application/octet-stream'});res.end(data);}catch{res.writeHead(404);res.end();}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base='http://127.0.0.1:'+server.address().port;
