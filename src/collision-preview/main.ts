@@ -2,6 +2,7 @@ import * as T from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { impactEffect } from '../tower/impact-effect';
 import { loadViewerAircraft, viewerAircraftParts } from '../tower/real-aircraft';
+import { airNoseContact } from './air-nose-contact';
 import { groundContact } from './ground-contact';
 import { contactAt, fetchExplosion, fireDelay, groundContactSound } from './sound';
 import { breakWing } from './wing-break';
@@ -125,11 +126,14 @@ async function start(): Promise<void> {
     return undefined;
   });
   const models = await loadViewerAircraft();
-  const left = models.get('B788')!.clone(true);
-  const right = models.get('DH8D')!.clone(true);
-  for (const model of [left, right]) {
+  function airborne(type: 'B788' | 'DH8D'): T.Group {
+    const model = models.get(type)!.clone(true);
     for (const gear of viewerAircraftParts(model).gear) gear.visible = false;
+    return model;
   }
+  const left = airborne('B788');
+  const right = airborne('DH8D');
+  const noseContact = airNoseContact(scene, airborne('B788'), airborne('DH8D'));
   const ground = groundContact(
     scene,
     models.get('B788')!.clone(true),
@@ -156,21 +160,26 @@ async function start(): Promise<void> {
 
   function render(): void {
     const taxi = scenario.value === 'ground';
+    const nose = scenario.value === 'air-nose';
     ground.group.visible = taxi;
-    left.visible = right.visible = !taxi;
+    noseContact.group.visible = nose;
+    left.visible = right.visible = !taxi && !nose;
     renderer.shadowMap.enabled = taxi;
     const width = stage.clientWidth;
     const height = stage.clientHeight;
     camera.aspect = width / Math.max(1, height);
     const distance = Math.max(1, 1.45 / camera.aspect);
     const offset: [number, number, number] = overhead
-      ? [0, 140, 0.1]
+      ? [0, taxi || nose ? 171 : 140, 0.1]
       : taxi
         ? [100, 42, 37]
-        : [61, 67, 102];
+        : nose
+          ? [102, 32, 39]
+          : [61, 67, 102];
     camera.position.set(...offset);
     camera.position.multiplyScalar(distance);
-    camera.lookAt(0, taxi ? 2 : -1, taxi ? 5 : -8 - 4 * Math.max(0, time - contactAt));
+    const relative = Math.max(0, time - contactAt);
+    camera.lookAt(0, taxi ? 2 : -1, taxi ? 5 : nose ? 7 - 7 * relative : -8 - 4 * relative);
     camera.updateProjectionMatrix();
     if (width !== viewportWidth || height !== viewportHeight) {
       renderer.setSize(width, height, false);
@@ -178,6 +187,7 @@ async function start(): Promise<void> {
       viewportHeight = height;
     }
     if (taxi) ground.update(time);
+    else if (nose) noseContact.update(time);
     else {
       moveLeft(time);
       moveRight(time);
@@ -216,6 +226,9 @@ async function start(): Promise<void> {
   async function play(): Promise<void> {
     const current = ++playRequest;
     const taxi = scenario.value === 'ground';
+    const nose = scenario.value === 'air-nose';
+    const contactLabel = taxi ? '接触・停止' : nose ? '機首が接触' : '翼端が接触';
+    const damageLabel = nose ? '機首・後部胴体が損傷' : '翼が破断';
     cancelAnimationFrame(frame);
     stopSound();
     try {
@@ -256,13 +269,7 @@ async function start(): Promise<void> {
     function draw(now: number): void {
       time = Math.min(duration, (now - began) / 1000);
       const label =
-        time < contactAt
-          ? '接近'
-          : taxi
-            ? '接触・停止'
-            : time < contactAt + 0.18
-              ? '翼端が接触'
-              : '翼が破断';
+        time < contactAt ? '接近' : taxi || time < contactAt + 0.18 ? contactLabel : damageLabel;
       if (cue.textContent !== label) cue.textContent = label;
       render();
       if (time < duration) frame = requestAnimationFrame(draw);
