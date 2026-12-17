@@ -131,24 +131,29 @@ function upgrade(data,id){
 
 const glazingMaterials={
  A318:'Glass_001',A319:'Glass',A320:'Glass_002',A321:'Glass_001',A343:'Glass',
+ A333:'ac3dmat1_006',
  B736:'windows',B737:'windows',B738:'windows',B739:'windows',B744:'glass',
  B752:'glass_001',B753:'glass_001',B762:'_Silver__004',B764:'_Silver__009',
- B772:'Transparent',B773:'Transparent',CRJ7:'Glass',CRJ9:'Glass',
+ B772:'Transparent',B773:'Transparent',B748:'glass_001',CRJ7:'Glass',CRJ9:'Glass',
+ ASK21:'GLASS',BAE146:'glas',BELUGA:'Transparent',BCS1:'glass2_002',BCS3:'glass_001',
+ CITATION:'glass_001',PA28:'transparent_001',
  DH8D:'windows_000',E170:'ac3dmat0',E190:'ac3dmat0',
 };
 function finishGlazing(airframe,id){
  airframe.traverse(mesh=>{
   if(!mesh.isMesh)return;
   const cabin=id==='A359'&&mesh.name==='cabin_windows';
+  const cockpitGlass=/cockpit|windshield|windscreen|glass_front/i.test(mesh.name);
   const isGlazing=material=>material.transparent&&(
-   cabin||(id==='A388'&&mesh.name==='windscreen')||
-   (id==='B763'&&mesh.name==='Glass_Front')||material.name===glazingMaterials[id]
+   cabin||cockpitGlass||material.name===glazingMaterials[id]
   );
   const finish=material=>{
    if(!isGlazing(material))return material;
-   const glass=cabin?material.clone():material;
+   // Clone per mesh: some source GLBs reuse a transparent material for lamps or
+   // other parts, so fixing a windshield must not make those parts opaque too.
+   const glass=material.clone();
    glass.color.setHex(0x34424c);glass.opacity=1;glass.transparent=false;
-   glass.depthWrite=true;glass.roughness=.3;glass.needsUpdate=true;
+   glass.side=T.DoubleSide;glass.depthWrite=true;glass.roughness=.3;glass.needsUpdate=true;
    return glass;
   };
   mesh.material=Array.isArray(mesh.material)?mesh.material.map(finish):finish(mesh.material);
