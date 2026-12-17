@@ -3,7 +3,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { impactEffect } from '../tower/impact-effect';
 import { loadViewerAircraft, viewerAircraftParts } from '../tower/real-aircraft';
 import { groundContact } from './ground-contact';
-import { contactAt, contactSound, fetchExplosion, fireDelay } from './sound';
+import { contactAt, fetchExplosion, fireDelay, groundContactSound } from './sound';
 import { breakWing } from './wing-break';
 import './preview.css';
 
@@ -149,7 +149,7 @@ async function start(): Promise<void> {
   let frame = 0;
   let playRequest = 0;
   let audio: AudioContext | undefined;
-  const contactBuffers = new Map<boolean, AudioBuffer>();
+  let groundSound: AudioBuffer | undefined;
   const sources = new Set<AudioBufferSourceNode>();
   let blastBuffer: Promise<AudioBuffer | undefined> | undefined;
   let output: GainNode | undefined;
@@ -238,12 +238,14 @@ async function start(): Promise<void> {
       }
       if (ac.state === 'running') {
         output.gain.value = volume.valueAsNumber / 100;
-        const contact = contactBuffers.get(taxi) ?? contactSound(ac, taxi);
-        contactBuffers.set(taxi, contact);
         const when = ac.currentTime + contactAt;
-        playSound(ac, output, contact, when, taxi ? 0.72 : 0.62);
-        // Start close to the transient, skipping the recorder's lead-in.
-        if (blast) playSound(ac, output, blast, when + fireDelay, 0.9, 0.585);
+        if (taxi) {
+          groundSound ??= groundContactSound(ac);
+          playSound(ac, output, groundSound, when, 0.72);
+        } else if (blast) {
+          // Start close to the transient, skipping the recorder's lead-in.
+          playSound(ac, output, blast, when + fireDelay, 0.9, 0.585);
+        }
       }
     } catch {
       // The animation remains available if the browser cannot open audio.
