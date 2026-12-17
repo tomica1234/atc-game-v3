@@ -62,7 +62,13 @@ it('detects a midair impact between simulation samples during a time jump', () =
   game.advance(20);
   expect(game.time).toBe(100.25);
   expect(game.finished).toBe(true);
-  expect(game.impact).toMatchObject({ first: first.id, second: second.id });
+  expect(game.impact).toMatchObject({
+    kind: 'air',
+    first: first.id,
+    second: second.id,
+    types: [first.type, second.type],
+    poses: [{ gear: expect.any(Number) }, { gear: expect.any(Number) }],
+  });
   expect(game.impact!.y).toBeGreaterThan(0);
 });
 
@@ -88,4 +94,15 @@ it('checks contact on the scan immediately after a braking aircraft stops', () =
   game.advance(1);
   expect(game.time).toBe(103.5);
   expect(game.accident).toContain('誘導路上で接触');
+  expect(game.impact).toMatchObject({
+    kind: 'ground',
+    first: first.id,
+    second: second.id,
+    poses: [
+      { alt: 0, speed: 0 },
+      { alt: 0, speed: 0 },
+    ],
+  });
+  game.reset();
+  expect(game.impact).toBeUndefined();
 });

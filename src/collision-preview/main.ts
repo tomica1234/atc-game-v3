@@ -1,11 +1,12 @@
 import * as T from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { contactFragments } from '../tower/contact-fragments';
 import { impactEffect } from '../tower/impact-effect';
 import { loadViewerAircraft, viewerAircraftParts } from '../tower/real-aircraft';
 import { airNoseContact } from './air-nose-contact';
 import { groundContact } from './ground-contact';
-import { contactAt, fetchExplosion, fireDelay, groundContactSound } from './sound';
-import { breakWing } from './wing-break';
+import { contactAt, explosionOffset, fetchExplosion, fireDelay, groundContactSound } from './sound';
+import { breakWing } from '../tower/wing-break';
 import './preview.css';
 
 const stage = document.querySelector<HTMLElement>('#stage')!;
@@ -44,47 +45,6 @@ function flight(
     model.rotation.z += side * reaction * (side > 0 ? 0.29 : 0.53);
     model.rotation.x -= reaction * 0.2;
     update(relative - 0.015);
-  };
-}
-
-function fragments(scene: T.Scene): (time: number, origin: T.Vector3, ground: boolean) => void {
-  const material = new T.MeshStandardMaterial({
-    color: '#a3a8aa',
-    roughness: 0.6,
-    metalness: 0.42,
-  });
-  const hot = new T.MeshBasicMaterial({ color: '#ffbb67', toneMapped: false });
-  const shape = new T.BoxGeometry(1, 1, 1);
-  const pieces = Array.from({ length: 20 }, (_, i) => {
-    const spark = i < 13;
-    const mesh = new T.Mesh(shape, spark ? hot : material);
-    mesh.visible = false;
-    scene.add(mesh);
-    const angle = i * 2.39996;
-    const spread = spark ? 22 + (i % 6) * 4 : 5 + (i % 4) * 2.8;
-    return {
-      mesh,
-      spark,
-      velocity: new T.Vector3(
-        Math.cos(angle) * spread,
-        1.2 + (i % 5) * 2.3,
-        Math.sin(angle) * spread - 8,
-      ),
-    };
-  });
-  return (time, origin, ground) => {
-    const age = time - contactAt;
-    for (const [i, { mesh, spark, velocity }] of pieces.entries()) {
-      const life = spark ? 0.23 + (i % 5) * 0.07 : 2.6;
-      mesh.visible = age >= 0 && age < life && (!ground || i % 2 === 0);
-      if (!mesh.visible) continue;
-      mesh.position.copy(origin).addScaledVector(velocity, age * (ground ? 0.24 : 1));
-      mesh.position.y -= age * age * (spark ? 2 : 5);
-      if (ground && mesh.position.y < 0) mesh.position.y = 0.02;
-      mesh.rotation.set(i + age * 12, age * 3, i * 0.4 + age * 8);
-      if (spark) mesh.scale.set(0.11, 0.11, 0.9 * (1 - age / life));
-      else mesh.scale.set(0.44 + (i % 3) * 0.28, 0.12, 0.85);
-    }
   };
 }
 
@@ -143,7 +103,7 @@ async function start(): Promise<void> {
   const moveLeft = flight(left, 1, 19, 0.68);
   const moveRight = flight(right, -1, 13, 0.7);
   const showImpact = impactEffect(scene);
-  const showFragments = fragments(scene);
+  const showFragments = contactFragments(scene);
   const impact = { first: 'B788', second: 'DH8D', x: 0, y: 0, z: 0 };
   const airContact = new T.Vector3();
   let viewportWidth = 0;
@@ -192,7 +152,7 @@ async function start(): Promise<void> {
       moveLeft(time);
       moveRight(time);
     }
-    showFragments(time, taxi ? ground.point : airContact, taxi);
+    showFragments(time - contactAt, taxi ? ground.point : airContact, taxi);
     const fireAge = time - contactAt - fireDelay;
     showImpact(!taxi && fireAge > 0 ? impact : undefined, Math.max(0, fireAge));
     renderer.render(scene, camera);
@@ -257,7 +217,7 @@ async function start(): Promise<void> {
           playSound(ac, output, groundSound, when, 0.72);
         } else if (blast) {
           // Start close to the transient, skipping the recorder's lead-in.
-          playSound(ac, output, blast, when + fireDelay, 0.9, 0.585);
+          playSound(ac, output, blast, when + fireDelay, 0.9, explosionOffset);
         }
       }
     } catch {

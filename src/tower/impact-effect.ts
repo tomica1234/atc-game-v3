@@ -1,5 +1,4 @@
 import * as T from 'three';
-import type { AirImpact } from './engine';
 import { clamp } from './flightpath';
 import { seeded } from './geometry';
 
@@ -19,7 +18,9 @@ function glowTexture(tints: readonly [string, string]): T.CanvasTexture {
 }
 
 /** A brief fireball expands into drifting smoke at the impact coordinates. */
-export function impactEffect(scene: T.Scene): (impact: AirImpact | undefined, age: number) => void {
+export function impactEffect(
+  scene: T.Scene,
+): (impact: Readonly<{ x: number; y: number; z: number }> | undefined, age: number) => void {
   const group = new T.Group();
   group.visible = false;
   scene.add(group);

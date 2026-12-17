@@ -57,7 +57,7 @@ export function breakWing(
   aircraft: T.Group,
   side: 1 | -1,
   cutFraction: number,
-): { tip: T.Vector3; update: (age: number) => void } {
+): { tip: T.Vector3; update: (age: number) => void; dispose: () => void } {
   aircraft.updateMatrixWorld(true);
   const tip = new T.Vector3();
   const local = new T.Vector3();
@@ -82,12 +82,15 @@ export function breakWing(
   const piece = new T.Group();
   const bounds = new T.Box3();
   wing.visible = false;
+  const materials: T.Material[] = [];
   for (const { mesh, reaches } of parts) {
     if (reaches <= Math.abs(cut)) continue;
     section(mesh, cut, bounds);
     const clipped = (material: T.Material, plane: T.Plane): T.Material => {
       const copy = material.clone();
       copy.clippingPlanes = [plane];
+      copy.clipShadows = true;
+      materials.push(copy);
       return copy;
     };
     const material: T.Material | T.Material[] = mesh.material;
@@ -96,6 +99,8 @@ export function breakWing(
         ? material.map((item) => clipped(item, plane))
         : clipped(material, plane);
     const outer = new T.Mesh(mesh.geometry, trim(pieceCut));
+    outer.castShadow = mesh.castShadow;
+    outer.receiveShadow = mesh.receiveShadow;
     outer.matrix.copy(mesh.matrixWorld);
     outer.matrixAutoUpdate = false;
     piece.add(outer);
@@ -116,6 +121,11 @@ export function breakWing(
   const bodyNormal = normal.clone().negate();
   return {
     tip,
+    dispose() {
+      materials.forEach((material) => material.dispose());
+      face.geometry.dispose();
+      (face.material as T.Material).dispose();
+    },
     update(age) {
       const broken = age >= 0;
       wing.visible = face.visible = broken;

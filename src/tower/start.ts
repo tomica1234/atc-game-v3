@@ -53,6 +53,7 @@ function sources(): string {
  <p>Wikimedia Commons 経由。画面の大きさに合わせて表示範囲を調整しています。</p>
  <ol>${photos.map((p) => `<li><a href="${p.source}">${p.author}</a> · <a href="${p.url}">${p.license}</a></li>`).join('')}</ol>
  <p>機体音・環境音は <a href="https://freesound.org/people/SoundsLikeYukon/sounds/732866/">SoundsLikeYukon</a>、<a href="https://freesound.org/people/UnderlinedDesigns/sounds/195051/">UnderlinedDesigns</a>、<a href="https://freesound.org/people/courter/sounds/447826/">courter</a>、<a href="https://freesound.org/people/papedo/sounds/478218/">papedo</a> の録音（Freesound / CC0）を加工しました。</p>
+ <p>爆発音は <a href="https://commons.wikimedia.org/wiki/File:Explosion-LS100155.ogg">Fg2 の録音（Wikimedia Commons / パブリックドメイン）</a>を使用しています。</p>
  <p>ゲーム内の機体は機体ビューアと同じ <a href="./aircraft-preview/AIRCRAFT-CREDITS.md">Flightradar24 / FlightGear由来のモデル（GPL-2.0）</a>を使用しています。</p>
  <p>無線音声は <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro の米国英語音声</a>で事前収録しています。<a href="./audio/radio/VOICE-CREDITS.md">音声の出典</a></p>
  <p>空・路面素材 <a href="./environment/CREDITS.txt">Poly Haven / CC0</a><br>書体 <a href="./itm/OFL-Geist.txt">Geist Sans / SIL OFL 1.1</a></p>

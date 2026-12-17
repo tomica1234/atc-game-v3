@@ -45,7 +45,7 @@ import {
 } from './guidance';
 import { pose, routeGuide, type Airport } from './itami';
 import type { SceneView } from './field';
-import type { AirImpact } from './engine';
+import type { AircraftImpact } from './engine';
 import { playback, reviewControls } from './playback';
 import { reviewPoint, type Recording } from './recording';
 import './desk.css';
@@ -134,7 +134,7 @@ export function openDesk(
     cache = '',
     lastUi = -1;
   let reopenLog = false;
-  let shownImpact: AirImpact | undefined,
+  let shownImpact: AircraftImpact | undefined,
     impactStartedAt = 0;
   const impactNotice = get('impact');
   function note(text: string): void {
@@ -831,10 +831,12 @@ export function openDesk(
         if (impact) {
           statusText('event', '');
           get('event').hidden = true;
+          impactNotice.querySelector('b')!.textContent =
+            impact.kind === 'ground' ? '誘導路接触' : '空中衝突';
           impactNotice.querySelector('span')!.textContent = `${impact.first} / ${impact.second}`;
           if (!review.active) {
             voice.stop();
-            sound.impact();
+            sound.impact(impact.kind);
             if (field && !fallback) setView(0);
           }
         }
