@@ -17,12 +17,25 @@
         <span id="cue" role="status"></span>
       </section>
       <div class="controls">
+        <label class="setting">
+          場面
+          <select id="scenario" disabled>
+            <option value="air">空中・翼同士</option>
+            <option value="ground">地上・機首と後部胴体</option>
+          </select>
+        </label>
         <button id="play" disabled>音を出して再生</button>
-        <label class="volume"
+        <label class="setting"
           >効果音 <input id="volume" type="range" min="0" max="100" value="60"
         /></label>
         <button id="view" aria-pressed="false" disabled>上から見る</button>
       </div>
+      <p class="credit">
+        爆発音
+        <a href="https://commons.wikimedia.org/wiki/File:Explosion-LS100155.ogg"
+          >Fg2 / Wikimedia Commons（パブリックドメイン）</a
+        >
+      </p>
     </main>
     <script type="module" src="/src/collision-preview/main.ts"></script>
   </body>
