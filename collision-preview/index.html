@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>機体接触プレビュー | SKYPORT</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>機体接触プレビュー</h1>
+        <a href="../">ゲームに戻る</a>
+      </header>
+      <section id="stage" aria-label="2機が接触する3Dシーン">
+        <p id="loading" role="status">機体を読み込み中…</p>
+        <span id="cue" role="status"></span>
+      </section>
+      <div class="controls">
+        <button id="play" disabled>音を出して再生</button>
+        <label class="volume"
+          >効果音 <input id="volume" type="range" min="0" max="100" value="60"
+        /></label>
+        <button id="view" aria-pressed="false" disabled>上から見る</button>
+      </div>
+    </main>
+    <script type="module" src="/src/collision-preview/main.ts"></script>
+  </body>
+</html>
