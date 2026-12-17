@@ -1,38 +1,8 @@
 import * as T from 'three';
 import { getAircraftDefinition } from '../content/aircraft/catalog';
 import { aircraftDetails } from '../tower/aircraft-details';
+import { surfacePoint } from './contact-points';
 import { contactAt } from './sound';
-
-function surfacePoint(
-  model: T.Group,
-  direction: 1 | -1,
-  height: number,
-  tolerance: number,
-): T.Vector3 {
-  const extreme = new T.Vector3(0, height, 0);
-  const vertex = new T.Vector3();
-  model.updateMatrixWorld(true);
-  model.traverse((mesh) => {
-    if (!(mesh instanceof T.Mesh)) return;
-    const geometry: unknown = mesh.geometry;
-    if (!(geometry instanceof T.BufferGeometry)) return;
-    const position: unknown = geometry.getAttribute('position');
-    if (!(
-      position instanceof T.BufferAttribute || position instanceof T.InterleavedBufferAttribute
-    ))
-      return;
-    for (let i = 0; i < position.count; i++) {
-      vertex.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
-      if (
-        Math.abs(vertex.x) < 1.3 &&
-        Math.abs(vertex.y - height) < tolerance &&
-        vertex.z * direction > extreme.z * direction
-      )
-        extreme.copy(vertex);
-    }
-  });
-  return extreme;
-}
 
 function taxiway(parent: T.Group): void {
   const loader = new T.TextureLoader();
@@ -77,9 +47,19 @@ export function groundContact(
   const followingDefinition = getAircraftDefinition('B788');
   const followingHeight = followingDefinition.ground;
   const leadingHeight = getAircraftDefinition('DH8D').ground;
-  const tail = surfacePoint(leading, 1, 2.9 - leadingHeight, 1.3);
+  const tail = surfacePoint(
+    leading,
+    'z',
+    1,
+    (point) => Math.abs(point.x) < 1.3 && Math.abs(point.y + leadingHeight - 2.9) < 1.3,
+  );
   const height = tail.y + leadingHeight;
-  const nose = surfacePoint(following, -1, height - followingHeight, 0.49);
+  const nose = surfacePoint(
+    following,
+    'z',
+    -1,
+    (point) => Math.abs(point.x) < 1.3 && Math.abs(point.y + followingHeight - height) < 0.49,
+  );
   const undercarriage = aircraftDetails('B788').getObjectByName('gear')!;
   undercarriage.scale.setScalar(followingDefinition.length / 38);
   undercarriage.getObjectByName('taxilight')!.visible = false;
