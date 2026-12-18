@@ -5,7 +5,12 @@ import { aircraftDetails } from './aircraft-details';
 import { aircraftShade, tow } from './handling';
 import { apronAircraft, lengths, pose, stand, standYaw, smooth, type Pose } from './itami';
 import { airframe } from './loft';
-import { viewerAircraftParts } from './real-aircraft';
+import {
+  applyViewerLivery,
+  liveryForCallsign,
+  viewerAircraftParts,
+  type ViewerLivery,
+} from './real-aircraft';
 import type { Aircraft, Plane, Tower } from './operations';
 
 function height(type: Aircraft): number {
@@ -15,8 +20,10 @@ function height(type: Aircraft): number {
 function create(
   source: T.Group,
   type: Aircraft,
+  livery?: ViewerLivery,
 ): ReturnType<typeof viewerAircraftParts> & { model: T.Group; details: T.Group } {
   const body = source.clone();
+  applyViewerLivery(body, type, livery);
   const details = aircraftDetails(type);
   const { gear, props } = viewerAircraftParts(body);
   const model = new T.Group();
@@ -99,16 +106,20 @@ export function fleet(
     return m;
   }
   const active = game.planes.map((p) => {
-    const { model, details, gear, props } = create(templates.get(p.type)!, p.type);
+    const { model, details, gear, props } = create(
+      templates.get(p.type)!,
+      p.type,
+      liveryForCallsign(p.id),
+    );
     const animate = animator(details, gear, props);
     const illuminate = aircraftLighting(model, p.type, evening);
     const tractor = !p.arriving ? tow(scene, p) : null;
     scene.add(model);
     return { p, model, animate, illuminate, tractor, shade: contact(p.type) };
   });
-  for (const [id, type] of apronAircraft) {
+  for (const [id, type, livery] of apronAircraft) {
     if (game.planes.some((p) => p.spot === id)) continue;
-    const { model, details } = create(templates.get(type)!, type);
+    const { model, details } = create(templates.get(type)!, type, livery);
     details.getObjectByName('beacon')!.visible = false;
     details.getObjectByName('taxilight')!.visible = false;
     const [x, z] = stand(id, type);

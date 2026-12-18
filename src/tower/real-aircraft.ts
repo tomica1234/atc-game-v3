@@ -11,11 +11,35 @@ interface PreviewModel {
   bundled?: boolean;
 }
 
+export type ViewerLivery = 'ANA' | 'JAL';
+
+interface PaintSlot {
+  file: string;
+  slot: string;
+}
+
+/** Local, pinned FlightGear textures that the aircraft viewer already offers. */
+const viewerLiveries: Partial<Record<Aircraft, Partial<Record<ViewerLivery, PaintSlot>>>> = {
+  B738: {
+    ANA: { file: 'liveries/b738/ana.png', slot: '_37-800' },
+    JAL: { file: 'liveries/b738/jal.png', slot: '_37-800' },
+  },
+  B788: {
+    ANA: { file: 'liveries/b788/ana.png', slot: 'BOE' },
+    JAL: { file: 'liveries/b788/jal.webp', slot: 'BOE' },
+  },
+  DH8D: {
+    ANA: { file: 'liveries/dh8d/akx.webp', slot: 'Q400_House' },
+  },
+};
+
 const preview = `${import.meta.env.BASE_URL}aircraft-preview/`;
 const propeller = /^(propL|propR)(?:_\d+)?$/i;
 const sourceGear = /^gear_\d+/i;
 const loader = new GLTFLoader();
+const textureLoader = new T.TextureLoader();
 let templates: Promise<ReadonlyMap<Aircraft, T.Group>> | undefined;
+let paintTextures: Map<string, T.Texture> | undefined;
 
 function singleMaterialMesh(node: T.Object3D): node is T.Mesh<T.BufferGeometry, T.Material> {
   return (
@@ -23,6 +47,12 @@ function singleMaterialMesh(node: T.Object3D): node is T.Mesh<T.BufferGeometry, 
     node.geometry instanceof T.BufferGeometry &&
     node.material instanceof T.Material
   );
+}
+
+function materialMesh(
+  node: T.Object3D,
+): node is T.Mesh<T.BufferGeometry, T.Material | T.Material[]> {
+  return node instanceof T.Mesh && node.geometry instanceof T.BufferGeometry;
 }
 
 /** Combine compatible rigid parts once, retaining the viewer's geometry and paint. */
@@ -91,6 +121,108 @@ async function load(type: Aircraft, entry: PreviewModel): Promise<T.Group> {
   return template;
 }
 
+function normalizeSlot(slot: string): string {
+  return slot
+    .toLowerCase()
+    .replace(/(?:[_ .-]png)(?:[_ .-]\d+)?$/i, '')
+    .replace(/[^a-z0-9]/g, '')
+    .replace(/^737(?=\d{3}$)/, '37');
+}
+
+function hasPaintSlot(model: T.Group, slot: string): boolean {
+  const target = normalizeSlot(slot);
+  let found = false;
+  model.traverse((node) => {
+    if (!materialMesh(node)) return;
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    if (
+      materials.some((material) => {
+        const mapName =
+          'map' in material ? (material as T.Material & { map: T.Texture | null }).map?.name : '';
+        const key = String(material.userData.paintSlot ?? mapName ?? '');
+        return key !== '' && normalizeSlot(key) === target;
+      })
+    )
+      found = true;
+  });
+  return found;
+}
+
+async function loadPaintTextures(): Promise<Map<string, T.Texture>> {
+  if (paintTextures) return paintTextures;
+  const loaded = new Map<string, T.Texture>();
+  await Promise.all(
+    [
+      ...new Set(
+        Object.values(viewerLiveries).flatMap((entries) =>
+          Object.values(entries ?? {})
+            .filter((entry): entry is PaintSlot => !!entry)
+            .map((entry) => entry.file),
+        ),
+      ),
+    ].map(async (file) => {
+      const texture = await textureLoader.loadAsync(preview + file);
+      texture.colorSpace = T.SRGBColorSpace;
+      texture.anisotropy = 8;
+      loaded.set(file, texture);
+    }),
+  );
+  paintTextures = loaded;
+  return loaded;
+}
+
+/** Apply the same UV-matched paint texture used by the aircraft viewer. */
+export function applyViewerLivery(model: T.Group, type: Aircraft, livery?: ViewerLivery): void {
+  if (!livery) return;
+  const paint = viewerLiveries[type]?.[livery];
+  if (!paint) return;
+  const texture = paintTextures?.get(paint.file);
+  if (!texture) throw new Error(`Viewer paint was not preloaded: ${paint.file}`);
+  const target = normalizeSlot(paint.slot);
+  const materialCopies = new Map<T.Material, T.Material>();
+  let applied = 0;
+  model.traverse((node) => {
+    if (!materialMesh(node)) return;
+    const apply = (material: T.Material): T.Material => {
+      if (!(material instanceof T.Material) || !('map' in material)) return material;
+      const mapped = material as T.Material & { map: T.Texture | null };
+      if (!mapped.map) return material;
+      const slot = String(material.userData.paintSlot ?? mapped.map.name ?? '');
+      if (!slot || normalizeSlot(slot) !== target) return material;
+      let copy = materialCopies.get(material);
+      if (!copy) {
+        copy = material.clone();
+        const painted = texture.clone();
+        painted.flipY = mapped.map.flipY;
+        painted.wrapS = mapped.map.wrapS;
+        painted.wrapT = mapped.map.wrapT;
+        painted.repeat.copy(mapped.map.repeat);
+        painted.offset.copy(mapped.map.offset);
+        painted.center.copy(mapped.map.center);
+        painted.rotation = mapped.map.rotation;
+        painted.channel = mapped.map.channel;
+        painted.colorSpace = T.SRGBColorSpace;
+        painted.anisotropy = 8;
+        painted.needsUpdate = true;
+        (copy as T.Material & { map: T.Texture | null }).map = painted;
+        if ('color' in copy) (copy as T.Material & { color: T.Color }).color.setHex(0xffffff);
+        copy.needsUpdate = true;
+        materialCopies.set(material, copy);
+      }
+      applied += 1;
+      return copy;
+    };
+    node.material = Array.isArray(node.material) ? node.material.map(apply) : apply(node.material);
+  });
+  if (!applied) throw new Error(`No ${paint.slot} UV paint slot found on ${type}`);
+}
+
+export function liveryForCallsign(callsign: string): ViewerLivery | undefined {
+  if (callsign.startsWith('ANA')) return 'ANA';
+  if (callsign.startsWith('JAL')) return 'JAL';
+  return undefined;
+}
+
 export function loadViewerAircraft(): Promise<ReadonlyMap<Aircraft, T.Group>> {
   return (templates ??= (async () => {
     const response = await fetch(`${preview}catalog.json`, { cache: 'no-cache' });
@@ -103,7 +235,22 @@ export function loadViewerAircraft(): Promise<ReadonlyMap<Aircraft, T.Group>> {
         return [type, await load(type, entry)] as const;
       }),
     );
-    return new Map(entries);
+    const models = new Map(entries);
+    const paints = await loadPaintTextures();
+    for (const [type, liveries] of Object.entries(viewerLiveries) as [
+      Aircraft,
+      NonNullable<(typeof viewerLiveries)[Aircraft]>,
+    ][]) {
+      const model = models.get(type)!;
+      for (const paint of Object.values(liveries)) {
+        if (!paint || !paints.has(paint.file) || !hasPaintSlot(model, paint.slot)) {
+          throw new Error(
+            `Viewer paint slot is unavailable for ${type}: ${paint?.slot ?? 'missing'}`,
+          );
+        }
+      }
+    }
+    return models;
   })().catch((error: unknown) => {
     templates = undefined;
     throw error;
