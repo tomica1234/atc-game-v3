@@ -4816,6 +4816,7 @@
       "path": "Models/Liveries-800/ANA.png",
       "slot": "_37-800",
       "region": "JP",
+      "file": "liveries/b738/ana.png",
       "quality": "source-texture"
     },
     {
@@ -4827,6 +4828,7 @@
       "path": "Models/Liveries-800/JAL.png",
       "slot": "_37-800",
       "region": "JP",
+      "file": "liveries/b738/jal.png",
       "quality": "source-texture"
     },
     {
@@ -5003,6 +5005,7 @@
       "path": "Models/Liveries/ANA-Livery.png",
       "slot": "BOE",
       "region": "JP",
+      "file": "liveries/b788/ana.png",
       "quality": "source-texture"
     },
     {

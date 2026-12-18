@@ -8,7 +8,7 @@ import { fireDelay } from './contact-sound';
 import type { AircraftImpact } from './engine';
 import type { Pose } from './flightpath';
 import { impactEffect } from './impact-effect';
-import { viewerAircraftParts } from './real-aircraft';
+import { applyViewerLivery, liveryForCallsign, viewerAircraftParts } from './real-aircraft';
 import { breakWing } from './wing-break';
 
 interface ContactPoint {
@@ -74,6 +74,7 @@ function prepareModel(
   template: T.Group,
   type: Aircraft,
   pose: Pose,
+  callsign: string,
 ): {
   group: T.Group;
   position: T.Vector3;
@@ -81,6 +82,7 @@ function prepareModel(
   points: ContactPoint[];
 } {
   const group = template.clone(true);
+  applyViewerLivery(group, type, liveryForCallsign(callsign));
   const dimensions = getAircraftDefinition(type);
   const { gear } = viewerAircraftParts(group);
   if (pose.gear < 0.4) {
@@ -126,8 +128,8 @@ function stageImpact(
 ): { point: T.Vector3; update: (age: number) => void; dispose: () => void } {
   const ground = impact.kind === 'ground';
   const [first, second] = impact.types;
-  const a = prepareModel(templates.get(first)!, first, impact.poses[0]);
-  const b = prepareModel(templates.get(second)!, second, impact.poses[1]);
+  const a = prepareModel(templates.get(first)!, first, impact.poses[0], impact.first);
+  const b = prepareModel(templates.get(second)!, second, impact.poses[1], impact.second);
   const pair = closestPair(a.points, b.points);
   const point = pair[0].world.clone().lerp(pair[1].world, 0.5);
   const apart = a.position.clone().sub(b.position);
