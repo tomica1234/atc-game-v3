@@ -55,6 +55,7 @@ function sources(): string {
  <p>機体音・環境音は <a href="https://freesound.org/people/SoundsLikeYukon/sounds/732866/">SoundsLikeYukon</a>、<a href="https://freesound.org/people/UnderlinedDesigns/sounds/195051/">UnderlinedDesigns</a>、<a href="https://freesound.org/people/courter/sounds/447826/">courter</a>、<a href="https://freesound.org/people/papedo/sounds/478218/">papedo</a> の録音（Freesound / CC0）を加工しました。</p>
  <p>爆発音は <a href="https://commons.wikimedia.org/wiki/File:Explosion-LS100155.ogg">Fg2 の録音（Wikimedia Commons / パブリックドメイン）</a>を使用しています。</p>
  <p>ゲーム内の機体は機体ビューアと同じ <a href="./aircraft-preview/AIRCRAFT-CREDITS.md">Flightradar24 / FlightGear由来のモデル（GPL-2.0）</a>を使用しています。</p>
+ <p>燃料緊急事態の宣言用語は国土交通省航空局の<a href="https://safetyp.cab.mlit.go.jp/wp-content/uploads/2025/04/%E7%89%B9%E5%AE%9A%E6%93%8D%E7%B8%A6%E6%8A%80%E8%83%BD%E5%AF%A9%E6%9F%BB%E5%8F%A3%E8%BF%B0%E3%82%AC%E3%82%A4%E3%83%80%E3%83%B3%E3%82%B9%EF%BC%88R7.3.28%E6%94%B9%E6%AD%A3%E3%80%81R7.4.1%E9%81%A9%E7%94%A8%EF%BC%89.pdf#page=15">特定操縦技能審査口述ガイダンス</a>を参考にしています。</p>
  <p>無線音声は <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro の米国英語音声</a>で事前収録しています。<a href="./audio/radio/VOICE-CREDITS.md">音声の出典</a></p>
  <p>空・路面素材 <a href="./environment/CREDITS.txt">Poly Haven / CC0</a><br>書体 <a href="./itm/OFL-Geist.txt">Geist Sans / SIL OFL 1.1</a></p>
  <p><a href="./itm/SOURCES.md">各素材の出典と加工内容</a></p>`;
@@ -77,11 +78,12 @@ export function boot(root: HTMLElement): void {
     ),
   );
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const photoIndex = (i: number): number => Math.min(i + 1, photos.length);
   const total = days.reduce((sum, _, i) => sum + best(i).stars, 0);
-  const photosHtml = photos
+  const photosHtml = days
     .map(
       (_, i) =>
-        `<img alt="" class="backdrop shot-${i}" ${i === stage ? 'fetchpriority="high" src="./itm/itm-' + (i + 1) + '.jpg"' : ''}>`,
+        `<img alt="" class="backdrop shot-${i}" ${i === stage ? 'fetchpriority="high" src="./itm/itm-' + photoIndex(i) + '.jpg"' : ''}>`,
     )
     .join('');
   root.innerHTML = `<main class="home">
@@ -108,9 +110,10 @@ export function boot(root: HTMLElement): void {
    <nav aria-label="シナリオ選択">${days
      .map((d, i) => {
        const record = best(i);
+       const difficulty = d.difficulty ?? [1, 2, 2, 3, 3, 4][i] ?? 4;
        return `<button class="mission" aria-pressed="${i === stage}">
-       <img src="./itm/itm-${i + 1}-sm.jpg" alt="">
-       <span class="number">${pad(i + 1)}</span><span class="difficulty" aria-label="難易度 ${[1, 2, 2, 3, 3, 4][i]} / 4">${Array.from({ length: 4 }, (_, k) => `<i class="${k < [1, 2, 2, 3, 3, 4][i]! ? 'lit' : ''}"></i>`).join('')}</span>
+       <img src="./itm/itm-${photoIndex(i)}-sm.jpg" alt="">
+       <span class="number">${pad(i + 1)}</span><span class="difficulty" aria-label="難易度 ${difficulty} / 4">${Array.from({ length: 4 }, (_, k) => `<i class="${k < difficulty ? 'lit' : ''}"></i>`).join('')}</span>
        <b>${d.title}</b>
        <span class="when">${icon(d.hour >= 17 ? 'sunset' : d.rain ? 'rain' : 'sun')}${pad(d.hour)}:00 <em></em> ${d.out.length + d.incoming.length} 便</span>
        ${record.stars ? `<span class="medals">${icon('star').repeat(record.stars)}</span>` : ''}
@@ -202,7 +205,7 @@ export function boot(root: HTMLElement): void {
         );
     };
     active.onload = reveal;
-    if (!active.hasAttribute('src')) active.src = './itm/itm-' + (stage + 1) + '.jpg';
+    if (!active.hasAttribute('src')) active.src = './itm/itm-' + photoIndex(stage) + '.jpg';
     if (active.complete) reveal();
     if (!initial) history.replaceState(null, '', location.pathname + '?day=' + stage);
   }

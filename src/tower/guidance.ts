@@ -28,6 +28,7 @@ export function actionName(p: Plane, o: Order): string {
 }
 export function urgent(p: Plane, game: Tower): boolean {
   if (p.phase === 'done') return false;
+  if (p.emergency) return true;
   return (
     ((p.phase === 'inbound' && !returning(p, game.time)) ||
       (!p.arriving && !p.delay && p.phase !== 'depart')) &&
@@ -59,6 +60,8 @@ export function priority(game: Tower): Plane | undefined {
 export function status(p: Plane, game: Tower): string {
   if (p.phase === 'done') return p.arriving ? '駐機完了' : '上昇中';
   if (returning(p, game.time)) return '復行中';
+  if (p.phase === 'inbound' && p.emergency)
+    return onFinal(p, game.time) ? '緊急着陸許可待ち' : 'MAYDAY FUEL・進入中';
   if (p.phase === 'inbound')
     return onFinal(p, game.time) ? '着陸許可待ち' : p.continued ? '進入継続中' : '進入中';
   if (stopping(p, game.time)) return 'ブレーキ中';
@@ -68,6 +71,14 @@ export function status(p: Plane, game: Tower): string {
 export function countdown(p: Plane, game: Tower): string {
   if (returning(p, game.time))
     return '再進入 ' + duration(p.missed + circuitDuration(p) - game.time);
+  if (p.emergency && p.phase !== 'done')
+    return (
+      '燃料 ' +
+      duration(p.emergency.fuelDeadline - game.time) +
+      (p.phase === 'inbound' || p.phase === 'final'
+        ? ' · 接地まで ' + duration(p.eta - game.time)
+        : '')
+    );
   if (['inbound', 'final'].includes(p.phase)) return miles(p, game.time).toFixed(1) + ' NM';
   if (p.phase === 'groundHold') return stopping(p, game.time) ? '減速中' : '待機中';
   if (p.end > game.time) return duration(p.end - game.time);

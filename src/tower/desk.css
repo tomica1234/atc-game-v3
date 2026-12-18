@@ -432,6 +432,13 @@
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, #112237);
 }
+.flight.emergency {
+  --accent: #ff8f78;
+  border-color: #ff8f7870;
+}
+.flight.emergency .call-name {
+  color: #ffad98;
+}
 .leg {
   grid-row: 1/3;
   background: color-mix(in srgb, var(--accent) 13%, transparent);
@@ -729,6 +736,13 @@
   font-size: 13px;
   line-height: 1.47;
   color: #dce8f3;
+}
+.call.emergency {
+  border-left: 2px solid #ff8f78;
+  background: color-mix(in srgb, #ff8f78 8%, transparent);
+}
+.call.emergency b {
+  color: #ffad98;
 }
 .call > span:first-child {
   width: 100%;
