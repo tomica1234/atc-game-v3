@@ -68,6 +68,8 @@ export class RequestGenerator {
 
   /** Requests already emitted, keyed to avoid duplicates. */
   private readonly emitted = new Map<string, Seconds>();
+  /** Fuel emergencies are declared once at initial contact, then handled as normal requests. */
+  private readonly declaredEmergencies = new Set<AircraftId>();
 
   constructor(options: RequestGeneratorOptions) {
     this.phrases = options.phrases;
@@ -132,12 +134,51 @@ export class RequestGenerator {
     // Priority order matters: a departing aircraft at the holding point wants to take
     // off, not to taxi again.
     const derived =
+      this.tryEmergencyDeclaration(aircraft, nowSeconds) ??
       this.tryTakeoffReady(aircraft, runway, nowSeconds) ??
       this.tryPushback(aircraft, nowSeconds) ??
       this.tryTaxi(aircraft, runway, nowSeconds) ??
       this.tryLandingClearance(aircraft, runway, nowSeconds);
 
     return derived;
+  }
+
+  /** Declare an inbound fuel emergency on initial contact, before the aircraft reaches final. */
+  private tryEmergencyDeclaration(
+    aircraft: AircraftState,
+    nowSeconds: Seconds,
+  ): PilotRequest | null {
+    if (aircraft.operation !== 'ARRIVAL' || aircraft.fuelState !== 'EMERGENCY') return null;
+    if (this.declaredEmergencies.has(aircraft.id)) return null;
+    const inbound =
+      aircraft.phase === 'EN_ROUTE_ARRIVAL' ||
+      aircraft.phase === 'DESCENT' ||
+      aircraft.phase === 'APPROACH';
+    if (!inbound) return null;
+
+    this.declaredEmergencies.add(aircraft.id);
+    const requestId = this.ids.take();
+    const to = this.positionName('APPROACH');
+
+    return {
+      id: requestId,
+      aircraftId: aircraft.id,
+      callsign: aircraft.callsign,
+      kind: 'INFORMATION',
+      atSeconds: nowSeconds,
+      targetPosition: 'APPROACH',
+      message: buildMessage(requestId, {
+        type: 'PILOT_REQUEST',
+        from: aircraft.callsign,
+        to,
+        section: 'APPROACH',
+        text: `MAYDAY, MAYDAY, MAYDAY, FUEL, ${aircraft.callsign}, request immediate landing.`,
+        textJa: `メーデー、メーデー、メーデー、フューエル。${aircraft.callsign}、直ちに着陸を要求。`,
+        atSeconds: nowSeconds,
+        priority: 'EMERGENCY',
+        aircraftId: aircraft.id,
+      }),
+    };
   }
 
   /** A departing aircraft lined up and stopped asks for takeoff clearance. */
@@ -264,7 +305,10 @@ export class RequestGenerator {
     if (aircraft.phase !== 'FINAL_APPROACH') return null;
     if (!runway) return null;
 
-    const text = this.phrases.reachingFinal(aircraft.callsign, runway, this.positionName('TOWER'));
+    const emergencyFuel = aircraft.fuelState === 'EMERGENCY';
+    const text = emergencyFuel
+      ? `${aircraft.callsign}, final runway ${runway.designation}, request immediate landing.`
+      : this.phrases.reachingFinal(aircraft.callsign, runway, this.positionName('TOWER'));
 
     // One id for both the request and its message, so a UI can correlate them.
     const requestId = this.ids.take();
@@ -282,9 +326,11 @@ export class RequestGenerator {
         to: this.positionName('TOWER'),
         section: 'TOWER',
         text,
-        textJa: `滑走路 ${runway.designation} へ最終進入中。`,
+        textJa: emergencyFuel
+          ? `最終進入中。滑走路 ${runway.designation} に直ちに着陸を要求。`
+          : `滑走路 ${runway.designation} へ最終進入中。`,
         atSeconds: nowSeconds,
-        priority: 'URGENT',
+        priority: emergencyFuel ? 'EMERGENCY' : 'URGENT',
         aircraftId: aircraft.id,
       }),
     };
@@ -338,6 +384,7 @@ export class RequestGenerator {
   /** Forget emission history, for a reset. */
   reset(): void {
     this.emitted.clear();
+    this.declaredEmergencies.clear();
     this.ids.reset();
   }
 }
