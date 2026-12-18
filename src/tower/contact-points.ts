@@ -3,7 +3,7 @@ import * as T from 'three';
 /** Find an extremity of the painted airframe within the requested fuselage section. */
 export function surfacePoint(
   model: T.Group,
-  axis: 'y' | 'z',
+  axis: 'x' | 'y' | 'z',
   direction: 1 | -1,
   inSection: (vertex: T.Vector3) => boolean,
 ): T.Vector3 {

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { getAircraftDefinition } from '../content/aircraft/catalog';
 import { aircraftDetails } from '../tower/aircraft-details';
-import { surfacePoint } from './contact-points';
+import { surfacePoint } from '../tower/contact-points';
 import { contactAt } from './sound';
 
 function taxiway(parent: T.Group): void {

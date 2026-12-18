@@ -1,4 +1,6 @@
 import { activeAirport, airportAsset } from '../content/airports';
+import { explosionOffset, fetchExplosion, fireDelay, groundContactSound } from './contact-sound';
+import type { AircraftImpact } from './engine';
 import type { Options } from './interface';
 import { clamp, pose, smooth, tower, type Pose } from './itami';
 import { timing, type Plane, type Tower } from './operations';
@@ -47,7 +49,7 @@ export function ambience(
     speaking: boolean,
     speed: number,
   ) => void;
-  impact: () => void;
+  impact: (kind: AircraftImpact['kind']) => void;
   close: () => void;
 } {
   let context: AudioContext | undefined, bus: GainNode | undefined;
@@ -57,6 +59,9 @@ export function ambience(
     level = -1;
   const tracks = new Map<Plane, Track>();
   const samples = new Map<Clip, AudioBuffer>();
+  let explosion: Promise<AudioBuffer | undefined> | undefined;
+  let recordedBlast: AudioBuffer | undefined;
+  let scrape: AudioBuffer | undefined;
   function activate(): void {
     if (options.muted || options.effects <= 0 || typeof AudioContext === 'undefined') return;
     if (context) {
@@ -69,6 +74,13 @@ export function ambience(
       bus = ac.createGain();
       bus.gain.value = 0;
       bus.connect(ac.destination);
+      explosion = fetchExplosion()
+        .then((data) => ac.decodeAudioData(data))
+        .then((buffer) => {
+          if (ac === context) recordedBlast = buffer;
+          return buffer;
+        })
+        .catch(() => undefined);
       for (const name of ['jet', 'ramp', 'prop', 'contact'] as const) {
         void fetch(airportAsset(activeAirport, name + '.wav'))
           .then(async (r) => {
@@ -179,34 +191,46 @@ export function ambience(
       }
     }
   }
-  function impact(): void {
+  function impact(kind: AircraftImpact['kind']): void {
     const ac = context;
     if (!ac || ac.state !== 'running' || options.muted || options.effects <= 0) return;
-    const seconds = 0.95;
-    const sample = ac.createBuffer(1, Math.ceil(ac.sampleRate * seconds), ac.sampleRate);
-    const data = sample.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    const source = ac.createBufferSource();
-    source.buffer = sample;
-    const filter = ac.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(640, ac.currentTime);
-    filter.frequency.exponentialRampToValueAtTime(72, ac.currentTime + seconds);
-    const gain = ac.createGain();
-    gain.gain.setValueAtTime(0, ac.currentTime);
-    gain.gain.linearRampToValueAtTime(options.effects * 0.42, ac.currentTime + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + seconds);
-    source.connect(filter).connect(gain).connect(ac.destination);
-    source.onended = () => {
-      source.disconnect();
-      filter.disconnect();
-      gain.disconnect();
-    };
-    source.start();
+    const accident = game.impact;
+    const when = ac.currentTime + (kind === 'air' ? fireDelay : 0);
+    function play(sample: AudioBuffer | undefined, volume: number, offset: number): void {
+      if (
+        !ac ||
+        !sample ||
+        ac !== context ||
+        accident !== game.impact ||
+        options.muted ||
+        options.effects <= 0
+      )
+        return;
+      if (ac.currentTime > when + 1.5) return;
+      const gain = ac.createGain();
+      gain.gain.value = options.effects * volume;
+      const source = ac.createBufferSource();
+      source.buffer = sample;
+      source.connect(gain).connect(ac.destination);
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+      };
+      source.start(when, offset);
+    }
+    if (kind === 'ground') {
+      scrape ??= groundContactSound(ac);
+      play(scrape, 0.72, 0);
+    } else if (recordedBlast) {
+      play(recordedBlast, 0.9, explosionOffset);
+    } else {
+      void explosion?.then((sample) => play(sample, 0.9, explosionOffset));
+    }
   }
   function close(): void {
     if (context) void context.close().catch(() => {});
     context = bus = ramp = undefined;
+    explosion = recordedBlast = scrape = undefined;
     previous = lastFrame = level = -1;
     tracks.clear();
     samples.clear();

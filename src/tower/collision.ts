@@ -1,6 +1,6 @@
 import { getAircraftDefinition } from '../content/aircraft/catalog';
-import { airTrafficAt, type AirImpact } from './engine';
-import { mix, pose, spans } from './itami';
+import { airTrafficAt, type AircraftImpact } from './engine';
+import { mix, pose, spans, type Pose } from './itami';
 import { physicalStrip, timing, type Order, type Plane, type Tower } from './operations';
 
 function commandedPose(plane: Plane, order: Order, time: number): Plane {
@@ -71,7 +71,7 @@ export function runwayConflict(game: Tower, plane: Plane, order: Order): Plane |
 }
 
 /** Detect actual contact between aircraft using or holding on a taxi route. */
-export function groundConflict(game: Tower, time: number): [Plane, Plane] | undefined {
+export function groundConflict(game: Tower, time: number): AircraftImpact | undefined {
   const ground = game.planes.filter((p) => {
     const phase = p.phase === 'groundHold' ? p.heldPhase : p.phase;
     return p.release <= time && ['taxi', 'taxiQueue', 'taxiC1', 'park'].includes(phase ?? '');
@@ -86,17 +86,17 @@ export function groundConflict(game: Tower, time: number): [Plane, Plane] | unde
         Math.hypot(pa.x - pb.x, pa.z - pb.z, pa.alt - pb.alt) <
         (spans[a.type] + spans[b.type]) * 0.5
       )
-        return [a, b];
+        return impactAt('ground', a, b, pa, pb);
     }
   }
   return undefined;
 }
 
 /** Sweep the relative motion through an aircraft-sized contact volume. */
-export function airConflict(game: Tower, from: number, to: number): AirImpact | undefined {
+export function airConflict(game: Tower, from: number, to: number): AircraftImpact | undefined {
   const airborne = game.planes.filter((p) => airTrafficAt(p, to));
   let earliest = Infinity;
-  let impact: AirImpact | undefined;
+  let impact: AircraftImpact | undefined;
   for (const [i, a] of airborne.entries()) {
     for (let j = i + 1; j < airborne.length; j++) {
       const b = airborne[j]!;
@@ -141,16 +141,29 @@ export function airConflict(game: Tower, from: number, to: number): AirImpact | 
       const when = mix(start, to, enter);
       if (when >= earliest) continue;
       earliest = when;
-      impact = {
-        first: a.id,
-        second: b.id,
-        x: mix((a0.x + b0.x) / 2, (a1.x + b1.x) / 2, enter),
-        y:
-          mix((a0.alt + b0.alt) / 2, (a1.alt + b1.alt) / 2, enter) +
-          (da.height + db.height) * 0.215,
-        z: mix((a0.z + b0.z) / 2, (a1.z + b1.z) / 2, enter),
-      };
+      impact = impactAt('air', a, b, pose(a, when), pose(b, when));
     }
   }
   return impact;
+}
+
+function impactAt(
+  kind: AircraftImpact['kind'],
+  a: Plane,
+  b: Plane,
+  pa: Pose,
+  pb: Pose,
+): AircraftImpact {
+  return {
+    kind,
+    first: a.id,
+    second: b.id,
+    x: (pa.x + pb.x) / 2,
+    y:
+      (pa.alt + pb.alt) / 2 +
+      (getAircraftDefinition(a.type).height + getAircraftDefinition(b.type).height) * 0.215,
+    z: (pa.z + pb.z) / 2,
+    types: [a.type, b.type],
+    poses: [pa, pb],
+  };
 }

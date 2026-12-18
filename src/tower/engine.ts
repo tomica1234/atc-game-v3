@@ -269,12 +269,15 @@ export function groundTime(p: FlightState, time: number): number {
   return p.groundWait + Math.max(0, time - since);
 }
 
-export interface AirImpact {
+export interface AircraftImpact {
+  kind: 'air' | 'ground';
   first: string;
   second: string;
   x: number;
   y: number;
   z: number;
+  types: readonly [Aircraft, Aircraft];
+  poses: readonly [Pose, Pose];
 }
 const collisionTick = 0.25;
 const airPhases: ReadonlySet<Phase> = new Set(['inbound', 'final', 'depart']);
@@ -297,10 +300,10 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   planes: PlaneState<S, E>[];
   events: string[] = [];
   accident?: string;
-  impact?: AirImpact;
-  airCollisionDuring?: (from: number, to: number) => AirImpact | undefined;
+  impact?: AircraftImpact;
+  airCollisionDuring?: (from: number, to: number) => AircraftImpact | undefined;
   collisionCheck?: (plane: PlaneState<S, E>, order: Order) => PlaneState<S, E> | undefined;
-  groundCollisionAt?: (time: number) => [PlaneState<S, E>, PlaneState<S, E>] | undefined;
+  groundCollisionAt?: (time: number) => AircraftImpact | undefined;
   get near(): S {
     return this.rules.near;
   }
@@ -657,7 +660,8 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
       const collision =
         monitoringGround && this.time === scanAt && this.groundCollisionAt?.(this.time);
       if (collision) {
-        this.accident = collision[0].id + ' と ' + collision[1].id + ' が誘導路上で接触';
+        this.impact = collision;
+        this.accident = collision.first + ' と ' + collision.second + ' が誘導路上で接触';
         this.events.push('事故　' + this.accident + '。勤務終了');
         break;
       }

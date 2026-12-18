@@ -10,7 +10,7 @@ import { terminal } from './terminal';
 import { skyAndTerrain } from './scenery';
 import { fleet } from './fleet';
 import { loadViewerAircraft } from './real-aircraft';
-import { impactEffect } from './impact-effect';
+import { aircraftImpact } from './aircraft-impact';
 import { inspectionPose, lengths, pose, smooth, tower, type Airport, type XY } from './itami';
 import type { Plane, Tower } from './operations';
 import type { Quality } from './interface';
@@ -47,6 +47,7 @@ export async function fieldView(
   if (!context) throw new Error('WebGL 2 unavailable');
   const models = await loadViewerAircraft();
   const renderer = new T.WebGLRenderer({ canvas, context, ...opts });
+  renderer.localClippingEnabled = true;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.98;
   renderer.shadowMap.enabled = quality !== 'lite';
@@ -155,7 +156,7 @@ export async function fieldView(
     .then(refresh)
     .catch((e: unknown) => console.warn('Senri river', e));
   const aircraft = fleet(scene, game, models);
-  const showImpact = impactEffect(scene);
+  const showImpact = aircraftImpact(scene, models);
   wet?.reflect([sun, fill, ...scene.children.slice(apronStart)]);
   let followTime = -Infinity,
     followYaw = 0,
@@ -377,16 +378,21 @@ export async function fieldView(
       return;
     lastDraw = now;
     compose(view, p);
+    const contact = showImpact(impact, impactAge ?? 0);
     if (impact) {
-      aim.set(impact.x, impact.y + 8, impact.z);
-      camera.position.copy(aim).add(nose.set(132, 62, 128));
-      camera.fov = 43;
+      if (contact) aim.copy(contact);
+      else aim.set(impact.x, impact.y, impact.z);
+      aim.y += impact.kind === 'ground' ? 2 : 1;
+      nose.set(impact.kind === 'ground' ? 118 : 103, impact.kind === 'ground' ? 54 : 68, 56);
+      camera.position
+        .copy(aim)
+        .add(nose.applyAxisAngle(T.Object3D.DEFAULT_UP, impact.poses[0].yaw));
+      camera.fov = 45;
       camera.near = 1;
       camera.lookAt(aim);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
     }
-    showImpact(impact, impactAge ?? 0);
     clockLight(game.time / game.day.limit);
     updateTerminal(game.time);
     aircraft.update(camera, p, view === 6);
