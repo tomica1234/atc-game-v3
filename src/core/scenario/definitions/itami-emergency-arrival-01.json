@@ -1,0 +1,93 @@
+{
+  "id": "itami-emergency-arrival-01",
+  "name": "Itami Emergency Arrival",
+  "nameJa": "伊丹空港：緊急着陸対応",
+  "description": "A fuel emergency inbound aircraft requests priority landing amid regular traffic.",
+  "briefingText": [
+    "伊丹空港の滑走路32Lを使用します。",
+    "到着機JAL909が初期交信でMAYDAY FUELを宣言し、優先着陸を要求します。",
+    "通常便の出発と到着も続きます。緊急機を優先し、滑走路と地上経路を確保してください。",
+    "緊急機の着陸後は滑走路離脱と駐機場までの地上走行を管理します。"
+  ],
+  "airportId": "RJOO",
+  "activeRunways": ["RWY32L"],
+  "startTime": 0,
+  "endTime": 3600,
+  "estimatedDurationMinutes": 30,
+  "difficulty": "hard",
+  "weather": {
+    "visibility": 10000,
+    "windDirection": 315,
+    "windSpeed": 8,
+    "temperature": 18,
+    "conditions": "CLEAR"
+  },
+  "aircraftSchedule": [
+    {
+      "aircraftId": "ANA202",
+      "callsign": "ANA202",
+      "airline": "NH",
+      "type": "E190",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 240,
+      "initialGate": "GATE_S1",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "JAL909",
+      "callsign": "JAL909",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 900,
+      "priority": "EMERGENCY",
+      "fuelState": "EMERGENCY",
+      "arrivalGate": "GATE_N1"
+    },
+    {
+      "aircraftId": "JAL303",
+      "callsign": "JAL303",
+      "airline": "JL",
+      "type": "A320",
+      "operation": "DEPARTURE",
+      "scheduledDeparture": 1260,
+      "initialGate": "GATE_N2",
+      "priority": "NORMAL",
+      "fuelState": "FULL"
+    },
+    {
+      "aircraftId": "ANA501",
+      "callsign": "ANA501",
+      "airline": "NH",
+      "type": "E190",
+      "operation": "ARRIVAL",
+      "scheduledArrival": 1860,
+      "priority": "NORMAL",
+      "fuelState": "NORMAL",
+      "arrivalGate": "GATE_S2"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "OBJ_DEPART",
+      "description": "通常便を含む出発機2機を安全に出発させる",
+      "type": "PRIMARY"
+    },
+    {
+      "id": "OBJ_ARRIVE",
+      "description": "到着機を安全に着陸させる",
+      "type": "PRIMARY"
+    },
+    {
+      "id": "OBJ_CLEAN",
+      "description": "分離違反なしでシフトを終える",
+      "type": "BONUS"
+    }
+  ],
+  "successCriteria": {
+    "minimumAircraftCompleted": 4,
+    "maximumSeparationViolations": 2
+  },
+  "tags": ["itami", "emergency", "mayday", "priority-landing"]
+}

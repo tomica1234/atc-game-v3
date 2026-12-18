@@ -14,7 +14,7 @@ test.describe('title and stage selection', () => {
     await page.goto('test/e2e/legacy.html');
 
     await expect(page.locator('.atc-title h1')).toHaveText('航空管制官');
-    await expect(page.locator('.atc-stage')).toHaveCount(8);
+    await expect(page.locator('.atc-stage')).toHaveCount(9);
     await expect(page.locator('.atc-stage').first()).toContainText('チュートリアル');
   });
 

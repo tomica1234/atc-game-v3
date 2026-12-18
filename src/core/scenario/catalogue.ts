@@ -13,6 +13,7 @@ import itamiArrivalRushRaw from './definitions/itami-arrival-rush-01.json';
 import itamiIntegratedRaw from './definitions/itami-integrated-01.json';
 import itamiNightOpsRaw from './definitions/itami-night-ops-01.json';
 import itamiCrosswindRaw from './definitions/itami-crosswind-01.json';
+import itamiEmergencyArrivalRaw from './definitions/itami-emergency-arrival-01.json';
 import { parseScenario, type ScenarioDefinition } from './scenario-schema';
 
 /** One entry per selectable stage. */
@@ -86,6 +87,14 @@ export const STAGE_CATALOGUE: readonly StageEntry[] = [
       '大阪国際空港（伊丹）。横風25ktの条件下で到着5機・出発5機。ウェイクタービュレンス間隔と滑走路選択が勝負。',
     difficulty: 'HARD',
     scenario: parseScenario(itamiCrosswindRaw),
+  },
+  {
+    id: 'itami-emergency-arrival-01',
+    nameJa: '伊丹空港：緊急着陸対応',
+    description:
+      '燃料非常事態を宣言した到着機が優先着陸を要求。通常便をさばきながら滑走路を確保し、緊急機を安全に着陸させる。',
+    difficulty: 'HARD',
+    scenario: parseScenario(itamiEmergencyArrivalRaw),
   },
 ];
 
