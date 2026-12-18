@@ -213,7 +213,7 @@ export function openDesk(
   const flights = game.planes.map((p) => {
     const b = document.createElement('button');
     b.id = p.id;
-    b.className = 'flight ' + (p.arriving ? 'in' : 'out');
+    b.className = 'flight ' + (p.arriving ? 'in' : 'out') + (p.emergency ? ' emergency' : '');
     b.innerHTML = `<span class="leg">${icon(p.arriving ? 'arrival' : 'departure')}</span><span class="call-name">${p.id}</span><span class="place">${p.route}${p.arriving ? '発' : '行'}</span><b class="rwy"></b><span class="state"></span><span class="due"></span>`;
     b.onclick = () => select(p);
     get('flights').append(b);

@@ -106,6 +106,10 @@ function makePlanes(day: Day): Plane[] {
       const type = (arriving ? day.arrivals : day.departures)[index]!;
       const heavy = type === 'B788';
       const entry = heavy ? 'W1' : type === 'B738' ? 'W2' : 'C1';
+      const emergency = arriving
+        ? day.emergencyArrivals?.find((item) => item.index === index)
+        : undefined;
+      const release = arriving ? Math.max(0, t - 300) : t;
       return {
         type,
         entry,
@@ -113,6 +117,15 @@ function makePlanes(day: Day): Plane[] {
         route: (arriving ? routes.incoming : routes.out)[index]!,
         strip: heavy || (!arriving && type === 'B738') ? '32L' : '32R',
         groundWait: 0,
+        ...(emergency
+          ? {
+              emergency: {
+                type: 'fuel' as const,
+                fuelDeadline: release + emergency.fuelMinutes * 60,
+                personsOnBoard: emergency.personsOnBoard,
+              },
+            }
+          : {}),
         heavy,
         changed: false,
         shiftedAt: -1000,
@@ -120,7 +133,7 @@ function makePlanes(day: Day): Plane[] {
         index,
         arriving,
         phase: arriving ? 'inbound' : 'gate',
-        release: arriving ? Math.max(0, t - 300) : t,
+        release,
         eta: arriving ? t : t + timing.deadline,
         start: 0,
         end: 0,

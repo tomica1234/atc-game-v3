@@ -186,8 +186,14 @@ export interface Day {
   title: string;
   hour: number;
   limit: number;
+  difficulty?: number;
   out: number[];
   incoming: number[];
+  emergencyArrivals?: {
+    index: number;
+    fuelMinutes: number;
+    personsOnBoard: number;
+  }[];
   brief: string;
   closure?: [number, number];
   wind: [number, number];
@@ -274,6 +280,21 @@ export const days: Day[] = [
     closure: [750, 885],
     brief:
       '18:12:30から32Rを2分15秒間閉鎖します。着陸先の変更は接地3分前まで。全便定刻を目指そう。',
+  },
+  {
+    title: '燃料非常事態',
+    hour: 9,
+    limit: 1800,
+    difficulty: 4,
+    wind: [320, 7],
+    out: [0, 360, 850, 1210],
+    incoming: [300, 620, 1110],
+    departures: ['E170', 'B738', 'B738', 'E170'],
+    arrivals: ['B788', 'B738', 'DH8D'],
+    emergencyArrivals: [{ index: 0, fuelMinutes: 8, personsOnBoard: 146 }],
+    reassign: true,
+    brief:
+      'ANA202から「MAYDAY MAYDAY MAYDAY FUEL」。燃料残り8分、146名搭乗。まず緊急着陸を調整し、接地前に滑走路の安全を確保しよう。',
   },
 ];
 export const RJOO_PROFILE: AirportProfile = {

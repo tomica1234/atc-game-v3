@@ -1,6 +1,7 @@
 import { createRadioSpeech } from '../rendering/audio/browser-speech';
 import type { RadioMessage } from '../core/radio/radio-message';
 import { seconds } from '../core/units/time';
+import { digits } from './engine';
 import { hhmmss, icon, type Options } from './interface';
 import {
   onFinal,
@@ -77,11 +78,11 @@ export function radio(
       to: control ? p.id : channel,
       text,
       acknowledged: role === 'readback',
-      priority: 'NORMAL',
+      priority: p.emergency ? 'EMERGENCY' : 'NORMAL',
       atSeconds: seconds(at),
     };
     const row = document.createElement('button');
-    row.className = 'call ' + role;
+    row.className = 'call ' + role + (p.emergency ? ' emergency' : '');
     row.title = '交信を再生';
     row.innerHTML = `<span><b>${control ? (ground ? 'GND' : 'TWR') : p.id}</b> ${hhmmss(game.day.hour, at)} ${icon('repeat')}</span><span lang="en"></span>`;
     row.lastElementChild!.textContent = text;
@@ -136,6 +137,22 @@ export function radio(
       if (phase === 'around') warned.delete(p);
       if (reports.get(p) === phase) continue;
       reports.set(p, phase);
+      if (phase === 'inbound' && p.emergency?.type === 'fuel') {
+        const minutes = Math.ceil((p.emergency.fuelDeadline - game.time) / 60);
+        say(
+          p,
+          'MAYDAY, MAYDAY, MAYDAY, FUEL. Osaka Tower, ' +
+            p.id +
+            ', fuel endurance ' +
+            digits(minutes) +
+            ' minutes, ' +
+            digits(p.emergency.personsOnBoard) +
+            ' persons on board, request immediate landing.',
+          false,
+        );
+        note(p.id + ' MAYDAY FUEL。燃料残り ' + minutes + ' 分、緊急着陸を要請');
+        continue;
+      }
       const line: Partial<Record<typeof phase, string>> = {
         gate: 'request pushback',
         ready: 'ready to taxi',
@@ -148,7 +165,14 @@ export function radio(
           runway(p.strip) +
           ' vacated, holding short of runway ' +
           runway(parallel(p.strip)),
-        approach: 'eight mile final, runway ' + runway(p.strip),
+        approach:
+          'eight mile final, runway ' +
+          runway(p.strip) +
+          (p.emergency
+            ? ', fuel endurance ' +
+              Math.ceil((p.emergency.fuelDeadline - game.time) / 60) +
+              ' minutes, request immediate landing'
+            : ''),
         exit: 'runway ' + runway(parallel(p.strip)) + ' vacated',
         around: 'going around',
       };

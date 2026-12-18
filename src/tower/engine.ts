@@ -53,6 +53,11 @@ export interface PlaneState<S extends string, E extends string> {
   award?: number;
   delayReason?: string;
   groundWait: number;
+  emergency?: {
+    type: 'fuel';
+    fuelDeadline: number;
+    personsOnBoard: number;
+  };
   taxiQueued?: boolean;
   heldPhase?: Phase;
   heldProgress?: number;
@@ -643,9 +648,13 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
         target,
         monitoringGround || monitoringAir ? scanAt : Infinity,
         ...this.planes.flatMap((p) =>
-          [p.release, p.end, p.eta, p.phase === 'inbound' ? p.eta - timing.decision : 0].filter(
-            (t) => t > this.time,
-          ),
+          [
+            p.release,
+            p.end,
+            p.eta,
+            p.phase === 'inbound' ? p.eta - timing.decision : 0,
+            p.phase !== 'done' ? (p.emergency?.fuelDeadline ?? 0) : 0,
+          ].filter((t) => t > this.time),
         ),
       );
       if (monitoringAir && this.time === scanAt) {
@@ -666,6 +675,15 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
         break;
       }
       for (const p of this.visible) {
+        if (
+          p.emergency?.type === 'fuel' &&
+          (p.phase === 'inbound' || p.phase === 'final') &&
+          this.time >= p.emergency.fuelDeadline
+        ) {
+          this.accident = p.id + ' の燃料が尽き、着陸できませんでした';
+          this.events.push('緊急事態　' + this.accident + '。勤務終了');
+          break;
+        }
         if (p.end <= this.time) {
           switch (p.phase) {
             case 'push':
