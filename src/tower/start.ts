@@ -4,6 +4,7 @@ import '@fontsource-variable/geist';
 import './start.css';
 import { days } from './operations';
 import { loadRecording, type Recording } from './recording';
+import { createScenarioSeed, makeRandomDay } from './random-scenario';
 import {
   brand,
   mixer,
@@ -70,12 +71,29 @@ function settings(options: Options): string {
 
 export function boot(root: HTMLElement): void {
   const options = preferences();
+  const search = new URLSearchParams(location.search);
+  const seedValue = search.get('seed');
+  const parsedSeed = seedValue !== null && /^\d+$/.test(seedValue) ? Number(seedValue) : NaN;
+  const validSeed = Number.isSafeInteger(parsedSeed) && parsedSeed <= 0xffffffff;
+  let randomStage = days.findIndex((day) => day.randomSeed !== undefined);
+  const randomSeed = validSeed
+    ? parsedSeed
+    : randomStage >= 0
+      ? days[randomStage]!.randomSeed!
+      : createScenarioSeed();
+  if (randomStage >= 0) days[randomStage] = makeRandomDay(randomSeed);
+  else {
+    randomStage = days.length;
+    days.push(makeRandomDay(randomSeed));
+  }
+  const scenarioUrl = (index: number): string => {
+    const query = new URLSearchParams({ day: String(index) });
+    if (index === randomStage) query.set('seed', String(days[index]!.randomSeed));
+    return location.pathname + '?' + query.toString();
+  };
   let stage = Math.max(
     0,
-    Math.min(
-      days.length - 1,
-      Number.parseInt(new URLSearchParams(location.search).get('day') ?? '0', 10) || 0,
-    ),
+    Math.min(days.length - 1, Number.parseInt(search.get('day') ?? '0', 10) || 0),
   );
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const photoIndex = (i: number): number => Math.min(i + 1, photos.length);
@@ -100,7 +118,7 @@ export function boot(root: HTMLElement): void {
     <div class="english">OSAKA INTERNATIONAL AIRPORT <span> / </span> ITAMI</div>
     <div class="briefing" aria-live="polite"><h2 id="mission"></h2><p id="brief"></p></div>
     <div class="start-actions"><button class="primary" id="start">${icon('play')} 管制を開始 ${icon('arrow')}</button>
-    <button id="continue" hidden></button></div>
+    <button id="continue" hidden></button><button id="reroll" hidden>🎲 別の組み合わせ</button></div>
   </section>
   <section class="schedule">
    <div class="roster"><h2>シナリオ選択</h2><div class="rail"></div><span class="total">${icon('star')} ${total} <span>/ ${days.length * 3}</span></span>
@@ -111,10 +129,10 @@ export function boot(root: HTMLElement): void {
      .map((d, i) => {
        const record = best(i);
        const difficulty = d.difficulty ?? [1, 2, 2, 3, 3, 4][i] ?? 4;
-       return `<button class="mission" aria-pressed="${i === stage}">
+       return `<button class="mission ${d.randomSeed !== undefined ? 'random' : ''}" aria-pressed="${i === stage}">
        <img src="./itm/itm-${photoIndex(i)}-sm.jpg" alt="">
        <span class="number">${pad(i + 1)}</span><span class="difficulty" aria-label="難易度 ${difficulty} / 4">${Array.from({ length: 4 }, (_, k) => `<i class="${k < difficulty ? 'lit' : ''}"></i>`).join('')}</span>
-       <b>${d.title}</b>
+       <b>${d.randomSeed !== undefined ? '🎲 ' : ''}${d.title}</b>
        <span class="when">${icon(d.hour >= 17 ? 'sunset' : d.rain ? 'rain' : 'sun')}${pad(d.hour)}:00 <em></em> ${d.out.length + d.incoming.length} 便</span>
        ${record.stars ? `<span class="medals">${icon('star').repeat(record.stars)}</span>` : ''}
      </button>`;
@@ -175,6 +193,7 @@ export function boot(root: HTMLElement): void {
     previous = loadRecording(stage);
     const extra = btn('continue');
     extra.hidden = !previous;
+    btn('reroll').hidden = stage !== randomStage;
     if (previous)
       extra.innerHTML =
         icon(previous.finished ? 'repeat' : 'clock') +
@@ -207,13 +226,20 @@ export function boot(root: HTMLElement): void {
     active.onload = reveal;
     if (!active.hasAttribute('src')) active.src = './itm/itm-' + photoIndex(stage) + '.jpg';
     if (active.complete) reveal();
-    if (!initial) history.replaceState(null, '', location.pathname + '?day=' + stage);
+    if (!initial || stage === randomStage) history.replaceState(null, '', scenarioUrl(stage));
   }
   cards.forEach((b, i) => {
     b.onclick = () => choose(i);
   });
   btn('prev').onclick = () => choose(stage - 1);
   btn('next').onclick = () => choose(stage + 1);
+  btn('reroll').onclick = () => {
+    const query = new URLSearchParams({
+      day: String(randomStage),
+      seed: String(createScenarioSeed()),
+    });
+    location.assign(location.pathname + '?' + query.toString());
+  };
   choose(stage, true);
   const keys = (e: KeyboardEvent): void => {
     if (sheet.open || e.metaKey || e.ctrlKey || e.altKey) return;
