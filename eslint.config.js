@@ -64,7 +64,7 @@ export default tseslint.config(
   },
   {
     // This tool runs in Node and makes the offline bake in Chromium.
-    files: ['scripts/reproject-aircraft-liveries.mjs'],
+    files: ['scripts/reproject-aircraft-liveries.mjs', 'scripts/create-e170-jair-livery.mjs'],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: {
       ...tseslint.configs.disableTypeChecked.languageOptions,
@@ -73,6 +73,8 @@ export default tseslint.config(
         Blob: 'readonly',
         Buffer: 'readonly',
         ImageData: 'readonly',
+        Image: 'readonly',
+        TextDecoder: 'readonly',
         atob: 'readonly',
         console: 'readonly',
         createImageBitmap: 'readonly',
