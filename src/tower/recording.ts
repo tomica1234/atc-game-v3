@@ -20,6 +20,11 @@ export interface RadioTrack {
   update: () => void;
 }
 
+function recordingKey(stage: number): string {
+  const seed = days[stage]?.randomSeed;
+  return 'shift.' + stage + (seed === undefined ? '' : '.' + seed);
+}
+
 export function replayTo(
   game: Tower,
   cues: readonly Cue[],
@@ -49,7 +54,7 @@ export function replayTo(
 }
 
 export function loadRecording(stage: number): Recording | undefined {
-  const raw = read('shift.' + stage) as Recording | null;
+  const raw = read(recordingKey(stage)) as Recording | null;
   const day = days[stage];
   if (
     !day ||
@@ -89,7 +94,7 @@ export function loadRecording(stage: number): Recording | undefined {
 }
 
 export function persist(recording: Recording): void {
-  save('shift.' + recording.stage, recording);
+  save(recordingKey(recording.stage), recording);
 }
 
 /** Start where a decision can still change the outcome. If the flight was

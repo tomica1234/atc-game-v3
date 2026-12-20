@@ -187,6 +187,7 @@ export interface Day {
   hour: number;
   limit: number;
   difficulty?: number;
+  randomSeed?: number;
   out: number[];
   incoming: number[];
   emergencyArrivals?: {

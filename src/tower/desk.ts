@@ -62,6 +62,12 @@ export function openDesk(
   previous?: Recording,
 ): void {
   const day = days[stage]!;
+  const dayUrl = (index: number, hash = ''): string => {
+    const query = new URLSearchParams({ day: String(index) });
+    const seed = days[index]?.randomSeed;
+    if (seed !== undefined) query.set('seed', String(seed));
+    return location.pathname + '?' + query.toString() + hash;
+  };
   const game = new Tower(day);
   game.collisionCheck = (plane, order) => runwayConflict(game, plane, order);
   root.innerHTML = `<main class="desk">
@@ -611,14 +617,10 @@ export function openDesk(
     changed = true;
   }
   function menu(): void {
-    location.assign(location.pathname + '?day=' + stage);
+    location.assign(dayUrl(stage));
   }
   function again(i: number): void {
-    history.replaceState(
-      null,
-      '',
-      location.pathname + '?day=' + i + (i === stage ? '#restart' : ''),
-    );
+    history.replaceState(null, '', dayUrl(i, i === stage ? '#restart' : ''));
     location.reload();
   }
   function pause(): void {
