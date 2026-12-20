@@ -4999,14 +4999,14 @@
     {
       "model": "B788",
       "id": "ANA",
-      "name": "全日空 / ANA",
-      "source": "FGMEMBERS/787",
-      "ref": "d979e8b3bba60e010b7ce0922fceadd82449ae96",
-      "path": "Models/Liveries/ANA-Livery.png",
+      "name": "全日空 / ANA 通常塗装",
+      "source": "flightgear/fgdata",
+      "ref": "d96d5702c3bdeab4befb57b07079c3b4fad2dcce",
+      "path": "AI/Aircraft/787/Textures/ANA/789-tex.png",
       "slot": "BOE",
       "region": "JP",
-      "file": "liveries/b788/ana.png",
-      "quality": "source-texture"
+      "file": "liveries/b788/ana-standard.webp",
+      "quality": "adapted-texture"
     },
     {
       "model": "B788",

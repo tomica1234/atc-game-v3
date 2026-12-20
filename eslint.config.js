@@ -64,7 +64,11 @@ export default tseslint.config(
   },
   {
     // This tool runs in Node and makes the offline bake in Chromium.
-    files: ['scripts/reproject-aircraft-liveries.mjs', 'scripts/create-e170-jair-livery.mjs'],
+    files: [
+      'scripts/reproject-aircraft-liveries.mjs',
+      'scripts/create-e170-jair-livery.mjs',
+      'scripts/repair-b788-window-textures.mjs',
+    ],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: {
       ...tseslint.configs.disableTypeChecked.languageOptions,
