@@ -26,11 +26,16 @@ export function makeRandomDay(seed: number): Day {
     random.nextInt(1000, 1080),
     random.nextInt(1410, 1510),
   ];
-  const emergencyIndex = random.nextInt(2, 3);
-  const fuelMinutes = random.nextInt(8, 10);
-  const personsOnBoard = random.nextInt(92, 226);
-  const flight = 202 + emergencyIndex * 14;
-  const releaseMinute = Math.round((incoming[emergencyIndex]! - 300) / 60);
+  const emergency = random.nextBool()
+    ? {
+        index: random.nextInt(2, 3),
+        fuelMinutes: random.nextInt(8, 10),
+        personsOnBoard: random.nextInt(92, 226),
+      }
+    : undefined;
+  const brief = emergency
+    ? `便と時刻、気象条件を毎回生成。開始から約${Math.round((incoming[emergency.index]! - 300) / 60)}分後、ANA${202 + emergency.index * 14}が燃料残り${emergency.fuelMinutes}分で緊急進入する。先行便との間隔を確保し、着陸を優先しよう。`
+    : '便と時刻、気象条件を毎回生成。今回は燃料非常事態の通報なし。先行便との間隔を確保し、効率よく管制しよう。';
 
   return {
     title: 'ランダム運航',
@@ -43,9 +48,9 @@ export function makeRandomDay(seed: number): Day {
     incoming,
     departures: Array.from({ length: departureCount }, () => random.pick(departures)!),
     arrivals: Array.from({ length: incoming.length }, () => random.pick(arrivals)!),
-    emergencyArrivals: [{ index: emergencyIndex, fuelMinutes, personsOnBoard }],
+    ...(emergency ? { emergencyArrivals: [emergency] } : {}),
     reassign: random.nextBool(),
     rain: random.nextBool(0.25),
-    brief: `便と時刻、気象条件を毎回生成。開始から約${releaseMinute}分後、ANA${flight}が燃料残り${fuelMinutes}分で緊急進入する。先行便との間隔を確保し、着陸を優先しよう。`,
+    brief,
   };
 }
