@@ -82,7 +82,7 @@ function prepareModel(
   points: ContactPoint[];
 } {
   const group = template.clone(true);
-  applyViewerLivery(group, type, liveryForCallsign(callsign));
+  applyViewerLivery(group, type, liveryForCallsign(callsign, type));
   const dimensions = getAircraftDefinition(type);
   const { gear } = viewerAircraftParts(group);
   if (pose.gear < 0.4) {

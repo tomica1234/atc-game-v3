@@ -109,7 +109,7 @@ export function fleet(
     const { model, details, gear, props } = create(
       templates.get(p.type)!,
       p.type,
-      liveryForCallsign(p.id),
+      liveryForCallsign(p.id, p.type),
     );
     const animate = animator(details, gear, props);
     const illuminate = aircraftLighting(model, p.type, evening);
