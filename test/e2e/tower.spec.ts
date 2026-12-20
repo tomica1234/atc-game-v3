@@ -103,7 +103,7 @@ test('runs the morning roster through both runways and saves the result without 
   await expect(page.locator('dialog .won')).toHaveCount(3);
   await click(page, '#again');
   await expect(page.locator('#mission')).toContainText('交差する便');
-  await expect(page.locator('.total')).toContainText('3 / 21');
+  await expect(page.locator('.total')).toContainText('3 / 24');
 });
 test('a 787 follows W1 and respects a near-runway arrival', async ({ page }) => {
   const advance = await start(page, 4);
