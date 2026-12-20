@@ -5164,6 +5164,18 @@
       "region": "JP",
       "file": "liveries/dh8d/akx.webp",
       "quality": "reprojected-texture"
+    },
+    {
+      "model": "E170",
+      "id": "JLJ",
+      "name": "J-AIR",
+      "source": "FGMEMBERS/E-jet-family",
+      "ref": "45be9f83c479c5df6a03b117513aae740ffe9cc3",
+      "path": "Models/blank.png",
+      "slot": "blank_png_001",
+      "region": "JP",
+      "file": "liveries/e170/j-air.png",
+      "quality": "adapted-texture"
     }
   ]
 }

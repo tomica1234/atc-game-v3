@@ -11,7 +11,7 @@ interface PreviewModel {
   bundled?: boolean;
 }
 
-export type ViewerLivery = 'ANA' | 'JAL';
+export type ViewerLivery = 'ANA' | 'JAL' | 'JAIR';
 
 interface PaintSlot {
   file: string;
@@ -30,6 +30,9 @@ const viewerLiveries: Partial<Record<Aircraft, Partial<Record<ViewerLivery, Pain
   },
   DH8D: {
     ANA: { file: 'liveries/dh8d/akx.webp', slot: 'Q400_House' },
+  },
+  E170: {
+    JAIR: { file: 'liveries/e170/j-air.png', slot: 'blank_png_001' },
   },
 };
 
@@ -217,7 +220,9 @@ export function applyViewerLivery(model: T.Group, type: Aircraft, livery?: Viewe
   if (!applied) throw new Error(`No ${paint.slot} UV paint slot found on ${type}`);
 }
 
-export function liveryForCallsign(callsign: string): ViewerLivery | undefined {
+export function liveryForCallsign(callsign: string, type?: Aircraft): ViewerLivery | undefined {
+  // The E170 in this fleet is J-AIR, including flights using JAL group callsigns.
+  if (type === 'E170') return 'JAIR';
   if (callsign.startsWith('ANA')) return 'ANA';
   if (callsign.startsWith('JAL')) return 'JAL';
   return undefined;
