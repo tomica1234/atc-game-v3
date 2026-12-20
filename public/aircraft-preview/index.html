@@ -137,11 +137,12 @@ const glazingMaterials={
  B772:'Transparent',B773:'Transparent',B748:'glass_001',CRJ7:'Glass',CRJ9:'Glass',
  ASK21:'GLASS',BAE146:'glas',BELUGA:'Transparent',BCS1:'glass2_002',BCS3:'glass_001',
  CITATION:'glass_001',PA28:'transparent_001',
- DH8D:'windows_000',E170:'ac3dmat0',E190:'ac3dmat0',
+ DH8D:'windows_000',E170:'ac3dmat0',E190:'ac3dmat0',B789:'glass_001',
 };
 function finishGlazing(airframe,id){
  airframe.traverse(mesh=>{
   if(!mesh.isMesh)return;
+  if(id==='B788'&&mesh.name==='windows-light'){mesh.visible=false;return;}
   const cabin=id==='A359'&&mesh.name==='cabin_windows';
   const cockpitGlass=/cockpit|windshield|windscreen|glass_front/i.test(mesh.name);
   const isGlazing=material=>material.transparent&&(

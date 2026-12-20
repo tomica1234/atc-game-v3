@@ -25,7 +25,7 @@ const viewerLiveries: Partial<Record<Aircraft, Partial<Record<ViewerLivery, Pain
     JAL: { file: 'liveries/b738/jal.png', slot: '_37-800' },
   },
   B788: {
-    ANA: { file: 'liveries/b788/ana.png', slot: 'BOE' },
+    ANA: { file: 'liveries/b788/ana-standard.webp', slot: 'BOE' },
     JAL: { file: 'liveries/b788/jal.webp', slot: 'BOE' },
   },
   DH8D: {
@@ -65,6 +65,7 @@ function combineOpaqueParts(model: T.Group): void {
   model.traverse((node) => {
     if (
       !singleMaterialMesh(node) ||
+      !node.visible ||
       node.material.transparent ||
       sourceGear.test(node.material.name) ||
       node.matrixWorld.determinant() <= 0
@@ -103,6 +104,11 @@ async function load(type: Aircraft, entry: PreviewModel): Promise<T.Group> {
   const data = await response.arrayBuffer();
   if (data.byteLength !== entry.bytes) throw new Error(`Invalid model size for ${type}`);
   const { scene: source } = await loader.parseAsync(upgradeLegacyGlb(data), '');
+  if (type === 'B788') {
+    source.traverse((node) => {
+      if (node.name === 'windows-light') node.visible = false;
+    });
+  }
   combineOpaqueParts(source);
   const bounds = new T.Box3().setFromObject(source);
   const depth = bounds.max.z - bounds.min.z;
