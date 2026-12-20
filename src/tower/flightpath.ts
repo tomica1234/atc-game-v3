@@ -92,7 +92,9 @@ function turn(a: Pose, x: number, z: number, length: number, d: number, sign: 1 
     s = turns[i + 1]!;
   a.x = x + sign * length * mix(r.x, s.x, u - i);
   a.z = z - sign * length * mix(r.z, s.z, u - i);
-  a.yaw = -Math.PI / 2 - angle(f) - (sign === 1 ? 0 : Math.PI);
+  // Match the aircraft nose to the tangent of the sampled turn path. The position
+  // advances through `angle(f)` in the positive direction for both mirrored turns.
+  a.yaw = -Math.PI / 2 + angle(f) + (sign === 1 ? 0 : Math.PI);
   const curvature = (turnRate / length) * clamp(Math.min(f, 1 - f) / ramp);
   a.bank = Math.atan((a.speed ** 2 * curvature) / 9.81);
 }
