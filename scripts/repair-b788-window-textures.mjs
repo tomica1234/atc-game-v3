@@ -1,5 +1,5 @@
 import { chromium } from '@playwright/test';
-import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const preview = resolve('public/aircraft-preview');
@@ -113,9 +113,5 @@ async function restoreModelWindows(path) {
   }
 }
 
-await copyFile(
-  resolve(preview, 'liveries/b789/ana-standard.webp'),
-  resolve(preview, 'liveries/b788/ana-standard.webp'),
-);
 await restoreModelWindows('liveries/b788/ana-standard.webp');
 await restoreModelWindows('liveries/b788/jal.webp');

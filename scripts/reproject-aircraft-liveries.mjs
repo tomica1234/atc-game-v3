@@ -119,6 +119,50 @@ const recipes = {
       },
     ],
   },
+  'B788-ANA-STANDARD': {
+    sourceDirectory: '787',
+    sourceObject: '789',
+    sourceTexture: '789-tex.png',
+    airline: 'ANA',
+    targetModel: 'B788',
+    targetSlot: 'BOE_png_001',
+    paintkit: dreamliner + 'Liveries/Blank.png',
+    output: 'liveries/b788/ana-standard.webp',
+    projection: { left: -31.6, right: 31.8, top: 16.8, bottom: 1.5, width: 2600, height: 720 },
+    centerline: -0.791,
+    cabinWindows: [
+      [227, 884, 177, 190],
+      [139, 798, 938, 953],
+    ],
+    layers: [
+      {
+        donorCross: [0, 3],
+        marks: [
+          [0, 9, 976, 220],
+          [46, 772, 1020, 981],
+        ],
+        parts: [
+          {
+            names: [
+              'fuselage_001',
+              'fuselage_002',
+              'lhfnosedoor',
+              'rhfnosedoor',
+              'lhnosedoor',
+              'rhnosedoor',
+            ],
+            length: [1.14, -2.1],
+            height: [1.02, 0.6],
+          },
+          {
+            names: ['fin', 'rudder'],
+            length: [1, 1.64],
+            height: [1.04, 0.846],
+          },
+        ],
+      },
+    ],
+  },
 };
 
 async function download(url) {
