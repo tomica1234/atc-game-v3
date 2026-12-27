@@ -90,7 +90,7 @@ export function runway(s: Strip): string {
 }
 const names = { W1: 'Whiskey one', W2: 'Whiskey two', C1: 'Charlie one' };
 export function entryLane(p: Plane): string {
-  if (p.arriving) return p.spot < 9 ? 'E3' : 'E4';
+  if (p.arriving) return p.spot <= 10 ? 'E3' : p.spot >= 16 ? 'E5' : 'E4';
   return p.spot === 14 ? 'E3' : p.spot === 15 ? 'E4' : 'E5';
 }
 export function taxiRoute(p: Plane): string {
@@ -113,7 +113,7 @@ function makePlanes(day: Day): Plane[] {
       return {
         type,
         entry,
-        spot: (arriving ? [7, 8, 13, 11] : [15, 17, 14, 18, 19])[index]!,
+        spot: (arriving ? [7, 8, 13, 11, 9, 10, 12, 16, 20] : [15, 17, 14, 18, 19])[index]!,
         route: (arriving ? routes.incoming : routes.out)[index]!,
         strip: heavy || (!arriving && type === 'B738') ? '32L' : '32R',
         groundWait: 0,

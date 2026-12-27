@@ -1,3 +1,4 @@
+import { rushDays } from '../content/airports/rjoo';
 import type * as TowerDesk from './desk';
 import { gsap } from 'gsap';
 import '@fontsource-variable/geist';
@@ -84,7 +85,7 @@ export function boot(root: HTMLElement): void {
   if (randomStage >= 0) days[randomStage] = makeRandomDay(randomSeed);
   else {
     randomStage = days.length;
-    days.push(makeRandomDay(randomSeed));
+    days.push(makeRandomDay(randomSeed), ...rushDays);
   }
   const scenarioUrl = (index: number): string => {
     const query = new URLSearchParams({ day: String(index) });
@@ -96,7 +97,7 @@ export function boot(root: HTMLElement): void {
     Math.min(days.length - 1, Number.parseInt(search.get('day') ?? '0', 10) || 0),
   );
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const photoIndex = (i: number): number => Math.min(i + 1, photos.length);
+  const photoIndex = (i: number): number => (i % photos.length) + 1;
   const total = days.reduce((sum, _, i) => sum + best(i).stars, 0);
   const photosHtml = days
     .map(

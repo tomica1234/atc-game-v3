@@ -301,6 +301,15 @@ async function bake({ recipe, donor, target, png }) {
   const sourcePaint = source.image;
   const blank = neutral.image;
   const output = base.image;
+  if (recipe.targetModel === 'B788' && recipe.airline === 'JAL') {
+    // Remove door frames before projecting the titles across them.
+    for (const y of [332, 865]) {
+      for (let row = y; row < y + 34; row++) {
+        const offset = row * output.width * 4;
+        output.data.fill(255, offset + 490 * 4, offset + 1510 * 4);
+      }
+    }
+  }
   const paintkit = output.data.slice();
   const mix = (a, b, fraction) => a + (b - a) * fraction;
 
@@ -468,6 +477,97 @@ async function bake({ recipe, donor, target, png }) {
     }
   }
   base.ctx.putImageData(output, 0, 0);
+  // The donor and blank paintkit both contain doors and windows. Rebuild the
+  // cabin band once, keeping the projected airline titles as separate decals.
+  if (recipe.sourceDirectory === '787') {
+    const ctx = base.ctx;
+    const original = document.createElement('canvas');
+    original.width = original.height = 2048;
+    original.getContext('2d').drawImage(base.canvas, 0, 0);
+    const ana = recipe.airline === 'ANA';
+    const short = recipe.targetModel === 'B788';
+    for (const opposite of [false, true]) {
+      ctx.save();
+      if (opposite) {
+        ctx.translate(2039, 533);
+        ctx.scale(-1, 1);
+      }
+      function decal(x, y, w, h, destX, destY) {
+        ctx.save();
+        if (opposite) {
+          ctx.translate(destX + w, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(
+          original,
+          opposite ? 2039 - x - w : x,
+          opposite ? y + 533 : y,
+          w,
+          h,
+          opposite ? 0 : destX,
+          destY,
+          w,
+          h,
+        );
+        ctx.restore();
+      }
+      ctx.fillStyle = 'white';
+      ctx.fillRect(25, 308, 1700, 147);
+      if (ana) {
+        // Extend through the rudder, including a margin for mipmaps.
+        ctx.fillStyle = '#24348f';
+        ctx.fillRect(-10, 0, 385, 294);
+        ctx.fillStyle = '#05b9eb';
+        ctx.fill(new globalThis.Path2D('M20 0 L41 0 L163 294 L142 294 Z'));
+        ctx.save();
+        ctx.translate(153, 151);
+        ctx.rotate(0.88);
+        if (opposite) ctx.scale(-1, 1);
+        ctx.fillStyle = 'white';
+        ctx.font = 'italic 900 68px Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ANA', 0, 24, 172);
+        ctx.restore();
+        ctx.fillStyle = '#05b9eb';
+        ctx.fill(new globalThis.Path2D('M55 351 L190 318 L1360 437 L1120 437 Z'));
+        ctx.fillStyle = '#24348f';
+        ctx.fill(
+          new globalThis.Path2D(
+            'M148 328 L247 290 L301 290 Q335 320 410 323 L1690 437 L1360 437 L265 350 Q180 347 148 328',
+          ),
+        );
+        decal(short ? 1360 : 1380, 326, 200, 39, 1350, 320);
+        decal(965, 328, 250, 29, 972, 323);
+        decal(400, 396, 130, 44, 406, 404);
+      } else {
+        decal(944, 332, 562, 34, 944, 311);
+        decal(318, 348, 74, 19, 249, 393);
+      }
+      const doors = short ? [382, 740, 1288, 1576] : [338, 755, 1250, 1600];
+      for (const x of doors) {
+        ctx.strokeStyle = x < 850 && ana ? '#bbc7dc' : '#929da9';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x - 18, 348, 36, 64, 5);
+        ctx.stroke();
+        ctx.fillStyle = '#374153';
+        ctx.fillRect(x - 5, 377, 10, 2);
+        ctx.fillRect(x - 15, 411, 30, 3);
+      }
+      // B788 gets its exact windows from the embedded model in the next step.
+      if (!short) {
+        for (let i = 1; i < doors.length; i++) {
+          for (let x = doors[i - 1] + 40; x < doors[i] - 32; x += 18) {
+            ctx.fillStyle = '#26374a';
+            ctx.beginPath();
+            ctx.roundRect(x - 5, 368, 10, 16, 5);
+            ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
+    }
+  }
   return base.canvas.toDataURL('image/webp', 1).split(',')[1];
 }
 

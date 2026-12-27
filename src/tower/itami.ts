@@ -240,13 +240,23 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
         physicalStrip(p.strip) === '32L'
           ? [exit['32L'], [2490, 409], [2475, 418], [2440, 425]]
           : [exit['32R'], [3014, 404], [3010, 416], [2993, 425]];
+      if (p.spot === 16 || p.spot === 20) {
+        const turn: XY[] =
+          p.spot === 16
+            ? [
+                [2400, 425],
+                [2369, 470],
+              ]
+            : [[2510, 437]];
+        return [...join, ...turn, lead, stand(p.spot, p.type)];
+      }
       const approach: XY[] =
-        p.spot === 13
+        p.spot === 13 || p.spot === 12
           ? [
               [2124, 507],
               [2120, 565],
             ]
-          : p.spot === 10
+          : p.spot === 9 || p.spot === 10
             ? [
                 [1889, 507],
                 [1889, 563],
@@ -255,7 +265,7 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
       // Turn from the parallel lane into the lead line without reversing.
       return [
         ...join,
-        ...(p.spot === 13
+        ...(p.spot === 13 || p.spot === 12
           ? ([
               [2370, 425],
               [2290, 425],

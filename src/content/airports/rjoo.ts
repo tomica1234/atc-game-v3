@@ -180,7 +180,7 @@ export const signs: [string, number, number][] = [
 
 export const routes = {
   out: ['東京羽田', '福岡', '新千歳', '那覇', '仙台'],
-  incoming: ['松山', '東京羽田', '新千歳', '福岡'],
+  incoming: ['松山', '東京羽田', '新千歳', '福岡', '宮崎', '仙台', '鹿児島', '熊本', '出雲'],
 };
 export interface Day {
   title: string;
@@ -298,6 +298,52 @@ export const days: Day[] = [
       'ANA202から「MAYDAY MAYDAY MAYDAY FUEL」。燃料残り8分、146名搭乗。まず緊急着陸を調整し、接地前に滑走路の安全を確保しよう。',
   },
 ];
+export const rushDays: Day[] = [
+  {
+    title: '朝の到着ラッシュ',
+    hour: 8,
+    limit: 1800,
+    difficulty: 3,
+    wind: [310, 6],
+    out: [90, 810],
+    departures: ['B738', 'E170'],
+    incoming: [300, 450, 600, 750, 1060, 1210, 1360, 1510],
+    arrivals: ['B788', 'E170', 'B738', 'DH8D', 'E170', 'B738', 'DH8D', 'E170'],
+    brief:
+      '到着は4便ずつの二波。前半は2分30秒間隔で進入する。波の切れ目を使って出発便を送り出そう。',
+  },
+  {
+    title: '雨の緊急進入',
+    hour: 15,
+    limit: 1800,
+    difficulty: 4,
+    wind: [340, 14],
+    rain: true,
+    reassign: true,
+    out: [0, 260, 620, 1040],
+    departures: ['E170', 'B738', 'E170', 'B788'],
+    incoming: [300, 490, 680, 870, 1110, 1310, 1500],
+    arrivals: ['E170', 'B738', 'DH8D', 'B788', 'DH8D', 'B738', 'E170'],
+    emergencyArrivals: [{ index: 3, fuelMinutes: 8, personsOnBoard: 212 }],
+    brief:
+      '雨の中、開始9分30秒でANA244が燃料残り8分を通報。大型機のために32Lを空け、先行機の横断を早めに済ませよう。',
+  },
+  {
+    title: '伊丹ピーク14便',
+    hour: 17,
+    limit: 1800,
+    difficulty: 4,
+    wind: [320, 10],
+    reassign: true,
+    out: [0, 195, 410, 785, 1080],
+    departures: ['B738', 'E170', 'B788', 'B738', 'E170'],
+    incoming: [300, 450, 600, 750, 900, 1050, 1200, 1350, 1500],
+    arrivals: ['B788', 'E170', 'B738', 'B788', 'DH8D', 'E170', 'DH8D', 'E170', 'DH8D'],
+    brief:
+      '到着9便と出発5便。2分30秒ごとに次の到着機が来る。32L着陸後の横断と32Rの着陸が重ならないよう調整しよう。',
+  },
+];
+
 export const RJOO_PROFILE: AirportProfile = {
   icao: 'RJOO',
   iata: 'ITM',
