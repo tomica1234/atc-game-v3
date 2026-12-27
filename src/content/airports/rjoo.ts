@@ -188,6 +188,7 @@ export interface Day {
   limit: number;
   difficulty?: number;
   randomSeed?: number;
+  scheduledDepartures?: { id: string; route: string }[];
   out: number[];
   incoming: number[];
   emergencyArrivals?: {
@@ -341,6 +342,27 @@ export const rushDays: Day[] = [
     arrivals: ['B788', 'E170', 'B738', 'B788', 'DH8D', 'E170', 'DH8D', 'E170', 'DH8D'],
     brief:
       '到着9便と出発5便。2分30秒ごとに次の到着機が来る。32L着陸後の横断と32Rの着陸が重ならないよう調整しよう。',
+  },
+  {
+    title: '実ダイヤ・朝の出発',
+    hour: 7,
+    limit: 2700,
+    difficulty: 2,
+    wind: [320, 6],
+    // Selected scheduled departures, https://www.osaka-airport.co.jp/flight/search?duration=07%3A00-08%3A00
+    out: [300, 600, 900, 1800, 2100],
+    scheduledDepartures: [
+      { id: 'JAL102', route: '東京羽田' },
+      { id: 'ANA1163', route: '宮古島' },
+      { id: 'JAL2051', route: '福岡' },
+      { id: 'ANA14', route: '東京羽田' },
+      { id: 'JAL2181', route: '花巻' },
+    ],
+    departures: ['B788', 'B738', 'B738', 'B788', 'E170'],
+    incoming: [],
+    arrivals: [],
+    brief:
+      '伊丹空港の公開時刻表から出発5便を抜粋。7:05 羽田、7:10 宮古島、7:15 福岡、7:30 羽田、7:35 花巻。定刻に出発準備が整う。機材・スポット・天候はゲーム用の設定。',
   },
 ];
 

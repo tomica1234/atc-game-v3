@@ -21,8 +21,15 @@ await page.route('https://cdn.jsdelivr.net/npm/three@*/**',async route=>{
 const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error'&&/shader|WebGLProgram/i.test(msg.text()))errors.push(msg.text().slice(0,600));});
 const results=[];
 const status=()=>page.locator('#status').innerText();
-for(const [i,m] of catalog.models.entries()){
- if(i%count!==shard)continue;
+// Balance screenshot work by the number of paints on each model.
+const work = catalog.models.map(model => ({
+ model, paints: catalog.liveries.filter(l => l.model === model.id),
+})).sort((a,b)=>b.paints.length-a.paints.length);
+const loads = Array(count).fill(0);
+for(const {model:m,paints} of work){
+ const bucket=loads.indexOf(Math.min(...loads));
+ loads[bucket]+=1+4*paints.length;
+ if(bucket!==shard)continue;
  const start=errors.length;
  try{
   await page.goto(base+'/?model='+m.id+'&experimental=1',{waitUntil:'domcontentloaded',timeout:30000});
@@ -32,7 +39,7 @@ for(const [i,m] of catalog.models.entries()){
   console.log('MODEL',m.id,'SLOTS',JSON.stringify(slots));results.push({model:m.id,kind:'model',ok:true,slots});
   await page.locator('[data-view="side"]').click();await page.waitForTimeout(150);
   await page.locator('#stage').screenshot({path:path.join(out,m.id+'-original.png')});
-  for(const l of catalog.liveries.filter(x=>x.model===m.id)){
+  for(const l of paints){
    const n=errors.length;
    try{
     await page.selectOption('#paint',l.id);
@@ -56,3 +63,4 @@ for(const [i,m] of catalog.models.entries()){
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(results,null,2));
 }
 const failed=results.filter(x=>!x.ok);console.log('AUDIT_SUMMARY',JSON.stringify({shard,checked:results.length,failed:failed.length}));await browser.close();server.close();
+if(failed.length)process.exitCode=1;

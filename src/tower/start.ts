@@ -24,7 +24,7 @@ import photos from './photos.json';
 
 export function guide(): string {
   return `<h2>管制の進め方</h2>
- <p>1回の勤務は30分。右の運航便から機体を選び、下のボタンで指示します。全便を定刻に、復行なしで終えると星3つです。</p>
+ <p>勤務時間はシナリオごとに異なります。右の運航便から機体を選び、下のボタンで指示します。全便を定刻に、復行なしで終えると星3つです。</p>
  <h3>${icon('departure')} 出発便</h3>
  <p>プッシュバック → 地上走行 → 離陸許可。到着便が近いときは滑走路手前で待機させます。「進入待機」は滑走路に入るだけなので、離陸許可も出してください。</p>
  <h3>${icon('arrival')} 到着便</h3>
@@ -212,7 +212,7 @@ export function boot(root: HTMLElement): void {
         behavior: initial || reduced.matches ? 'instant' : 'smooth',
       });
     root.querySelector('#mission')!.innerHTML =
-      `<b>${pad(stage + 1)}</b>${d.title}<span>${icon('clock')}30分</span>${record.points ? `<span>BEST ${record.points} pt</span>` : ''}`;
+      `<b>${pad(stage + 1)}</b>${d.title}<span>${icon('clock')}${d.limit / 60}分</span>${record.points ? `<span>BEST ${record.points} pt</span>` : ''}`;
     root.querySelector('#brief')!.textContent = d.brief;
     const reveal = (): void => {
       if (active !== images[stage] || !active.isConnected) return;

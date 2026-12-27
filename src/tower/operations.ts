@@ -104,6 +104,7 @@ function makePlanes(day: Day): Plane[] {
     (arriving: boolean) =>
     (t: number, index: number): Plane => {
       const type = (arriving ? day.arrivals : day.departures)[index]!;
+      const scheduled = arriving ? undefined : day.scheduledDepartures?.[index];
       const heavy = type === 'B788';
       const entry = heavy ? 'W1' : type === 'B738' ? 'W2' : 'C1';
       const emergency = arriving
@@ -114,7 +115,7 @@ function makePlanes(day: Day): Plane[] {
         type,
         entry,
         spot: (arriving ? [7, 8, 13, 11, 9, 10, 12, 16, 20] : [15, 17, 14, 18, 19])[index]!,
-        route: (arriving ? routes.incoming : routes.out)[index]!,
+        route: scheduled?.route ?? (arriving ? routes.incoming : routes.out)[index]!,
         strip: heavy || (!arriving && type === 'B738') ? '32L' : '32R',
         groundWait: 0,
         ...(emergency
@@ -129,7 +130,7 @@ function makePlanes(day: Day): Plane[] {
         heavy,
         changed: false,
         shiftedAt: -1000,
-        id: arriving ? 'ANA' + (202 + index * 14) : 'JAL' + (103 + index * 18),
+        id: scheduled?.id ?? (arriving ? 'ANA' + (202 + index * 14) : 'JAL' + (103 + index * 18)),
         index,
         arriving,
         phase: arriving ? 'inbound' : 'gate',

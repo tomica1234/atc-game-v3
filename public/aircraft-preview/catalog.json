@@ -1460,9 +1460,9 @@
       "model": "A320",
       "id": "AFL",
       "name": "Aeroflot",
-      "source": "FGMEMBERS/A320-family",
-      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
-      "path": "Models/Liveries/A320-AFL.png",
+      "source": "Bombbird2001/A320Family",
+      "ref": "f30d0f9c5d35072f1ffa0a45cd0dadcc3fe4a9e3",
+      "path": "Models/Liveries/A320/IAE/AFL.png",
       "slot": "A320-NWA",
       "candidate": true,
       "quality": "unverified-uv"
