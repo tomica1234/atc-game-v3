@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SKYPORT | 関西国際空港</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #081625;
+        color: #eef6ff;
+        font: 14px system-ui;
+        font-variant-numeric: tabular-nums;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        height: 100dvh;
+      }
+      header,
+      footer,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      header {
+        padding: 14px 20px;
+        border-bottom: 1px solid #304359;
+      }
+      strong {
+        color: #ffd17d;
+        letter-spacing: 2px;
+        font-size: 21px;
+      }
+      a {
+        color: #a4d8ff;
+        text-decoration: none;
+      }
+      header a {
+        margin-left: auto;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 1fr 364px;
+        min-height: 0;
+      }
+      section {
+        position: relative;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+      }
+      aside {
+        padding: 16px;
+        overflow: auto;
+        background: #102236;
+      }
+      button,
+      select {
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+        background: #203a52;
+        border: 1px solid #415872;
+        padding: 9px;
+        border-radius: 7px;
+      }
+      button:hover {
+        border-color: #ffc969;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      select {
+        width: 100%;
+      }
+      #play {
+        background: #ffcf76;
+        color: #132238;
+        font-weight: 750;
+        flex: 1;
+      }
+      p {
+        line-height: 1.6;
+        color: #bbcee2;
+      }
+      footer,
+      .hud {
+        position: absolute;
+        left: 12px;
+        z-index: 2;
+        background: #07192be8;
+        padding: 10px;
+        border-radius: 9px;
+      }
+      footer {
+        bottom: 12px;
+      }
+      .hud {
+        top: 12px;
+        line-height: 1.8;
+      }
+      .tag {
+        position: absolute;
+        pointer-events: none;
+        transform: translate(-50%, -115%);
+        font: 600 11px monospace;
+        color: white;
+        background: #0b2034dc;
+        border-radius: 4px;
+        padding: 3px 6px;
+      }
+      article {
+        padding: 10px;
+        margin: 8px 0;
+        border-radius: 7px;
+        background: #192f45;
+        border-left: 3px solid #74e3ca;
+      }
+      article.out {
+        border-color: #ffc867;
+      }
+      article b {
+        font-size: 16px;
+      }
+      small {
+        color: #afc4d6;
+      }
+      article .row {
+        margin-top: 6px;
+      }
+      article button {
+        padding: 6px 9px;
+        font-size: 13px;
+      }
+      #log {
+        color: #ffdc95;
+        min-height: 22px;
+        margin: 10px 0;
+      }
+      #clock {
+        font: bold 21px monospace;
+      }
+      h3 {
+        margin: 14px 0 5px;
+      }
+      @media (max-width: 760px) {
+        main {
+          grid-template-columns: 1fr;
+          grid-template-rows: 42% 58%;
+        }
+        header {
+          padding: 7px;
+          font-size: 12px;
+        }
+        aside {
+          padding: 10px;
+        }
+        .hud,
+        footer {
+          padding: 5px;
+          font-size: 11px;
+        }
+        footer button {
+          padding: 5px;
+        }
+        #clock,
+        strong {
+          font-size: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>KIX</strong> 関西国際空港 <small>RJBB</small><a href="../">伊丹へ ↗</a
+      ><span id="clock"></span>
+    </header>
+    <main>
+      <section id="field">
+        <div class="hud" id="status"></div>
+        <footer>
+          <button id="all">全景</button><button id="north">06L 到着</button
+          ><button id="south">06R 出発</button><small>ドラッグで旋回</small>
+        </footer>
+      </section>
+      <aside>
+        <select aria-label="シナリオ" id="mode">
+          <option>実ダイヤ抜粋 ｜ 朝の関空・7便</option>
+          <option>国際線ラッシュ ｜ 連続到着・16便</option>
+          <option>燃料非常事態 ｜ 優先着陸・10便</option>
+        </select>
+        <p id="brief"></p>
+        <div class="row">
+          <button id="play" disabled>準備中</button><button id="rate">×5</button
+          ><button id="reset">やり直す</button>
+        </div>
+        <div id="log" role="status"></div>
+        <div id="list"></div>
+        <p>
+          到着は進入許可後に着陸許可、出発は地上走行後に離陸許可。各滑走路は同時に1便まで。便名を押すと追尾します。
+        </p>
+        <small
+          >機種・施設・管制手順はゲーム用に簡略化。<a
+            href="https://www.kansai-airport.or.jp/en/search/flight"
+            target="_blank"
+            rel="noopener"
+            >関空発着表 ↗</a
+          ></small
+        >
+      </aside>
+    </main>
+    <script type="module" src="../src/tower/kix.ts"></script>
+  </body>
+</html>

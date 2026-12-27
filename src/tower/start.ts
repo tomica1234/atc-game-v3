@@ -114,7 +114,7 @@ export function boot(root: HTMLElement): void {
     <button id="fullscreen" class="tool"></button>
   </div></header>
   <section class="hero">
-    <div class="airport-code"><b>ITM</b><span>RJOO</span><i></i>OSAKA / JAPAN</div>
+    <div class="airport-code"><b>ITM</b><span>RJOO</span><i></i>OSAKA / JAPAN <a href="./kix/" style="color:#ffcf76;letter-spacing:0;white-space:nowrap">関空 KIX ↗</a></div>
     <h1>大阪国際空港</h1>
     <div class="english">OSAKA INTERNATIONAL AIRPORT <span> / </span> ITAMI</div>
     <div class="briefing" aria-live="polite"><h2 id="mission"></h2><p id="brief"></p></div>

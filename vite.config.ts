@@ -20,6 +20,7 @@ export default defineConfig({
     sourcemap: true,
     rollupOptions: {
       input: {
+        kansai: fileURLToPath(new URL('./kix/index.html', import.meta.url)),
         game: fileURLToPath(new URL('./index.html', import.meta.url)),
         collisionPreview: fileURLToPath(new URL('./collision-preview/index.html', import.meta.url)),
       },
