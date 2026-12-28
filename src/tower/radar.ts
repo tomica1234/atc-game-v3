@@ -40,7 +40,7 @@ export function radar(
     dy = 0;
   const targets: Hit[] = [];
   // The UTM direction of 32L. Both map and aircraft use the same metric origin.
-  let axis: XY = kix ? [0.819, 0.574] : [-0.710012, 0.7041895];
+  let axis: XY = kix ? [0.7769, 0.6296] : [-0.710012, 0.7041895];
   const origin = -9300;
   function pos(x: number, z: number): XY {
     const [c, s] = axis;
@@ -49,7 +49,16 @@ export function radar(
       height / 2 + 12 + (-(x - origin) * s + z * c + dy) * scale,
     ];
   }
-  if (!kix)
+  if (kix)
+    void fetch('./kix/airport.json')
+      .then(async (r) => {
+        const data = (await r.json()) as { islands: XY[][] };
+        coast = { axis, places: {}, coast: data.islands.map((p) => [...p, p[0]!]), river: [] };
+        dirty = true;
+        changed();
+      })
+      .catch(() => {});
+  else
     void fetch(airportAsset(activeAirport, 'radar.json'))
       .then(async (r) => {
         if (!r.ok) return;

@@ -1,4 +1,4 @@
-import { kix, kixSpots, kixSigns, kixExit } from '../content/airports/kansai';
+import { onAirportChange, kix, kixSpots, kixSigns, kixExit } from '../content/airports/kansai';
 import { fromPoints, taxiProgress, point, type Curve } from '../content/airports/ground-curve';
 import { clamp, smooth, mix, runways, level, flying, type Pose } from './flightpath';
 export { clamp, smooth, mix, runways, type Pose } from './flightpath';
@@ -35,18 +35,17 @@ import {
 export { lengths, spans } from '../content/aircraft/catalog';
 import { signs as itmSigns, apronAircraft as parked } from '../content/airports/rjoo';
 export { hold, line };
-export const spots = kix ? kixSpots : itmSpots,
+const parkedKix = [
+  [10, 'B788', 'ANA'],
+  [11, 'B738', 'JAL'],
+  [12, 'B738', 'ANA'],
+  [20, 'B738', 'JAL'],
+  [22, 'B788', 'ANA'],
+] as const;
+export let spots = kix ? kixSpots : itmSpots,
   signs = kix ? kixSigns : itmSigns,
-  apronAircraft = kix
-    ? ([
-        [12, 'B788', 'ANA'],
-        [13, 'B738', 'JAL'],
-        [31, 'B788', 'JAL'],
-        [33, 'B738', 'ANA'],
-      ] as const)
-    : parked;
-const exit = kix ? kixExit : itmExit;
-
+  apronAircraft = kix ? parkedKix : parked;
+let exit = kix ? kixExit : itmExit;
 export interface Airport {
   islands?: XY[][];
   taxi: [string, XY[]][];
@@ -59,7 +58,15 @@ export interface Airport {
   hold: XY[][];
 }
 export const strips: Strip[] = ['32L', '32R'];
-export const tower: XY = kix ? [2000, 1300] : activeAirport.tower;
+export let tower: XY = kix ? [2850, 1440] : activeAirport.tower;
+onAirportChange(() => {
+  spots = kix ? kixSpots : itmSpots;
+  signs = kix ? kixSigns : itmSigns;
+  apronAircraft = kix ? parkedKix : parked;
+  exit = kix ? kixExit : itmExit;
+  tower = kix ? [2850, 1440] : activeAirport.tower;
+  curves.clear();
+});
 export const distance = (a: XY, b: XY): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const lerp = (a: XY, b: XY, t: number): XY => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
 export function stand(spot: number, type: Aircraft): XY {
@@ -109,7 +116,7 @@ export function inspectionPose(game: Tower): Inspection | undefined {
 function pushLine(p: Plane): XY[] {
   const [a, b] = spots[p.spot]!;
   const gate = stand(p.spot, p.type);
-  if (kix) return [gate, [a[0], 1840], [a[0] + 30, 1880], [a[0] + 85, 1880]];
+  if (kix) return [gate, [a[0], 1878], [a[0] + 12, 1906], [a[0] + 33, 1916]];
   const axis = lerp(a, b, (507 - a[1]) / (b[1] - a[1]));
   // On the piers the leads converge before reaching the apron taxilane.
   const x = p.spot === 19 ? 2458 : p.spot === 15 ? 2220 : p.spot === 14 ? 2127 : 2369;
@@ -165,22 +172,41 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
       side = z === 0 ? 1 : -1;
     const [ex, ez] = exit[p.strip],
       x = spots[p.spot]![0][0],
-      turn = d === 1 ? 340 : 3660;
+      turn = d === 1 ? 887 : 4355;
     const push = pushLine(p);
     switch (phase) {
       case 'push':
         return push;
       case 'taxi':
-        return [
-          push.at(-1)!,
-          [x - 10, 1880],
-          [x - 90, 1920],
-          [x - 150, 2020],
-          [x - 150 - d * 30, 2120],
-          [turn + 70 * d, 2120],
-          [turn, 2150],
-          [turn, 2200],
-        ];
+        return d === 1
+          ? [
+              push.at(-1)!,
+              [x, 1916],
+              [3226, 1916],
+              [3197, 1926],
+              [3150, 1990],
+              [3123, 2000],
+              [2982, 2000],
+              [2942, 2017],
+              [2908, 2083],
+              [2872, 2100],
+              [937, 2100],
+              [902, 2115],
+              [887, 2156],
+              [887, 2200],
+            ]
+          : [
+              push.at(-1)!,
+              [x - 5, 1916],
+              [x - 35, 1940],
+              [x - 35, 1970],
+              [x, 2000],
+              [4206, 2000],
+              [4256, 2050],
+              [4338, 2117],
+              [4355, 2155],
+              [4355, 2200],
+            ];
       case 'lineup':
         return [
           [turn, 2200],
@@ -190,26 +216,49 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
           [turn + 70 * d, 2300],
         ];
       case 'land':
-        return [
-          [r.touchdown, z],
-          [ex - 310 * d, z],
-          [ex - 180 * d, z + 25 * side],
-          [ex - 40 * d, z + 100 * side],
-          [ex, z + 140 * side],
-          [ex, ez],
-        ];
-      case 'park':
-        return z === 0
-          ? [[ex, ez], [ex, 250], [ex, 350], [x, 350], [x, 420], stand(p.spot, p.type)]
-          : [
+        return z === 0 && d === 1
+          ? [
+              [320, 0],
+              [2020, 0],
+              [2156, 21],
+              [2283, 75],
+              [2348, 112],
+              [2365, 132],
               [ex, ez],
-              [ex, 2040],
-              [3180, 2040],
-              [3180, 350],
-              [x, 350],
-              [x, 420],
-              stand(p.spot, p.type),
+            ]
+          : [
+              [r.touchdown, z],
+              [ex - 475 * d, z],
+              [ex - 290 * d, z + 45 * side],
+              [ex - 40 * d, ez - 25 * side],
+              [ex, ez],
             ];
+      case 'park': {
+        const join: XY[] =
+          z === 0
+            ? [
+                [ex, ez],
+                [ex, 174],
+                [ex - d * 40, 200],
+                [1933 + 60 * d, 200],
+                [1933, 250],
+                [1933, 1944],
+                [1948, 1984],
+                [1990, 2000],
+                [2141, 2000],
+                [2195, 1958],
+                [2250, 1916],
+              ]
+            : [
+                [ex, ez],
+                [ex, 2030],
+                [ex - 40, 2000],
+                [2250, 2000],
+                [2195, 1958],
+                [2250, 1916],
+              ];
+        return [...join, [x - 55, 1916], [x - 15, 1901], [x, 1865], stand(p.spot, p.type)];
+      }
       default:
         return [stand(p.spot, p.type), stand(p.spot, p.type)];
     }
@@ -476,8 +525,8 @@ function departure(p: Plane, seconds: number): Pose {
     dir = runways[p.strip].direction,
     start = kix
       ? dir === 1
-        ? 410
-        : 3590
+        ? 957
+        : 4285
       : dir === 1
         ? baseStart
         : runways[p.strip].start + runways[p.strip].length - 55,
@@ -576,7 +625,7 @@ export function routeGuide(p: Plane, preview?: Order): XY[] {
   if (!planned && ['hold', 'lineup', 'lined', 'depart'].includes(subject.phase))
     path.push(
       ...(kix
-        ? [[runways[subject.strip].direction === 1 ? 410 : 3590, 2300] as XY]
+        ? [[runways[subject.strip].direction === 1 ? 957 : 4285, 2300] as XY]
         : runways[subject.strip].direction === 1
           ? [line[subject.entry]]
           : [

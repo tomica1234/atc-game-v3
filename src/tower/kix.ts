@@ -2,194 +2,210 @@ import * as T from 'three';
 import { jetways } from './jetbridge';
 import type { Tower } from './operations';
 import { kixSpots } from '../content/airports/kansai';
-import { Instances, Signage, seeded } from './geometry';
-import type { Airport, XY } from './itami';
+import { Instances, Signage, Surface, texture } from './geometry';
+import { tower, type Airport, type XY } from './itami';
 
-function rect(x: number, z: number, w: number, h: number): XY[] {
-  return [
-    [x - w / 2, z - h / 2],
-    [x + w / 2, z - h / 2],
-    [x + w / 2, z + h / 2],
-    [x - w / 2, z + h / 2],
-  ];
+interface KansaiLayout extends Airport {
+  buildings: [number, XY[]][];
+  roads: [number, XY[]][];
 }
-export const islands = [
-  rect(2000, 400, 4520, 1260),
-  rect(2000, 1900, 4100, 1260),
-  rect(3180, 1150, 130, 250),
-  rect(2000, 1150, 70, 250),
-];
-export const layout: Airport = {
-  islands,
-  taxi: [
-    [
-      'B',
-      [
-        [100, 180],
-        [3900, 180],
-      ],
-    ],
-    [
-      'A',
-      [
-        [340, 2120],
-        [3660, 2120],
-      ],
-    ],
-    [
-      'B2',
-      [
-        [600, 350],
-        [3180, 350],
-        [3180, 2040],
-        [650, 2040],
-      ],
-    ],
-    [
-      'A2',
-      [
-        [600, 1880],
-        [3250, 1880],
-      ],
-    ],
-  ],
-  edges: [],
-  parking: Object.entries(kixSpots),
-  apron: [rect(1900, 500, 2650, 400), rect(1900, 1800, 2650, 400), rect(1900, 2040, 2620, 195)],
-  terminal: [rect(1945, 650, 2150, 110), rect(1945, 1650, 2150, 110), rect(1920, 1490, 530, 212)],
-  bridge: [],
-  rail: [
-    [
-      [2000, 800],
-      [2000, 1450],
-      [3510, 1450],
-      [4900, 4900],
-    ],
-  ],
-  hold: [[[340, 2210]], [[3660, 2210]]],
-};
-for (const [id, [lead]] of Object.entries(kixSpots)) {
-  const x = lead[0];
-  if (+id < 20) layout.taxi.push(['B3', [[x, 350], lead]]);
-  else layout.taxi.push(['A3', [lead, [x - 90, 1920], [x - 150, 2020], [x - 150, 2120]]]);
-}
-for (const d of [1, -1]) {
-  const turn = d === 1 ? 340 : 3660;
-  layout.taxi.push([
-    d === 1 ? 'C1' : 'C2',
-    [
-      [turn + 70 * d, 2120],
-      [turn, 2150],
-      [turn, 2260],
-      [turn + 15 * d, 2290],
-      [turn + 40 * d, 2300],
-      [turn + 70 * d, 2300],
-    ],
+export async function loadLayout(): Promise<Airport> {
+  const response = await fetch('./kix/airport.json');
+  if (!response.ok) throw new Error('Kansai airport geometry unavailable');
+  const data = (await response.json()) as KansaiLayout;
+  data.edges = [];
+  data.hold = [[[887, 2210]], [[4355, 2210]]];
+  data.bridge = Object.values(kixSpots).map(([, [x, z]]) => [
+    [x - 23, 1763],
+    [x - 23, 1781],
+    [x - 6, z],
   ]);
-  for (const side of [1, -1]) {
-    const z = side === 1 ? 0 : 2300,
-      x = 2000 + (side === 1 ? 520 : 770) * d;
-    layout.taxi.push([
-      side === 1 ? 'B4' : 'A4',
-      [
-        [x - 310 * d, z],
-        [x - 180 * d, z + 25 * side],
-        [x - 40 * d, z + 100 * side],
-        [x, z + 140 * side],
-        [x, z + side * 350],
-      ],
-    ]);
-  }
+  data.apron.push([
+    [2210, 1770],
+    [4140, 1770],
+    [4140, 1936],
+    [2210, 1936],
+  ]);
+  return data;
 }
-export function kansaiScene(scene: T.Scene, evening: boolean, game: Tower): (t: number) => void {
-  const bridges = jetways(scene, game);
-  const b = new Instances(),
+
+// Apply the same runway-aligned projection as the OSM importer to each GSI atlas.
+async function imagery(
+  scene: T.Scene,
+  zoom: number,
+  islands: XY[][],
+  refresh: () => void,
+): Promise<void> {
+  const res = await fetch('./kix/photo' + zoom + '.bin');
+  if (!res.ok) return;
+  const buffer = await res.arrayBuffer(),
+    header = new DataView(buffer);
+  const left = header.getUint32(4, true),
+    top = header.getUint32(8, true),
+    w = header.getUint32(12, true),
+    h = header.getUint32(16, true);
+  const canvas = document.createElement('canvas');
+  canvas.width = w * 256;
+  canvas.height = h * 256;
+  const ctx = canvas.getContext('2d')!;
+  let offset = 20;
+  const tasks: Promise<void>[] = [];
+  for (let i = 0; i < w * h; i++) {
+    const length = header.getUint32(offset, true);
+    offset += 4;
+    if (length)
+      tasks.push(
+        createImageBitmap(
+          new Blob([buffer.slice(offset, offset + length)], { type: 'image/jpeg' }),
+        ).then((image) => {
+          ctx.drawImage(image, (i % w) * 256, Math.floor(i / w) * 256);
+          image.close();
+        }),
+      );
+    offset += length;
+  }
+  await Promise.all(tasks);
+  const surface = new Surface();
+  if (zoom === 16) for (const polygon of islands) surface.polygon(polygon, -0.216);
+  else surface.rect(0, 0, 44000, 44000, -8);
+  const map = texture(canvas);
+  const mesh = surface.place(
+    scene,
+    new T.MeshStandardMaterial({ map, roughness: 0.95, alphaTest: 0.5, side: T.DoubleSide }),
+    false,
+  );
+  if (!mesh) return;
+  const pos = mesh.geometry.getAttribute('position'),
+    uv = mesh.geometry.getAttribute('uv');
+  const scale = 2 ** (zoom - 16);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      z = pos.getZ(i);
+    const u = 57381.5287 + (0.7769 * x + 0.6296 * z) / 505;
+    const v = 26085.2281 + (0.7769 * z - 0.6296 * x) / 502.6;
+    uv.setXY(i, (u * scale - left) / w, 1 - (v * scale - top) / h);
+  }
+  if (zoom === 16) scene.getObjectByName('kix-turf')?.removeFromParent();
+  refresh();
+}
+export function kansaiScene(
+  scene: T.Scene,
+  evening: boolean,
+  game: Tower,
+  data: Airport,
+  refresh: () => void,
+): (t: number) => void {
+  const layout = data as KansaiLayout;
+  const bridges = jetways(scene, game),
+    b = new Instances(),
     signs = new Signage(),
-    rand = seeded(456);
+    roof = new Surface(),
+    roads = new Surface();
   const sea = new T.Mesh(
     new T.PlaneGeometry(80000, 80000),
-    new T.MeshStandardMaterial({ color: 0x23677e, roughness: 0.34, metalness: 0.22 }),
+    new T.MeshStandardMaterial({ color: 0x20536b, roughness: 0.53 }),
   );
   sea.rotation.x = -Math.PI / 2;
-  sea.position.y = -7;
+  sea.position.y = -9;
   scene.add(sea);
-  for (const island of islands) {
-    const [x, z] = island[0]!,
-      [u, v] = island[2]!;
-    b.box((x + u) / 2, -5, (z + v) / 2, u - x, 9.4, v - z, '#85857b');
-  }
-  for (let i = 0; i < 850; i++)
-    b.box(
-      rand() * 10000 - 3000,
-      -6.97,
-      rand() * 8500 - 3000,
-      6 + rand() * 40,
-      0.03,
-      0.55,
-      '#6292a3',
+  for (const zoom of [12, 16])
+    void imagery(scene, zoom, layout.islands!, refresh).catch((e: unknown) =>
+      console.warn('GSI atlas', e),
     );
-  for (const side of [1, -1]) {
-    const z = side === 1 ? 650 : 1650;
-    for (let j = 0; j < 14; j++) {
-      const x = 970 + 150 * j;
-      b.box(x, 9, z, 150, 18, 110, '#c9cbd0');
-      b.box(x, 10, z - 55 * side, 150, 9, 1, evening ? '#eec284' : '#335467');
-      for (let i = -7; i <= 7; i++) {
-        b.box(x + i * 10, 10, z - 56 * side, 0.4, 12, 1, '#d6d6d4');
-        b.box(x + i * 10, 19, z, 9.93, 2, 116, '#e6e7e9');
-      }
-      const spot = j + (side === 1 ? 1 : 21),
-        ox = x + side * 23,
-        oz = z - side * 68;
-      b.box(ox, 5.5, z - side * 60, 4, 3.3, 16, '#c4cbd1');
-      b.box(ox, 5.5, z - side * 60, 4.15, 1.3, 16, '#31435a');
-      b.box(ox, 2, oz, 1.6, 4, 1.6, '#596267');
-      b.box(ox, 5.5, oz, 5.3, 3.7, 5.3, '#d9dcdf');
-      if (game.planes.some((p) => p.spot === spot))
-        bridges.connect([[ox, oz], kixSpots[spot]![1]], spot);
-      else b.box(ox - side * 5, 5.5, oz - side * 6, 3.6, 3.2, 15, '#b2bdc2', 0.68);
-      signs.text(
-        String(spot),
-        [ox, 11, z - side * 57],
-        [-side * 7, 0, 0],
-        [0, 5, 0],
-        '#ffce53',
-        '#1d2227',
-      );
-      b.box(x + 55, 11, z - side * 76, 0.5, 22, 0.5, '#777f85');
-      b.box(x + 55, 22, z - side * 76, 5, 2, 1, '#ffe4aa');
-      for (let i = 0; i < 4; i++) b.box(x - 43 + i * 4, 1, z - side * 76, 3.6, 2, 2, '#e5e4dd');
+  for (const island of layout.islands!) {
+    for (let i = 0; i < island.length; i++)
+      b.segment(island[i]!, island[(i + 1) % island.length]!, -4.7, 6, 9.3, '#737774');
+  }
+  for (const [width, path] of layout.roads) roads.ribbon(path, width, -0.17);
+  roads.place(scene, new T.MeshStandardMaterial({ color: '#646563' }));
+  const glass = evening ? '#edc88e' : '#365368';
+  for (const [height, poly] of [
+    ...layout.buildings,
+    ...layout.terminal.map((p, i): [number, XY[]] => [i === 0 ? 15 : i === 1 ? 28 : 11, p]),
+  ]) {
+    roof.polygon(poly, height);
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i]!,
+        c = poly[(i + 1) % poly.length]!;
+      b.segment(a, c, height / 2, 0.55, height, '#b3b6b7');
+      b.segment(a, c, height * 0.67, 0.65, 2.7, glass);
+      b.segment(a, c, height, 0.86, 0.65, '#e3e6e6');
     }
   }
-  for (let i = -17; i <= 17; i++) {
-    const y = 42 - 0.057 * i * i;
-    b.box(1920 + 15 * i, y / 2, 1490, 15, y, 212, '#546975');
-    b.box(1920 + 15 * i, y, 1490, 15.2, 2, 220, '#dde0df');
-  }
-  signs.text('KANSAI INTERNATIONAL AIRPORT', [1920, 29, 1597], [310, 0, 0], [0, 16, 0]);
-  for (let i = 0; i < 9; i++) {
-    b.box(1200 + 180 * i, 7, 850, 155, 14, 130, '#899096');
-    b.box(1200 + 180 * i, 15, 850, 158, 2, 134, '#e0e1e3');
-  }
-  b.box(2000, 35, 1300, 19, 70, 19, '#d3d6da');
-  b.box(2000, 74, 1300, 36, 9, 36, '#27404a');
-  b.box(2000, 80, 1300, 39, 3, 39, '#e2e3df');
-  const way = layout.rail[0]!;
-  for (let i = 1; i < way.length; i++) {
-    const a = way[i - 1]!,
-      c = way[i]!;
-    b.segment(a, c, 8, 31, 3, '#57616a');
-    b.segment(a, c, 4, 24, 4, '#9fa6ad');
-    for (let j = 0; j < 32; j++)
-      b.box(
-        a[0] + ((c[0] - a[0]) * j) / 32,
-        -2,
-        a[1] + ((c[1] - a[1]) * j) / 32,
-        9,
-        12,
-        9,
-        '#949599',
+  roof.place(scene, new T.MeshStandardMaterial({ color: '#c6ced3', side: T.DoubleSide }));
+  // Continuous curved roof and transverse ribs above the T1 concourse.
+  const canopy = new Surface();
+  for (let i = 0; i < 144; i++) {
+    const x = 2310 + i * 12,
+      center = Math.abs(x - 3176) < 170;
+    const z0 = center ? 1601 : 1726,
+      span = center ? 170 : 44;
+    const height = (t: number): number =>
+      15.2 +
+      (center ? 21 : 3 + 7 * Math.cos((x - 3176) / 620)) * Math.sin(Math.PI * t) +
+      (center ? 4 : 0);
+    for (let j = 0; j < 16; j++) {
+      const z = z0 + (span * j) / 16,
+        z2 = z0 + (span * (j + 1)) / 16,
+        y = height(j / 16),
+        y2 = height((j + 1) / 16);
+      canopy.ribbon(
+        [
+          [x - 6, (z + z2) / 2],
+          [x + 6, (z + z2) / 2],
+        ],
+        z2 - z,
+        y,
+        0,
+        false,
+        y2 - y,
       );
+      const rib = (y + y2) / 2;
+      b.box(x - 5.9, rib + 0.35, (z + z2) / 2, 0.32, 0.65, z2 - z + 0.1, '#777e86');
+    }
+    if (center) b.box(x, 10, 1680, 12, 20, 160, glass);
+    b.box(x, 8, 1767, 12, 16, 2, glass);
+    b.box(x, 8, 1768, 0.42, 16, 0.75, '#e0e5e6');
+    b.box(x, 6, 1768, 12, 0.45, 1, '#e1e6e7');
+  }
+  canopy.place(scene, new T.MeshStandardMaterial({ color: '#d6dee0', side: T.DoubleSide }));
+  for (const [id, [, [x, z]]] of Object.entries(kixSpots)) {
+    const ox = x - 23;
+    b.box(ox, 5.5, 1772, 4, 3.3, 19, '#c4cbd1');
+    b.box(ox, 5.5, 1772, 4.1, 1.3, 19, glass);
+    b.box(ox, 2, 1781, 1.7, 4, 1.7, '#737c84');
+    b.box(ox, 5.5, 1781, 5.3, 3.7, 5.3, '#d9dcdf');
+    if (game.planes.some((p) => p.spot === +id))
+      bridges.connect(
+        [
+          [ox, 1781],
+          [x - 6, z],
+        ],
+        +id,
+      );
+    else b.box(ox + 5, 5.5, 1788, 3.6, 3.2, 16, '#b2bdc2', 0.68);
+    signs.text(id, [ox, 11, 1769], [7, 0, 0], [0, 5, 0], '#ffce53', '#16212c');
+    b.box(x + 31, 12, 1786, 0.4, 24, 0.4, '#758187');
+    b.box(x + 31, 24, 1786, 5, 1.5, 1, '#fff0c5');
+    for (let j = 0; j < 4; j++) {
+      b.box(x + 14 + j * 4, 1.1, 1788, 3.5, 1.7, 2, '#e4e6e4');
+      b.box(x + 14 + j * 4, 0.27, 1788, 3, 0.54, 2, '#272b30');
+    }
+  }
+  signs.text('KANSAI INTERNATIONAL AIRPORT', [3176, 14, 1769], [120, 0, 0], [0, 7, 0]);
+  const [tx, tz] = tower;
+  b.box(tx, 35, tz, 19, 70, 19, '#d3d6da');
+  b.box(tx, 74, tz, 36, 9, 36, '#27404a');
+  b.box(tx, 80, tz, 39, 3, 39, '#e2e3df');
+  const a: XY = [4781, 2547],
+    c: XY = [5235, 5630];
+  b.segment(a, c, 18, 33, 2, '#515966');
+  b.segment(a, c, 10, 26, 3, '#758497');
+  for (let j = 0; j < 40; j++) {
+    const x = a[0] + (454 * j) / 40,
+      z = a[1] + (3083 * j) / 40;
+    b.box(x, 0, z, 26, 20, 8, '#969da5', 0.146);
+    for (const side of [-1, 1]) b.box(x + side * 13, 14, z, 2, 8, 4, '#9eabb2');
   }
   b.place(scene);
   signs.place(scene);

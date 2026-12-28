@@ -1,4 +1,4 @@
-import { kix, kixDays, kixRoutes, designator } from '../content/airports/kansai';
+import { onAirportChange, kix, kixDays, kixRoutes, designator } from '../content/airports/kansai';
 /** Osaka Itami, northwesterly operations. This is a game, not a procedure database. */
 import { approach, runways } from './flightpath';
 import { pose } from './itami';
@@ -24,8 +24,12 @@ import {
   type Entry,
   type Strip,
 } from '../content/airports/rjoo';
-export const routes = kix ? kixRoutes : itmRoutes;
-export const days = kix ? kixDays : itmDays;
+export let routes = kix ? kixRoutes : itmRoutes;
+export let days = kix ? kixDays : itmDays;
+onAirportChange(() => {
+  days = kix ? kixDays : itmDays;
+  routes = kix ? kixRoutes : itmRoutes;
+});
 export { type Entry, type Strip } from '../content/airports/rjoo';
 export { aircraft, type Aircraft } from '../content/aircraft/catalog';
 
@@ -107,8 +111,10 @@ export function entryLane(p: Plane): string {
 export function taxiRoute(p: Plane): string {
   if (kix)
     return p.arriving
-      ? (physicalStrip(p.strip) === '32L' ? 'B' : 'A') + ' · SPOT ' + p.spot
-      : 'A · ' + (runways[p.strip].direction === 1 ? 'C1' : 'C2');
+      ? (physicalStrip(p.strip) === '32L' ? 'Y · J4 · L · R' : 'P · L · R') + ' · SPOT ' + p.spot
+      : runways[p.strip].direction === 1
+        ? 'R · E5 · L · E6 · P · A14'
+        : 'L · J1 · A1';
   if (p.arriving)
     return (physicalStrip(p.strip) === '32L' ? 'W9 · C4' : 'C6') + ' · A · ' + entryLane(p);
   return entryLane(p) + ' · A · C1' + (p.entry === 'C1' ? '' : ' · B · ' + p.entry);
@@ -132,7 +138,9 @@ function makePlanes(day: Day): Plane[] {
         type,
         entry,
         spot: kix
-          ? (arriving ? 1 : 21) + index
+          ? arriving
+            ? 32 - index
+            : 18 - index
           : (arriving ? [7, 8, 13, 11, 9, 10, 12, 16, 20] : [15, 17, 14, 18, 19])[index]!,
         route: scheduled?.route ?? (arriving ? routes.incoming : routes.out)[index]!,
         strip: kix
@@ -190,8 +198,9 @@ function phrase(p: Plane, o: Order): string {
         return (
           'taxi to holding point runway ' +
           name +
-          ' via Alpha, Charlie ' +
-          (runways[p.strip].direction === 1 ? 'one' : 'two')
+          (runways[p.strip].direction === 1
+            ? ' via Romeo, Echo five, Lima, Echo six, Papa, Alpha one four'
+            : ' via Lima, Juliet one, Alpha one')
         );
       return physicalStrip(p.strip) === '32L' || p.taxiQueued
         ? 'taxi via ' + lane + ', Alpha, hold short of Charlie one'
@@ -224,7 +233,9 @@ function phrase(p: Plane, o: Order): string {
           'taxi to spot ' +
           digits(p.spot) +
           ' via ' +
-          (physicalStrip(p.strip) === '32L' ? 'Bravo' : 'Alpha')
+          (physicalStrip(p.strip) === '32L'
+            ? 'Yankee, Juliet four, Lima, Romeo'
+            : 'Papa, Lima, Romeo')
         );
       return 'taxi to spot ' + digits(p.spot) + ' via Alpha, ' + lane;
     case 'groundHold':
@@ -411,7 +422,8 @@ export class Tower extends TowerEngine<Strip, Entry, Day> {
                 )
               )
                 return '先行機が離脱中';
-              return '';
+              const conflict = apronRouteConflict(planes, time, p, o);
+              return conflict ? conflict.id + ' と地上走行経路が交錯' : '';
             },
           }
         : itamiRules,

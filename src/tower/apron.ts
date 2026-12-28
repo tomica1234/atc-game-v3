@@ -2,7 +2,7 @@ import { kix, designator } from '../content/airports/kansai';
 import * as T from 'three';
 import { verge, turfDetail } from './materials';
 import { Instances, seeded, Signage, Surface, texture } from './geometry';
-import { islands } from './kix';
+
 import { distance, lerp, runways, signs, spots, strips, type Airport, type XY } from './itami';
 import type { WetField } from './rain';
 import type { Quality } from './interface';
@@ -258,11 +258,12 @@ export function airfield(
     [-94, 155],
     [-96, -60],
   ];
-  if (kix) for (const island of islands) grass.polygon(island, -0.26);
+  if (kix) for (const island of data.islands!) grass.polygon(island, -0.26);
   else grass.polygon(outline, -0.26);
   const turf = pavement('aerial_grass_rock', '#a6c38e', quality);
   if (quality !== 'lite') turfDetail(turf);
-  grass.place(scene, turf);
+  const turfMesh = grass.place(scene, turf);
+  if (kix && turfMesh) turfMesh.name = 'kix-turf';
   if (!kix) verge(scene, outline, turf, 37);
   // Service lanes continue underneath the piers, beyond the edge of the parking polygon.
   if (!kix) slabs.rect(2133, 683, 888, 228, -0.145);

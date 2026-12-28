@@ -38,7 +38,7 @@ export function chart(
   const base = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!,
     bg = base.getContext('2d')!;
-  const cx = kix ? 2000 : 1660,
+  const cx = kix ? 2300 : 1660,
     cz = kix ? 1150 : 365;
   let x = cx,
     z = cz,
@@ -234,7 +234,7 @@ export function chart(
       }
       if (scale > 0.15) {
         word(bg, 'TWR', px(tower[0]), py(tower[1] + 55), 11, '#72dfc6');
-        word(bg, kix ? 'KANSAI' : 'ITAMI', px(2170), py(782), 12, '#f4faff');
+        word(bg, kix ? 'KANSAI' : 'ITAMI', px(2170), py(kix ? 1600 : 782), 12, '#f4faff');
       }
       bg.fillStyle = '#76f1d7';
       bg.beginPath();
@@ -308,7 +308,7 @@ export function chart(
       dirty = true;
     }
     scale =
-      Math.min(w / (kix ? 4600 : small ? 3720 : 4000), h / (kix ? 2950 : small ? 1210 : 1630)) *
+      Math.min(w / (kix ? 5700 : small ? 3720 : 4000), h / (kix ? 3200 : small ? 1210 : 1630)) *
       zoom;
     if (dirty) drawBase();
     ctx.clearRect(0, 0, w, h);

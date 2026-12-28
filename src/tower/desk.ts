@@ -1,4 +1,4 @@
-import { kix, designator } from '../content/airports/kansai';
+import { selectAirport, kix, designator } from '../content/airports/kansai';
 import { activeAirport, airportAsset } from '../content/airports';
 import {
   aircraft,
@@ -26,7 +26,7 @@ import {
   type Icon,
 } from './interface';
 import { rainReport } from './weather';
-import { guide } from './start';
+import { boot, guide } from './start';
 import { chart } from './map';
 import { runwayConflict } from './collision';
 import { ambience } from './ambience';
@@ -51,8 +51,7 @@ import { playback, reviewControls } from './playback';
 import { reviewPoint, type Recording } from './recording';
 import './desk.css';
 
-const cameras = ['機体', '管制塔', kix ? '護岸' : '千里川', '地図', 'レーダー'];
-const cameraIcons: Icon[] = ['focus', 'tower', 'pin', 'map', 'radar'];
+const cameraIcons: Icon[] = ['focus', 'tower', 'pin', 'map', 'radar', 'expand'];
 const speeds = [1, 2, 4, 8, 16];
 const impactPresentationMs = 2600;
 
@@ -62,6 +61,10 @@ export function openDesk(
   options: Options,
   previous?: Recording,
 ): void {
+  const cameras = ['機体', '管制塔', kix ? '護岸' : '千里川', '地図', 'レーダー'];
+  if (kix) cameras.push('全景');
+  const life = new AbortController(),
+    signal = life.signal;
   const day = days[stage]!;
   const dayUrl = (index: number, hash = ''): string => {
     const query = new URLSearchParams({ day: String(index) });
@@ -90,14 +93,14 @@ export function openDesk(
    <div id="world"></div>
    <canvas id="radar" hidden aria-label="${kix ? '関西国際空港' : '大阪国際空港'} 進入レーダー"></canvas>
    <canvas id="map" aria-label="${kix ? '関西国際空港' : '大阪国際空港'} 管制マップ"></canvas>
-   <div class="lens"><nav aria-label="視点">${cameras.map((name, i) => `<button data-view="${i}" title="${name}（${i + 1}）">${icon(cameraIcons[i]!)}${name}</button>`).join('')}</nav>
+   <div class="lens"><nav aria-label="視点">${cameras.map((name, i) => `<button data-view="${i === 5 ? 7 : i}" title="${name}（${i === 5 ? 7 : i + 1}）">${icon(cameraIcons[i]!)}${name}</button>`).join('')}</nav>
    <div id="metar">${day.rain ? icon('rain') + '<span id="conditions"></span>' : ''}${icon('wind')} ${day.wind[0]}° ${day.wind[1]} kt</div></div>
    <div id="loading" role="status">空港を読み込み中</div>
    <button id="inset" title="地図を開く" aria-label="地図を開く">${icon('expand')}</button>
    <div id="zoom"><button id="nose-view" title="機首から前を見る（6）" aria-label="機首から前を見る" aria-pressed="false">前方</button><button id="plus" aria-label="拡大">+</button><button id="reset" title="視点を戻す" aria-label="視点を戻す">${icon('focus')}</button><button id="minus" aria-label="縮小">−</button></div>
    <div id="event" role="status" hidden></div>
    <div id="impact" role="status" hidden><b>空中衝突</b><span></span></div>
-   <small class="sources" ${kix ? 'hidden' : ''}><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span> / <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（加工）</a> / <a href="./itm/SOURCES.md" target="_blank" rel="noopener">PLATEAU · Mapzen</a></span></small>
+   <small class="sources"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span> / <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（加工）</a> / <a href="${kix ? './kix/SOURCES.md' : './itm/SOURCES.md'}" target="_blank" rel="noopener">${kix ? '関空データ' : 'PLATEAU · Mapzen'}</a></span></small>
  </section>
  <aside class="traffic">
    <div class="traffic-head"><h2>運航便</h2><span id="completed"></span><button id="plan">${icon('list')} ダイヤ</button></div>
@@ -160,7 +163,7 @@ export function openDesk(
   desk.addEventListener('pointerdown', sound.activate);
   desk.addEventListener('keydown', sound.activate);
   audioButton(button('audio'), options, updateSound);
-  bindFullScreen(button('fs'));
+  bindFullScreen(button('fs'), signal);
   const stripUpdate = timeline(get('timeline'), game, select);
   const repaint = (): void => {
     drawMap = true;
@@ -562,8 +565,9 @@ export function openDesk(
     get('radar').hidden = i !== 4;
     if (i === 4) approach ??= radar(get('radar') as HTMLCanvasElement, game, select, repaint);
     desk.classList.toggle('map-open', map);
-    fields.forEach((b, k) => {
-      b.disabled = fallback && k < 3;
+    fields.forEach((b) => {
+      const k = Number(b.dataset.view);
+      b.disabled = fallback && (k < 3 || k === 7);
       b.setAttribute('aria-pressed', String(k === i || (k === 0 && i === 6)));
     });
     const ahead = button('nose-view');
@@ -577,8 +581,8 @@ export function openDesk(
   button('nose-view').onclick = () => {
     if (selected && !fallback) setView(view === 6 ? 0 : 6);
   };
-  fields.forEach((b, i) => {
-    b.onclick = () => setView(i);
+  fields.forEach((b) => {
+    b.onclick = () => setView(Number(b.dataset.view));
   });
   button('inspect').onclick = () => {
     setView(view === 5 ? 0 : 5);
@@ -620,10 +624,11 @@ export function openDesk(
     changed = true;
   }
   function menu(): void {
-    location.assign(dayUrl(stage));
+    history.replaceState(history.state, '', dayUrl(stage));
+    location.reload();
   }
   function again(i: number): void {
-    history.replaceState(null, '', dayUrl(i, i === stage ? '#restart' : ''));
+    history.replaceState(history.state, '', dayUrl(i, i === stage ? '#restart' : ''));
     location.reload();
   }
   function pause(): void {
@@ -647,12 +652,25 @@ export function openDesk(
    ${review.available ? '<button id="review">リプレイ</button>' : ''}
    <button id="how">${icon('help')} 遊び方</button>
    <button id="restart">${icon('repeat')} 最初から</button>
+   <button id="switch-airport">${kix ? '伊丹 ITM' : '関空 KIX'}へ切替</button>
    <button id="home">${icon('list')} シナリオ選択</button>
    </div>`);
     bindMixer(sheet, options, button('audio'), updateSound);
     button('resume').onclick = resume;
     if (review.available) button('review').onclick = watch;
     button('how').onclick = help;
+    button('switch-airport').onclick = () => {
+      if (!loaded) return;
+      if (signal.aborted) return;
+      life.abort();
+      resize.disconnect();
+      sound.close();
+      voice.stop();
+      field?.dispose();
+      sheet.close();
+      selectAirport(!kix);
+      boot(root);
+    };
     button('restart').onclick = () => again(stage);
     button('home').onclick = menu;
   }
@@ -730,41 +748,54 @@ export function openDesk(
     button('again').onclick = () => again(unlocked ? stage + 1 : stage);
     button('home').onclick = menu;
   }
-  document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || over) return;
-    if (e.code === 'Space') {
-      e.preventDefault();
-      pause();
-      return;
-    }
-    if (sheet.open) return;
-    if (e.key === 'Escape') {
-      if (review.active) {
-        review.close();
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || over) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        pause();
         return;
       }
-      if (staged) {
-        staged = undefined;
-        get('event').hidden = true;
-        paint();
-      } else pause();
-    }
-    if (e.code === 'KeyN') skip();
-    if (e.key === '6' && selected && !fallback) setView(6);
-    if (e.key >= '1' && e.key <= '5' && e.key.length === 1 && (!fallback || e.key >= '4'))
-      setView(Number(e.key) - 1);
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) sound.render(undefined, true, false, speed);
-    if (document.hidden && review.active) review.stop();
-    else if (document.hidden && !sheet.open && loaded && !over) pause();
-    last = performance.now();
-  });
-  window.addEventListener('pagehide', () => {
-    if (loaded && !over) review.checkpoint(true);
-    sound.close();
-    voice.stop();
-  });
+      if (sheet.open) return;
+      if (e.key === 'Escape') {
+        if (review.active) {
+          review.close();
+          return;
+        }
+        if (staged) {
+          staged = undefined;
+          get('event').hidden = true;
+          paint();
+        } else pause();
+      }
+      if (e.code === 'KeyN') skip();
+      if (kix && e.key === '7' && !fallback) setView(7);
+      if (e.key === '6' && selected && !fallback) setView(6);
+      if (e.key >= '1' && e.key <= '5' && e.key.length === 1 && (!fallback || e.key >= '4'))
+        setView(Number(e.key) - 1);
+    },
+    { signal },
+  );
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) sound.render(undefined, true, false, speed);
+      if (document.hidden && review.active) review.stop();
+      else if (document.hidden && !sheet.open && loaded && !over) pause();
+      last = performance.now();
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'pagehide',
+    () => {
+      if (loaded && !over) review.checkpoint(true);
+      sound.close();
+      voice.stop();
+    },
+    { signal },
+  );
   const ready = (ok: boolean): void => {
     if (!loaded) review.restore();
     loaded = true;
@@ -781,6 +812,7 @@ export function openDesk(
     get('loading').querySelector('button')!.onclick = () => location.reload();
   };
   function animate(t: number): void {
+    if (signal.aborted) return;
     const dt = Math.max(0, (t - last) / 1000);
     last = t;
     if (loaded && !sheet.open && !over) {
@@ -849,7 +881,14 @@ export function openDesk(
       const impactAge = impact ? Math.max(0, (t - impactStartedAt) / 1000) : undefined;
       if (impact && !review.active && t - impactStartedAt >= impactPresentationMs) finish();
       if (!over && view !== 3 && view !== 4)
-        field?.draw(view, selected, dt, changed, previewPath, impactAge);
+        field?.draw(
+          view === 7 ? 0 : view,
+          view === 7 ? undefined : selected,
+          dt,
+          changed,
+          previewPath,
+          impactAge,
+        );
       changed = false;
       if (t >= until) get('event').hidden = true;
     }
@@ -867,16 +906,17 @@ export function openDesk(
     }
     requestAnimationFrame(animate);
   }
-  new ResizeObserver(() => {
+  const resize = new ResizeObserver(() => {
     changed = true;
     drawMap = true;
-  }).observe(desk);
+  });
+  resize.observe(desk);
   setView(0);
   paint();
   requestAnimationFrame(animate);
   const data = (
     kix
-      ? import('./kix').then((m) => m.layout)
+      ? import('./kix').then((m) => m.loadLayout())
       : fetch(airportAsset(activeAirport, 'airport.json')).then(async (r) => {
           if (!r.ok) throw new Error('Airport geometry ' + r.status);
           return (await r.json()) as Airport;

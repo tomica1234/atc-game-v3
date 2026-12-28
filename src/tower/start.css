@@ -940,3 +940,33 @@ kbd {
     min-width: 0;
   }
 }
+
+.airport-tabs {
+  display: inline-flex;
+  padding: 4px;
+  gap: 3px;
+  border: 1px solid #ffffff5c;
+  background: #091b30cf;
+  border-radius: 12px;
+}
+.airport-tabs button {
+  padding: 10px 18px;
+  border-radius: 8px;
+  color: #eef6ff;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.035em;
+}
+.airport-tabs button:hover {
+  background: #ffffff1f;
+}
+.airport-tabs button[aria-pressed='true'] {
+  background: var(--gold);
+  color: #122237;
+}
+@media (max-width: 500px) {
+  .airport-tabs button {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+}

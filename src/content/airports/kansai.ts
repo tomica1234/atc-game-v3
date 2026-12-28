@@ -1,10 +1,22 @@
 import type { Day, Runway, Strip } from './rjoo';
 import type { XY } from './types';
 
-// A page navigation starts a new tower session. Keep the engine's original
-// strip keys stable for recordings, and translate at the display/radio boundary.
-export const kix =
+// One airport is active at a time. Keep old bookmarks and restore the active tab on reload.
+export const legacyKix =
   typeof location !== 'undefined' && /\/kix(?:\/index\.html|\/)?$/.test(location.pathname);
+export let kix =
+  legacyKix ||
+  (typeof history !== 'undefined' &&
+    (history.state as { airport?: string } | null)?.airport === 'KIX');
+const listeners = new Set<() => void>();
+export function onAirportChange(sync: () => void): void {
+  listeners.add(sync);
+}
+export function selectAirport(useKix: boolean): void {
+  kix = useKix;
+  history.replaceState({ airport: kix ? 'KIX' : 'ITM' }, '', import.meta.env.BASE_URL);
+  for (const sync of listeners) sync();
+}
 const names = { '32L': '06L', '32R': '06R', '14L': '24L', '14R': '24R' };
 export const designator = (key: Strip): string => (kix ? names[key] : key);
 export const kixRunways: Record<Strip, Runway> = {
@@ -19,47 +31,48 @@ export const kixRunways: Record<Strip, Runway> = {
     direction: -1,
   },
   '32R': {
-    start: 250,
+    start: 865,
     length: 3500,
     width: 60,
     z: 2300,
     endName: '24L',
-    touchdown: 570,
+    touchdown: 1185,
     direction: 1,
   },
   '14L': {
-    start: 250,
+    start: 865,
     length: 3500,
     width: 60,
     z: 2300,
     endName: '06R',
-    touchdown: 3430,
+    touchdown: 4045,
     direction: -1,
   },
 };
 export const kixSpots: Record<number, [XY, XY]> = {};
-for (let i = 0; i < 14; i++) {
-  const x = 970 + i * 150;
-  kixSpots[i + 1] = [
-    [x, 420],
-    [x, 570],
-  ];
-  kixSpots[i + 21] = [
-    [x, 1880],
-    [x, 1730],
+import gates from './rjbb-gates.json';
+for (const [id, point] of Object.entries(gates)) {
+  const [x, z] = point as XY;
+  kixSpots[+id] = [
+    [x, 1916],
+    [x, z],
   ];
 }
 export const kixExit: Record<Strip, XY> = {
-  '32L': [2520, 180],
-  '14R': [1480, 180],
-  '32R': [2770, 2120],
-  '14L': [1230, 2120],
+  '32L': [2371, 152],
+  '14R': [1635, 151],
+  '32R': [2918, 2110],
+  '14L': [2320, 2110],
 };
 export const kixSigns: [string, number, number][] = [
-  ['B', 2520, 208],
-  ['A', 2770, 2092],
-  ['C1', 340, 2165],
-  ['C2', 3660, 2165],
+  ['B6', 2400, 149],
+  ['Y', 2120, 208],
+  ['J4', 1933, 1150],
+  ['R', 2450, 1916],
+  ['L', 2550, 2000],
+  ['P', 2760, 2100],
+  ['A14', 887, 2190],
+  ['A1', 4355, 2190],
 ];
 export const kixRoutes = {
   out: ['那覇', '成田', '仁川', '台北', '香港', '福岡', '上海', '新千歳'],

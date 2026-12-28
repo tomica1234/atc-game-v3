@@ -439,3 +439,22 @@ test('Kansai uses the shared tower with independent departure and arrival runway
   await advance(487);
   await expect(page.locator('#completed')).toContainText('2 / 4');
 });
+
+test('changes airports in the same document and restores the selected shift', async ({ page }) => {
+  const advance = await start(page, 1, true, true);
+  await advance(10);
+  await click(page, '#pause');
+  const original = page.url().split('?')[0];
+  const marker = await page.evaluateHandle(() => document);
+  await click(page, '#switch-airport');
+  await expect(page.locator('h1')).toHaveText('大阪国際空港');
+  await page.locator('[data-airport=KIX]').click();
+  await expect(page.locator('#mission')).toContainText('実ダイヤ');
+  await expect(page.locator('#continue')).toBeVisible();
+  await page.locator('[data-airport=ITM]').click();
+  await expect(page.locator('.mission')).toHaveCount(12);
+  expect(page.url()).toBe(original);
+  expect(await marker.evaluate((d) => d === document)).toBe(true);
+  await click(page, '#start');
+  await expect(page.locator('#timeline')).toContainText('32L');
+});

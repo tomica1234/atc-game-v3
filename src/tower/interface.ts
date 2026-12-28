@@ -75,17 +75,17 @@ export interface Result {
   stars: number;
   points: number;
 }
-const prefix = kix ? 'skyport.kix.' : 'skyport.itm.';
+const prefix = (): string => (kix ? 'skyport.kix.' : 'skyport.itm.');
 export function read(name: string): unknown {
   try {
-    return JSON.parse(localStorage.getItem(prefix + name) ?? 'null');
+    return JSON.parse(localStorage.getItem(prefix() + name) ?? 'null');
   } catch {
     return null;
   }
 }
 export function save(name: string, x: unknown): void {
   try {
-    localStorage.setItem(prefix + name, JSON.stringify(x));
+    localStorage.setItem(prefix() + name, JSON.stringify(x));
   } catch {
     /* Storage can be disabled. */
   }
@@ -110,7 +110,7 @@ export function preferences(): Options {
     tempo: o && Number.isFinite(o.tempo) ? Math.max(0.75, Math.min(1.25, o.tempo)) : 0.96,
   };
 }
-export function bindFullScreen(b: HTMLButtonElement): void {
+export function bindFullScreen(b: HTMLButtonElement, signal?: AbortSignal): void {
   b.hidden = !document.fullscreenEnabled;
   const sync = (): void => {
     b.innerHTML = icon(document.fullscreenElement ? 'shrink' : 'expand');
@@ -124,7 +124,7 @@ export function bindFullScreen(b: HTMLButtonElement): void {
         : document.documentElement.requestFullscreen()
     ).catch(sync);
   };
-  document.addEventListener('fullscreenchange', sync);
+  document.addEventListener('fullscreenchange', sync, signal ? { signal } : {});
   sync();
 }
 export function audioButton(b: HTMLButtonElement, o: Options, update?: () => void): void {

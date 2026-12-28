@@ -18,6 +18,7 @@ import type { Plane, Tower } from './operations';
 import type { Quality } from './interface';
 
 export interface SceneView {
+  dispose: () => void;
   listener: () => Observer;
   reset: () => void;
   zoom: (ratio: number) => void;
@@ -152,7 +153,7 @@ export async function fieldView(
   airfield(scene, data, quality, evening, wet);
   const apronStart = scene.children.length;
   const updateTerminal = kix
-    ? kansaiScene(scene, evening, game)
+    ? kansaiScene(scene, evening, game, data, refresh)
     : terminal(scene, data, game, evening);
   if (!kix) groundServices(scene, evening);
   const patrol = game.day.closure ? patrolVan(scene) : undefined;
@@ -238,7 +239,8 @@ export async function fieldView(
       : quality === 'fine'
         ? Math.min(2, devicePixelRatio)
         : Math.min(devicePixelRatio, 1.4);
-  new ResizeObserver(refresh).observe(root);
+  const resize = new ResizeObserver(refresh);
+  resize.observe(root);
   function compose(view: number, p: Plane | undefined): void {
     const van = inspectionPose(game);
     patrol?.(van, game.time);
@@ -247,7 +249,7 @@ export async function fieldView(
     const a = following || plane;
     if (following) aim.set(following.x, 1.56, following.z);
     else if (p && a) aim.set(a.x, a.alt + (p.heavy ? 6.4 : 4.15), a.z);
-    else if (kix) aim.set(2000, 2, 1150);
+    else if (kix) aim.set(2300, 2, 1150);
     else aim.set(1650, 2, 231);
     const narrow = Math.min(1, camera.aspect / 1.26);
     const forward = view === 6 ? plane : undefined;
@@ -265,7 +267,7 @@ export async function fieldView(
     } else if (view === 0 || following) {
       camera.fov = 33;
       const distance =
-        (following ? 18 : p ? lengths[p.type] * 1.64 : kix ? 5750 : 2420) /
+        (following ? 18 : p ? lengths[p.type] * 1.64 : kix ? 6700 : 2420) /
         Math.min(1.25, camera.aspect / 1.38) /
         mag;
       const heading =
@@ -304,7 +306,9 @@ export async function fieldView(
         aim.z + Math.cos(az) * radius,
       );
       const { x, z } = camera.position;
-      const terminalBlend = smooth(Math.min(z - 559, x - 1691, 2604 - x, 881 - z) / 29);
+      const terminalBlend = kix
+        ? smooth(Math.min(z - 1575, x - 2290, 4070 - x, 1800 - z) / 23)
+        : smooth(Math.min(z - 559, x - 1691, 2604 - x, 881 - z) / 29);
       const clearance = 15.6 + 16.4 * smooth((z - 666) / 30);
       camera.position.y = Math.max(camera.position.y, terminalBlend * clearance);
     } else {
@@ -437,5 +441,16 @@ export async function fieldView(
     rightX: camera.matrixWorld.elements[0],
     rightZ: camera.matrixWorld.elements[2],
   });
-  return { draw, reset, zoom, listener };
+  return {
+    draw,
+    reset,
+    zoom,
+    listener,
+    dispose: () => {
+      resize.disconnect();
+      canvas.removeEventListener('webglcontextlost', onLoss);
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
 }

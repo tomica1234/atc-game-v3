@@ -1,9 +1,12 @@
-import { kix, kixRunways } from '../content/airports/kansai';
+import { onAirportChange, kix, kixRunways } from '../content/airports/kansai';
 import { physicalStrip, type Plane } from './operations';
 import { approachSpeed, circuitDuration, normalSpeed, finalSeconds, miles } from './engine';
 export { normalSpeed, finalSeconds, returnSeconds, circuitSeconds, miles } from './engine';
 import { runways as itmRunways } from '../content/airports/rjoo';
-export const runways = kix ? kixRunways : itmRunways;
+export let runways = kix ? kixRunways : itmRunways;
+onAirportChange(() => {
+  runways = kix ? kixRunways : itmRunways;
+});
 
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const clamp = (t: number): number => Math.min(1, Math.max(0, t));

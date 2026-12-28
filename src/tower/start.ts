@@ -1,4 +1,4 @@
-import { kix } from '../content/airports/kansai';
+import { selectAirport, kix } from '../content/airports/kansai';
 import { rushDays } from '../content/airports/rjoo';
 import type * as TowerDesk from './desk';
 import { gsap } from 'gsap';
@@ -43,7 +43,7 @@ export function guide(): string {
 }
 function sources(): string {
   if (kix)
-    return `<h2>関西国際空港</h2><p>空港島・施設・誘導路・管制手順・機種はゲーム用に簡略化しています。実際の運航には使用できません。</p><p>朝の7便は<a href="https://www.kansai-airport.or.jp/en/search/flight">関空公式発着表</a>から抜粋。他のダイヤは架空です。</p><p><a href="./aircraft-preview/AIRCRAFT-CREDITS.md">機体モデル</a> ／ <a href="./environment/CREDITS.txt">環境素材</a></p>`;
+    return `<h2>関西国際空港</h2><p>地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> ／ 国土地理院・地理院タイル（加工） <a href="./kix/SOURCES.md">データと出典</a></p><p>空港島・施設・誘導路・管制手順・機種はゲーム用に簡略化しています。実際の運航には使用できません。</p><p>朝の7便は<a href="https://www.kansai-airport.or.jp/en/search/flight">関空公式発着表</a>から抜粋。他のダイヤは架空です。</p><p><a href="./aircraft-preview/AIRCRAFT-CREDITS.md">機体モデル</a> ／ <a href="./environment/CREDITS.txt">環境素材</a></p>`;
 
   return `<h2>データと出典</h2>
  <p>伊丹空港の地形と施設を参考にしたゲームです。便名・運航ダイヤは架空です。経路、分離、管制手順はゲーム用に簡略化しています。実際の運航には使用できません。</p>
@@ -74,7 +74,11 @@ function settings(options: Options): string {
  <p>無線は事前収録した英語音声を再生します。未収録の文がある場合は端末の読み上げに切り替わります。</p><p>設定とベスト記録はこのブラウザに保存されます。</p>`;
 }
 
+const lastStage = new Map<boolean, number>();
 export function boot(root: HTMLElement): void {
+  document.title =
+    'SKYPORT | ' + (kix ? '関西国際空港（関空）' : '大阪国際空港（伊丹）') + '管制シミュレーター';
+  const life = new AbortController();
   const options = preferences();
   const search = new URLSearchParams(location.search);
   const seedValue = search.get('seed');
@@ -98,7 +102,10 @@ export function boot(root: HTMLElement): void {
   };
   let stage = Math.max(
     0,
-    Math.min(days.length - 1, Number.parseInt(search.get('day') ?? '0', 10) || 0),
+    Math.min(
+      days.length - 1,
+      Number.parseInt(search.get('day') ?? String(lastStage.get(kix) ?? 0), 10) || 0,
+    ),
   );
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const photoIndex = (i: number): number => (i % (kix ? 3 : photos.length)) + 1;
@@ -119,7 +126,7 @@ export function boot(root: HTMLElement): void {
     <button id="fullscreen" class="tool"></button>
   </div></header>
   <section class="hero">
-    <div class="airport-code">${kix ? '<b>KIX</b><span>RJBB</span>' : '<b>ITM</b><span>RJOO</span>'}<i></i>OSAKA / JAPAN <a href="${kix ? './' : './kix/'}" style="color:#ffcf76;letter-spacing:0;white-space:nowrap">${kix ? '伊丹 ITM' : '関空 KIX'} ↗</a></div>
+    <div class="airport-code"><div class="airport-tabs" role="group" aria-label="空港選択"><button data-airport="ITM" aria-pressed="${!kix}">伊丹 ITM</button><button data-airport="KIX" aria-pressed="${kix}">関空 KIX</button></div><span>${kix ? 'RJBB' : 'RJOO'}</span></div>
     <h1>${kix ? '関西国際空港' : '大阪国際空港'}</h1>
     <div class="english">${kix ? 'KANSAI INTERNATIONAL AIRPORT <span> / </span> OSAKA' : 'OSAKA INTERNATIONAL AIRPORT <span> / </span> ITAMI'}</div>
     <div class="briefing" aria-live="polite"><h2 id="mission"></h2><p id="brief"></p></div>
@@ -151,7 +158,7 @@ export function boot(root: HTMLElement): void {
   const btn = (id: string): HTMLButtonElement => root.querySelector('#' + id)!;
   const audio = btn('volume-toggle');
   audioButton(audio, options);
-  bindFullScreen(btn('fullscreen'));
+  bindFullScreen(btn('fullscreen'), life.signal);
   const cards = Array.from(root.querySelectorAll<HTMLButtonElement>('.mission'));
   const images = Array.from(root.querySelectorAll<HTMLImageElement>('.backdrop'));
   const sheet = root.querySelector('dialog')!;
@@ -193,6 +200,7 @@ export function boot(root: HTMLElement): void {
   let previous: Recording | undefined;
   function choose(i: number, initial = false): void {
     stage = (i + cards.length) % cards.length;
+    lastStage.set(kix, stage);
     const d = days[stage]!,
       active = images[stage]!;
     const record = best(stage);
@@ -232,7 +240,8 @@ export function boot(root: HTMLElement): void {
     active.onload = reveal;
     if (!active.hasAttribute('src')) active.src = photoPath + photoIndex(stage) + '.jpg';
     if (active.complete) reveal();
-    if (!initial || stage === randomStage) history.replaceState(null, '', scenarioUrl(stage));
+    if (!initial || stage === randomStage)
+      history.replaceState(history.state, '', scenarioUrl(stage));
   }
   cards.forEach((b, i) => {
     b.onclick = () => choose(i);
@@ -244,7 +253,8 @@ export function boot(root: HTMLElement): void {
       day: String(randomStage),
       seed: String(createScenarioSeed()),
     });
-    location.assign(location.pathname + '?' + query.toString());
+    history.replaceState(history.state, '', location.pathname + '?' + query.toString());
+    location.reload();
   };
   choose(stage, true);
   const keys = (e: KeyboardEvent): void => {
@@ -255,7 +265,20 @@ export function boot(root: HTMLElement): void {
     }
     if (e.key === 'Enter' && e.target === document.body) btn('start').click();
   };
-  document.addEventListener('keydown', keys);
+  document.addEventListener('keydown', keys, { signal: life.signal });
+  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-airport]')) {
+    button.onclick = () => {
+      const next = button.dataset.airport === 'KIX';
+      if (next === kix) return;
+      life.abort();
+      gsap.killTweensOf(images);
+      selectAirport(next);
+      boot(root);
+      root
+        .querySelector<HTMLButtonElement>('[data-airport][aria-pressed=true]')
+        ?.focus({ preventScroll: true });
+    };
+  }
   const load = (): Promise<typeof TowerDesk> => import('./desk');
   btn('start').onpointerenter = () => void load().catch(() => {});
   for (const id of ['start', 'continue']) {
@@ -267,7 +290,8 @@ export function boot(root: HTMLElement): void {
       start.textContent = '管制室を準備中…';
       try {
         const desk = await load();
-        document.removeEventListener('keydown', keys);
+        if (life.signal.aborted) return;
+        life.abort();
         gsap.killTweensOf(images);
         desk.openDesk(root, target, options, recording);
       } catch (e) {
@@ -279,7 +303,7 @@ export function boot(root: HTMLElement): void {
     };
   }
   if (location.hash === '#restart') {
-    history.replaceState(null, '', location.pathname + location.search);
+    history.replaceState(history.state, '', location.pathname + location.search);
     btn('start').click();
   }
 }
