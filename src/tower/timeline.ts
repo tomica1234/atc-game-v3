@@ -1,5 +1,5 @@
-import { designator } from '../content/airports/kansai';
-import { timing, duration } from './operations';
+import { kix, designator } from '../content/airports/kansai';
+import { timing, duration, reciprocal } from './operations';
 import { physicalStrip, type Tower, type Plane, type Strip } from './operations';
 
 /** Relative times keep the two runway tracks aligned at every simulation speed. */
@@ -11,11 +11,12 @@ export function timeline(
   const strips: Strip[] = ['32L', '32R'];
   root.innerHTML = '<div class="ticks"><b>現在</b><b>＋2分</b><b>＋4分</b><b>＋6分</b></div>';
   const tracks = new Map<Strip, HTMLElement>();
+  const southWest = kix && game.day.wind[0] >= 150 && game.day.wind[0] <= 330;
   for (const strip of strips) {
     const row = document.createElement('div');
     row.className = 'track';
     const name = document.createElement('b');
-    name.textContent = designator(strip);
+    name.textContent = designator(southWest ? reciprocal(strip) : strip);
     const lane = document.createElement('div');
     row.append(name, lane);
     root.append(row);

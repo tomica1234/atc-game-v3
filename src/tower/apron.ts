@@ -346,7 +346,7 @@ export function airfield(
       true,
     );
     const [sx, sz] = anchor(-13.8, -4.8);
-    if (+id < 23) {
+    if (kix || +id < 23) {
       posts.box(sx, 2.9, sz, 0.22, 6, 0.22, '#6b6b6a');
       posts.box(sx, 5.4, sz, 2.68, 1.68, 0.19, '#303337', Math.atan2(-ux, -uz));
       for (const f of [1, -1])
@@ -363,8 +363,11 @@ export function airfield(
   }
   for (const [name, x, z] of signs) {
     // Keep direction signs off the hold short lines and out of wingtip sweep.
-    const dx = name.startsWith('A') || name.startsWith('B') ? 0 : 20;
-    const dz = !dx ? 17 : 0;
+    const connector = kix
+      ? /^[ABEJT]\d*$/.test(name)
+      : !(name.startsWith('A') || name.startsWith('B'));
+    const dx = connector ? (kix ? 17.5 : 20) : 0;
+    const dz = !dx ? (kix ? (name === 'Y' ? -15.5 : 15.5) : 17) : 0;
     const a = x + dx,
       b = z + dz;
     const angle = dx ? 0 : Math.PI / 2;
@@ -390,16 +393,26 @@ export function airfield(
         true,
       );
     }
-    if (name.startsWith('W')) {
+    const rwyLabel = !kix
+      ? name.startsWith('W')
+        ? '32L-14R'
+        : ''
+      : /^A\d+$/.test(name)
+        ? '06R-24L'
+        : /^B\d+$/.test(name)
+          ? '06L-24R'
+          : '';
+    if (rwyLabel) {
       posts.box(a + 2.72, 0.79, b, 2.97, 1.08, 0.22, '#ba3022');
-      prints.text(
-        '32L-14R',
-        [a + 2.72, 0.79, b + 0.12],
-        [2.94, 0, 0],
-        [0, 1.04, 0],
-        '#fff',
-        '#b82420',
-      );
+      for (const f of kix ? [-1, 1] : [1])
+        prints.text(
+          rwyLabel,
+          [a + 2.72, 0.79, b + 0.12 * f],
+          [2.94 * f, 0, 0],
+          [0, 1.04, 0],
+          '#fff',
+          '#b82420',
+        );
     }
   }
   for (const p of data.hold) {
@@ -466,11 +479,30 @@ export function airfield(
       rubber.rotation.x = -Math.PI / 2;
       rubber.rotation.y = side === 1 ? 0 : Math.PI;
       scene.add(rubber);
-      for (let j = 1; j <= (side === 1 && id === '32L' ? 5 : 3); j++) {
-        const h = side === 1 && id === '32L' && j > 4 ? 3 : 0.6;
-        for (let f = -2; f <= 2; f++) bulbs.push([pos(-j * 30), h, z + f * 1.24, '#fff8cc']);
-        posts.box(pos(-j * 30), h / 2 - 0.08, z, 0.22, h, 0.22, '#e37540');
-        posts.box(pos(-j * 30), h - 0.12, z, 0.24, 0.18, 5.3, '#eee7d9');
+      const alsCount = kix ? (id === '32L' ? 14 : 10) : side === 1 && id === '32L' ? 5 : 3;
+      for (let j = 1; j <= alsCount; j++) {
+        const ax = pos(-j * 30);
+        const overSea = kix && (id === '32L' ? ax < -350 || ax > 4380 : ax < 495 || ax > 4820);
+        const h = overSea ? 2.6 : side === 1 && id === '32L' && j > 4 ? (kix ? 1.8 : 3) : 0.6;
+        for (let f = -2; f <= 2; f++) bulbs.push([ax, h, z + f * 1.24, '#fff8cc']);
+        if (kix && j % 5 === 0) {
+          for (const f of [-5, -4, -3, 3, 4, 5]) bulbs.push([ax, h, z + f * 1.24, '#fff8cc']);
+          posts.box(ax, h - 0.12, z, 0.26, 0.2, 13.2, '#e35a30');
+        }
+        posts.box(
+          ax,
+          overSea ? (h - 9) / 2 : h / 2 - 0.08,
+          z,
+          overSea ? 0.55 : 0.22,
+          overSea ? h + 9 : h,
+          overSea ? 0.55 : 0.22,
+          '#e37540',
+        );
+        if (overSea) {
+          posts.box(ax - side * 15, h - 0.35, z, 30.2, 0.24, 1.35, '#d95b2b');
+          for (const f of [-1, 1]) posts.box(ax, -4.5, z + f * 2.1, 0.42, 9.2, 0.42, '#8b9399');
+        }
+        posts.box(ax, h - 0.12, z, 0.24, 0.18, 5.3, '#eee7d9');
       }
       for (let k = 0; k < 4; k++) {
         const xx = pos(width === 60 ? (side === 1 ? 370 : 430) : side === 1 ? 300 : 350),
@@ -500,7 +532,7 @@ export function airfield(
   };
   wet?.surface(rim);
   shoulder.place(scene, rim);
-  if (!kix && quality !== 'lite') tyrePaths(marks, scene);
+  if (quality !== 'lite') tyrePaths(marks, scene);
   taxi.place(scene, asphalt);
   slabs.place(scene, concrete);
   strip.place(scene, asphalt);

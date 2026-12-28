@@ -1,3 +1,4 @@
+import { kix } from '../content/airports/kansai';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -148,7 +149,13 @@ export function patrolVan(scene: T.Scene): (pose: Inspection | undefined, time: 
     box(trim, s * 0.717, 0.49, -2.382, 0.173, 0.097, 0.038, 0.021);
     const lamp = sprite(car, 0.657 * s, 0.784, -2.449, 1.14, '#fff3d6');
     lamp.material.opacity = 0.76;
-    labels.text('ITM', [s * 0.895, 0.726, -0.403], [0, 0, -s * 0.374], [0, 0.19, 0], '#15202a');
+    labels.text(
+      kix ? 'KIX' : 'ITM',
+      [s * 0.895, 0.726, -0.403],
+      [0, 0, -s * 0.374],
+      [0, 0.19, 0],
+      '#15202a',
+    );
     labels.text('空港業務', [s * 0.895, 0.726, 0.613], [0, 0, -s * 0.54], [0, 0.19, 0], '#15202a');
     for (const z of [1.42, -1.42]) {
       const wheel = new T.Group();

@@ -61,7 +61,7 @@ export function openDesk(
   options: Options,
   previous?: Recording,
 ): void {
-  const cameras = ['機体', '管制塔', kix ? '護岸' : '千里川', '地図', 'レーダー'];
+  const cameras = ['機体', '管制塔', kix ? '展望台' : '千里川', '地図', 'レーダー'];
   if (kix) cameras.push('全景');
   const life = new AbortController(),
     signal = life.signal;
@@ -107,7 +107,7 @@ export function openDesk(
    <div id="flights"></div>
  </aside>
  <section class="lanes"><h2>滑走路 <button id="inspect" disabled></button></h2><div id="timeline"></div></section>
- <section class="comms"><h2>${icon('radio')} 交信記録 <span>${kix ? 'KANSAI TWR ・ GND' : 'TWR 118.1 ・ GND 121.7'}</span><button id="history" title="交信記録を開く" aria-label="交信記録を開く">${icon('expand')}</button></h2><div id="log"></div></section>
+ <section class="comms"><h2>${icon('radio')} 交信記録 <span>${kix ? 'TWR 118.2 ・ GND 121.6' : 'TWR 118.1 ・ GND 121.7'}</span><button id="history" title="交信記録を開く" aria-label="交信記録を開く">${icon('expand')}</button></h2><div id="log"></div></section>
  <section class="command">
    <div id="focus"></div><div id="hint"></div><div id="actions"></div>${reviewControls}
  </section>
@@ -484,12 +484,13 @@ export function openDesk(
     watch.hidden = !c || now >= c[1];
     watch.title = watch.disabled ? '' : view === 5 ? '機体を追尾' : '点検車を追尾';
     watch.setAttribute('aria-pressed', String(view === 5));
+    const nearName = designator(game.near);
     statusText(
       'inspect',
       c && now < c[1]
         ? now < c[0]
-          ? '32R 点検まで ' + duration(c[0] - now)
-          : (view === 5 ? '機体に戻る　' : '32R 点検中　') + duration(c[1] - now)
+          ? nearName + ' 点検まで ' + duration(c[0] - now)
+          : (view === 5 ? '機体に戻る　' : nearName + ' 点検中　') + duration(c[1] - now)
         : '',
     );
     stripUpdate();

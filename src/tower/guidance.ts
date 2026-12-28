@@ -13,6 +13,7 @@ import {
   parallel,
   reciprocal,
   physicalStrip,
+  kixEntryCode,
   runway,
   type Tower,
   type Plane,
@@ -22,7 +23,8 @@ import {
 export function actionName(p: Plane, o: Order): string {
   if (o === 'cross' && !p.arriving) return 'C1 通過許可';
   if (o === 'cross') return runway(parallel(p.strip)) + ' 横断許可';
-  if (kix && o === 'taxi') return orders.taxi;
+  if (kix && o === 'taxi') return '地上走行許可（' + kixEntryCode(p, 'C1') + '）';
+  if (kix && o === 'taxiW2') return kixEntryCode(p, 'W2') + ' 短縮進入で誘導';
   if (o === 'taxi' && p.type === 'B738') return 'W2 経由で誘導';
   if (o === 'change') return designator(parallel(p.strip)) + ' に変更';
   if (o === 'reverse') return designator(reciprocal(p.strip)) + ' 方向に変更';
@@ -139,7 +141,13 @@ export function hint(p: Plane, g: Tower): string {
     case 'gate':
       return 'スポット ' + p.spot + ' からプッシュバックを許可しましょう。';
     case 'ready':
-      if (kix) return designator(p.strip) + 'の手前まで地上走行を指示します。';
+      if (kix)
+        return (
+          (p.heavy
+            ? '787は ' + kixEntryCode(p, 'C1') + ' の滑走路端まで地上走行します。'
+            : kixEntryCode(p, 'W2') + ' 短縮進入や反対島の滑走路変更も選べます。') +
+          ' 先行機と重なるときは待機位置を分けられます。'
+        );
       return (
         (p.heavy
           ? '787は滑走路端のW1を使います。'
@@ -160,7 +168,13 @@ export function hint(p: Plane, g: Tower): string {
     case 'crossWait':
       return 'C1から32Rの端を回り、B誘導路で' + p.entry + 'に向かいます。';
     case 'exit':
-      return '誘導路Aからスポット ' + p.spot + ' へ案内すると、この便は完了です。';
+      return kix
+        ? (physicalStrip(p.strip) === '32L'
+            ? '連絡誘導路J4経由でスポット '
+            : '平行誘導路L・R経由でスポット ') +
+            p.spot +
+            ' へ案内すると完了です。'
+        : '誘導路Aからスポット ' + p.spot + ' へ案内すると、この便は完了です。';
     case 'final':
       return '着陸許可済み。緊急時のみ復行を指示してください。';
     case 'push':
@@ -202,7 +216,9 @@ export function hint(p: Plane, g: Tower): string {
     case 'done':
       return '滑走路が空きました。運航便から次の機体を選べます。';
     case 'park':
-      return 'スポット ' + p.spot + ' に停止すると、次の便が誘導路Aを使えます。';
+      return kix
+        ? 'スポット ' + p.spot + ' に到着すると、後続機のエプロン進入がスムーズになります。'
+        : 'スポット ' + p.spot + ' に停止すると、次の便が誘導路Aを使えます。';
     default:
       return '';
   }

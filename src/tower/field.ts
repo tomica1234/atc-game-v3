@@ -155,7 +155,7 @@ export async function fieldView(
   const updateTerminal = kix
     ? kansaiScene(scene, evening, game, data, refresh)
     : terminal(scene, data, game, evening);
-  if (!kix) groundServices(scene, evening);
+  groundServices(scene, evening);
   const patrol = game.day.closure ? patrolVan(scene) : undefined;
   if (!kix)
     void bank(scene, quality)
@@ -307,14 +307,28 @@ export async function fieldView(
       );
       const { x, z } = camera.position;
       const terminalBlend = kix
-        ? smooth(Math.min(z - 1575, x - 2290, 4070 - x, 1800 - z) / 23)
+        ? smooth(Math.min(z - 1575, x - 2290, 4070 - x, 1805 - z) / 23)
         : smooth(Math.min(z - 559, x - 1691, 2604 - x, 881 - z) / 29);
-      const clearance = 15.6 + 16.4 * smooth((z - 666) / 30);
+      const clearance = kix
+        ? 24 + 18 * smooth((190 - Math.abs(x - 3176)) / 65)
+        : 15.6 + 16.4 * smooth((z - 666) / 30);
       camera.position.y = Math.max(camera.position.y, terminalBlend * clearance);
     } else {
       if (view === 1) camera.position.set(tower[0], kix ? 86 : 63.5, tower[1] - 10);
-      else {
-        camera.position.set(kix ? -206 : -199.1, 5.1, 23);
+      else if (kix) {
+        const seaPier = p?.arriving && (p.strip === '32L' || p.strip === '14R');
+        if (seaPier) {
+          const rev = p.strip === '14R';
+          camera.position.set(rev ? 4206 : -206, 5.8, 26);
+          if (!a || (rev ? a.x < 2100 || a.x > 12500 : a.x > 1900 || a.x < -8500))
+            aim.set(rev ? 3640 : 366, 8, 0);
+        } else {
+          // Sky View Observation Hall upper terrace, clear of the parapet railing.
+          camera.position.set(4518, 28.8, 1982);
+          if (!p || !a) aim.set(3080, 11, 2080);
+        }
+      } else {
+        camera.position.set(-199.1, 5.1, 23);
         if (!p?.arriving || !a || a.x > 1900 || a.x < -8500) aim.set(366, 8, 0);
       }
       const dist = camera.position.distanceTo(aim);
@@ -323,9 +337,13 @@ export async function fieldView(
           ? p
             ? Math.max(178, lengths[p.type] * 4)
             : 2980
-          : a && p?.arriving && a.x >= -8500 && a.x <= 1900
-            ? Math.max(71, lengths[p.type] * 1.98)
-            : 215;
+          : kix && !(p?.arriving && (p.strip === '32L' || p.strip === '14R'))
+            ? p
+              ? Math.max(135, lengths[p.type] * 3.1)
+              : 1850
+            : a && p?.arriving && Math.abs(a.x - 1800) <= 10500
+              ? Math.max(71, lengths[p.type] * 1.98)
+              : 215;
       camera.fov = T.MathUtils.clamp(
         T.MathUtils.radToDeg(2 * Math.atan(span / (2 * dist * narrow))) / mag,
         1.12,
@@ -406,7 +424,12 @@ export async function fieldView(
     clockLight(game.time / game.day.limit);
     updateTerminal(game.time);
     aircraft.update(camera, p, view === 6);
-    const target = view === 6 ? camera.position : aim.y > 50 ? new T.Vector3(2070, 1, 573) : aim;
+    const target =
+      view === 6
+        ? camera.position
+        : aim.y > 50
+          ? new T.Vector3(kix ? 3176 : 2070, 1, kix ? 1780 : 573)
+          : aim;
     if (
       quality !== 'lite' &&
       (switchView ||

@@ -1,3 +1,4 @@
+import { kix } from '../content/airports/kansai';
 import * as T from 'three';
 import { groundShade } from './apron';
 import { Instances, seeded, Signage, Surface } from './geometry';
@@ -149,69 +150,123 @@ export function groundServices(scene: T.Scene, evening: boolean): void {
     }
   }
   const steelGrey = '#a2a4a0';
-  // Beyond the nose stop, on the service side of each stand.
-  for (const [key, [lead, end]] of Object.entries(spots)) {
-    const id = Number(key),
-      yaw = Math.atan2(lead[0] - end[0], lead[1] - end[1]);
-    const { point } = local(end[0], end[1], yaw);
-    if (id >= 21 || [9, 12, 16].includes(id)) continue;
-    for (const scale of [-1, 1]) {
-      cone(...point(10.53 * scale, 0.3));
-      cone(...point(10.53 * scale, 8.76));
-      const sign = point(12.9 * scale, 3.26);
-      boundary.ribbon([point(16 * scale, -6), point(16 * scale, 13)], 0.17, -0.003);
-      if (scale === 1 && id % 2 === 1) {
-        van(...sign, yaw + 0.175, id < 14);
-        // Tow the baggage train along the service road, clear of the nacelles.
-        dolly(...point(14.7, -5.8), yaw + Math.PI * 0.5, 3);
-      } else if (scale === -1 && id !== 15) dolly(...point(-13.75, 1), yaw + 0.04, 2);
+  if (kix) {
+    for (const [key, [lead, end]] of Object.entries(spots)) {
+      const id = Number(key),
+        yaw = Math.atan2(lead[0] - end[0], lead[1] - end[1]);
+      const { point } = local(end[0], end[1], yaw);
+      for (const scale of [-1, 1]) {
+        cone(...point(11.2 * scale, 0.5));
+        cone(...point(11.2 * scale, 9.2));
+        boundary.ribbon([point(17.5 * scale, -7), point(17.5 * scale, 14)], 0.17, -0.003);
+      }
+      for (let i = -15; i <= 15; i += 3.5)
+        safety.ribbon([point(i, -13.5), point(i + 3, -9.5)], 0.28, -0.004);
+      boundary.ribbon([point(-16, -9.5), point(18, -9.5)], 0.19, 0.013);
+      boundary.ribbon([point(-16, -13.5), point(18, -13.5)], 0.19, 0.013);
+      const ana = id % 2 === 0;
+      van(...point(14.6, -4.5), yaw + 0.14, ana);
+      dolly(...point(16.2, -11.5), yaw + Math.PI * 0.5, id % 3 === 0 ? 4 : 3);
+      if (id % 2 === 1) dolly(...point(-15.4, -3.2), yaw + 0.04, 2);
+      lightMast(end[0] + 29, 1779, 26);
     }
-    const row = point(0, -12.8);
-    for (let i = -15; i <= 15; i += 3.5) {
-      safety.ribbon([point(i, -15), point(i + 3, -10)], 0.285, -0.004);
+    const t1Lane: XY[] = [
+      [2225, 1781],
+      [2680, 1781],
+      [3176, 1781],
+      [3680, 1781],
+      [4085, 1781],
+    ];
+    drive.ribbon(t1Lane, 7.8, -0.068);
+    for (const f of [-1, 1]) boundary.ribbon(t1Lane, 0.16, -0.019, 3.55 * f);
+    for (let x = 2240; x < 4070; x += 14)
+      boundary.ribbon(
+        [
+          [x, 1781],
+          [x + 7.5, 1781],
+        ],
+        0.15,
+        -0.023,
+      );
+    // Terminal 2 (Island 2) & International Cargo apron floodlights and GSE staging.
+    for (let x = 2260; x <= 2840; x += 96) {
+      lightMast(x, 586, 24);
+      if (x < 2760) {
+        van(x + 18, 594, Math.PI * 0.5, x % 192 === 0);
+        dolly(x + 28, 592, 0, 4);
+      }
     }
-    boundary.ribbon([point(-16, -10), point(18, -10)], 0.195, 0.013);
-    boundary.ribbon([point(-16, -15), point(18, -15)], 0.195, 0.013);
-    if (id === 15 || id === 8 || id === 11) {
-      van(...point(15, -17.6), yaw + Math.PI * 0.5, id < 14);
-      dolly(...point(25, -7.4), yaw, 5);
+    for (let x = 1040; x <= 1840; x += 110) {
+      lightMast(x, 1806, 27);
+      dolly(x + 12, 1814, 0, 5);
+      if (x % 220 === 0) van(x - 10, 1816, Math.PI * 0.5, x < 1450);
     }
-    if (id === 8 || id === 15 || id === 19) lightMast(row[0] - 14, row[1] + 5.8, 23);
+    shoulder.rect(1440, 1818, 860, 56, -0.14);
+  } else {
+    // Beyond the nose stop, on the service side of each stand.
+    for (const [key, [lead, end]] of Object.entries(spots)) {
+      const id = Number(key),
+        yaw = Math.atan2(lead[0] - end[0], lead[1] - end[1]);
+      const { point } = local(end[0], end[1], yaw);
+      if (id >= 21 || [9, 12, 16].includes(id)) continue;
+      for (const scale of [-1, 1]) {
+        cone(...point(10.53 * scale, 0.3));
+        cone(...point(10.53 * scale, 8.76));
+        const sign = point(12.9 * scale, 3.26);
+        boundary.ribbon([point(16 * scale, -6), point(16 * scale, 13)], 0.17, -0.003);
+        if (scale === 1 && id % 2 === 1) {
+          van(...sign, yaw + 0.175, id < 14);
+          // Tow the baggage train along the service road, clear of the nacelles.
+          dolly(...point(14.7, -5.8), yaw + Math.PI * 0.5, 3);
+        } else if (scale === -1 && id !== 15) dolly(...point(-13.75, 1), yaw + 0.04, 2);
+      }
+      const row = point(0, -12.8);
+      for (let i = -15; i <= 15; i += 3.5) {
+        safety.ribbon([point(i, -15), point(i + 3, -10)], 0.285, -0.004);
+      }
+      boundary.ribbon([point(-16, -10), point(18, -10)], 0.195, 0.013);
+      boundary.ribbon([point(-16, -15), point(18, -15)], 0.195, 0.013);
+      if (id === 15 || id === 8 || id === 11) {
+        van(...point(15, -17.6), yaw + Math.PI * 0.5, id < 14);
+        dolly(...point(25, -7.4), yaw, 5);
+      }
+      if (id === 8 || id === 15 || id === 19) lightMast(row[0] - 14, row[1] + 5.8, 23);
+    }
+    for (const x of [1525, 1640, 1863, 1949, 2042, 2216, 2336, 2431, 2577, 2760, 3020])
+      lightMast(x, x < 1650 ? 658 : x > 2520 ? 630 : 696, 24 + random() * 5);
+    for (const x of [1625, 1861, 1899, 1944, 2036, 2083, 2145, 2195, 2326, 2404, 2478]) {
+      const ana = x < 2120;
+      van(x, 684 + random() * 7, Math.PI * 0.5, ana);
+      for (let j = 0; j < 3; j++) dolly(x + 7 + j * 3.1, 681, 0.024, 5);
+    }
+    const lane: XY[] = [
+      [1495, 653],
+      [1622, 653],
+      [1746, 687],
+      [1916, 692],
+      [2041, 698],
+      [2216, 696],
+      [2312, 699],
+      [2451, 690],
+      [2601, 673],
+      [2840, 672],
+    ];
+    drive.ribbon(lane, 7.6, -0.068);
+    for (const f of [-1, 1]) boundary.ribbon(lane, 0.155, -0.019, 3.48 * f);
+    for (let j = 1; j < lane.length; j++) {
+      const a = lane[j - 1]!,
+        b = lane[j]!;
+      const n = Math.floor((b[0] - a[0]) / 7);
+      for (let k = 0; k < n; k++)
+        boundary.ribbon([lerp(a, b, k / n), lerp(a, b, (k + 0.55) / n)], 0.15, -0.023);
+    }
+    // Staging area for cargo, beyond passenger parking.
+    for (let i = 0; i < 12; i++) {
+      dolly(2682 + i * 4.3, 758, 0, 5);
+      if (i % 3 === 0) van(2681 + i * 4.3, 744, Math.PI * 0.5, false);
+    }
+    shoulder.rect(2742, 751, 243, 134, -0.14);
   }
-  for (const x of [1525, 1640, 1863, 1949, 2042, 2216, 2336, 2431, 2577, 2760, 3020])
-    lightMast(x, x < 1650 ? 658 : x > 2520 ? 630 : 696, 24 + random() * 5);
-  for (const x of [1625, 1861, 1899, 1944, 2036, 2083, 2145, 2195, 2326, 2404, 2478]) {
-    const ana = x < 2120;
-    van(x, 684 + random() * 7, Math.PI * 0.5, ana);
-    for (let j = 0; j < 3; j++) dolly(x + 7 + j * 3.1, 681, 0.024, 5);
-  }
-  const lane: XY[] = [
-    [1495, 653],
-    [1622, 653],
-    [1746, 687],
-    [1916, 692],
-    [2041, 698],
-    [2216, 696],
-    [2312, 699],
-    [2451, 690],
-    [2601, 673],
-    [2840, 672],
-  ];
-  drive.ribbon(lane, 7.6, -0.068);
-  for (const f of [-1, 1]) boundary.ribbon(lane, 0.155, -0.019, 3.48 * f);
-  for (let j = 1; j < lane.length; j++) {
-    const a = lane[j - 1]!,
-      b = lane[j]!;
-    const n = Math.floor((b[0] - a[0]) / 7);
-    for (let k = 0; k < n; k++)
-      boundary.ribbon([lerp(a, b, k / n), lerp(a, b, (k + 0.55) / n)], 0.15, -0.023);
-  }
-  // Staging area for cargo, beyond passenger parking.
-  for (let i = 0; i < 12; i++) {
-    dolly(2682 + i * 4.3, 758, 0, 5);
-    if (i % 3 === 0) van(2681 + i * 4.3, 744, Math.PI * 0.5, false);
-  }
-  shoulder.rect(2742, 751, 243, 134, -0.14);
   drive.place(scene, new T.MeshStandardMaterial({ color: '#818284', roughness: 0.9 }));
   shoulder.place(scene, new T.MeshStandardMaterial({ color: '#919294', roughness: 0.9 }));
   boundary.place(scene, new T.MeshStandardMaterial({ color: '#e1e1d9' }));

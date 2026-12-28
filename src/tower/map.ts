@@ -136,6 +136,18 @@ export function chart(
           );
       }
       for (const polygon of data.islands ?? []) line(bg, polygon, '#294353', 0);
+      const kixRoads = (data as Airport & { roads?: [number, XY[]][] }).roads;
+      if (kix && kixRoads) {
+        bg.strokeStyle = '#7ea8b629';
+        bg.beginPath();
+        for (const [rw, path] of kixRoads) {
+          if (rw < 7 && scale < 0.14) continue;
+          bg.moveTo(px(path[0]![0]), py(path[0]![1]));
+          for (const [a, b] of path) bg.lineTo(px(a), py(b));
+        }
+        bg.lineWidth = Math.max(0.8, scale * 5);
+        bg.stroke();
+      }
       if (terrain) {
         line(bg, terrain.park, '#48947526', 0);
         line(bg, terrain.river, '#5599bd82', Math.max(2, scale * 17));
@@ -170,6 +182,7 @@ export function chart(
     }
     for (const p of data.terminal) line(bg, p, '#92aebe', 0);
     for (const p of data.bridge) line(bg, p, '#b9ccda', Math.max(1, scale * 6));
+    const southWest = kix && game.day.wind[0] >= 150 && game.day.wind[0] <= 330;
     for (const strip of strips) {
       const { start, length, width, z: b, endName } = runways[strip];
       const X = px(start),
@@ -179,10 +192,15 @@ export function chart(
       if (!small)
         line(
           bg,
-          [
-            [-5000, b],
-            [start, b],
-          ],
+          southWest
+            ? [
+                [start + length, b],
+                [start + length + 5000, b],
+              ]
+            : [
+                [-5000, b],
+                [start, b],
+              ],
           '#a9d5e283',
           1.4,
           [9, 7],
@@ -208,8 +226,9 @@ export function chart(
           1,
           [7, 5],
         );
-        word(bg, designator(strip), X + 4, Y - W / 2 - 17, 15, '#eff8ff');
-        word(bg, endName, X + L - 8, Y - W / 2 - 17, 12, '#a0b9cc');
+        const labelY = kix && strip === '32R' ? Y + W / 2 + 16 : Y - W / 2 - 17;
+        word(bg, designator(strip), X + 4, labelY, 15, '#eff8ff');
+        word(bg, endName, X + L - 8, labelY, 12, '#a0b9cc');
         if (scale > 0.15)
           word(bg, length.toLocaleString('en-US') + ' m', X + L * 0.5, Y, 10, '#cbdeea');
       }
@@ -217,24 +236,84 @@ export function chart(
     if (!small) {
       for (const [name, a, b] of signs) {
         if (
+          kix &&
+          scale < 0.17 &&
+          ![
+            'A14',
+            'A12',
+            'A8',
+            'A7',
+            'A3',
+            'A1',
+            'P',
+            'L',
+            'R',
+            'J4',
+            'J3',
+            'Y',
+            'B14',
+            'B8',
+            'B6',
+            'B1',
+          ].includes(name)
+        )
+          continue;
+        if (
           !kix &&
           scale < 0.19 &&
           !['C1', 'W1', 'W2', 'W9', 'C4', 'C6', 'A3', 'B2'].includes(name)
         )
           continue;
         if (
+          !kix &&
           scale < 0.37 &&
           ['C5', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'A1', 'A3', 'B4'].includes(name)
+        )
+          continue;
+        if (
+          kix &&
+          scale < 0.28 &&
+          [
+            'A13',
+            'A11',
+            'A10',
+            'A9',
+            'A5',
+            'E9',
+            'E7',
+            'E5',
+            'E3',
+            'E1',
+            'S1',
+            'B12',
+            'B10',
+            'B3',
+          ].includes(name)
         )
           continue;
         word(bg, name, px(a), py(b), scale > 0.25 ? 11 : 9, '#f8da96');
       }
       for (const [id, [, stop]] of Object.entries(spots)) {
-        if (scale > 0.38) word(bg, id, px(stop[0]), py(stop[1] - 12), 10, '#c4e0ec');
+        if (scale > (kix ? 0.24 : 0.38)) word(bg, id, px(stop[0]), py(stop[1] - 12), 10, '#c4e0ec');
       }
-      if (scale > 0.15) {
+      if (scale > 0.12) {
         word(bg, 'TWR', px(tower[0]), py(tower[1] + 55), 11, '#72dfc6');
-        word(bg, kix ? 'KANSAI' : 'ITAMI', px(2170), py(kix ? 1600 : 782), 12, '#f4faff');
+        word(
+          bg,
+          kix ? 'KANSAI' : 'ITAMI',
+          px(kix ? 3176 : 2170),
+          py(kix ? 1685 : 782),
+          12,
+          '#f4faff',
+        );
+        if (kix) {
+          word(bg, '第2ターミナル', px(2510), py(695), 10, '#9ec4d4');
+          if (scale > 0.16) {
+            word(bg, '展望ホール', px(4555), py(1930), 10, '#8fb8c8');
+            word(bg, '関西空港駅', px(3190), py(1485), 10, '#8fb8c8');
+            word(bg, '連絡橋', px(4880), py(2920), 10, '#7ea8ba');
+          }
+        }
       }
       bg.fillStyle = '#76f1d7';
       bg.beginPath();
@@ -249,7 +328,7 @@ export function chart(
       bg.save();
       const footer = h - (w <= 670 ? 25 : 0);
       bg.translate(w - 35, footer - 53);
-      bg.rotate(Math.atan2(0.7041895, -0.710012));
+      bg.rotate(kix ? Math.atan2(0.6296, 0.7769) : Math.atan2(0.7041895, -0.710012));
       bg.fillStyle = '#c1d5dc';
       bg.fill(new Path2D('M0 -15 6 8 0 5 -6 8Z'));
       bg.restore();
@@ -316,11 +395,12 @@ export function chart(
     hits.length = 0;
     const patrol = inspectionPose(game);
     if (patrol) {
+      const nearRunway = runways[game.near];
       line(
         ctx,
         [
-          [1485, 308],
-          [3313, 308],
+          [nearRunway.start, nearRunway.z],
+          [nearRunway.start + nearRunway.length, nearRunway.z],
         ],
         red,
         small ? 2 : 5,
@@ -366,7 +446,7 @@ export function chart(
       ctx.restore();
       if (!small) {
         const tx = Math.max(44, Math.min(w - 44, X));
-        word(ctx, '32R 点検中', tx, Y + 23, 12, gold);
+        word(ctx, designator(game.near) + ' 点検中', tx, Y + 23, 12, gold);
         tags.push({ x: tx, y: Y + 23, w: 83, h: 24 });
       }
     }
@@ -374,7 +454,13 @@ export function chart(
       for (const strip of strips) {
         const r = runways[strip];
         for (const a of [r.start, r.start + r.length])
-          tags.push({ x: px(a), y: py(r.z) - Math.max(7, r.width * scale) / 2 - 17, w: 40, h: 17 });
+          tags.push({
+            x: px(a),
+            y:
+              py(r.z) + (kix && strip === '32R' ? 1 : -1) * (Math.max(7, r.width * scale) / 2 + 17),
+            w: 40,
+            h: 17,
+          });
       }
       tags.push({ x: w / 2, y: 25, w, h: 60 });
     }

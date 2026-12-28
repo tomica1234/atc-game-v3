@@ -458,3 +458,38 @@ test('changes airports in the same document and restores the selected shift', as
   await click(page, '#start');
   await expect(page.locator('#timeline')).toContainText('32L');
 });
+
+test('renders Kansai 3D terminal, 06R inspection, intersection taxi and Osaka Bay radar', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && /three|webgl|shader/i.test(m.text())) errors.push(m.text());
+  });
+  const supported = await page.evaluate(() =>
+    Boolean(document.createElement('canvas').getContext('webgl2')),
+  );
+  const advance = await start(page, 3, false, true);
+  await expect(page.locator('.comms h2')).toContainText('TWR 118.2');
+  await expect(page.locator('#inspect')).toContainText('06R 点検まで');
+  await advance(211);
+  await command(page, 'MM215', 'push');
+  await advance(302);
+  await click(page, '#MM215');
+  await expect(page.locator('[data-order="taxiW2"]')).toContainText('A12');
+  await expect(page.locator('[data-order="change"]')).toContainText('06L');
+  if (supported) {
+    await expect(page.locator('#world canvas')).toBeVisible();
+    await page.keyboard.press('2');
+    await advance(303);
+    await page.keyboard.press('3');
+    await advance(304);
+    await page.keyboard.press('7');
+    await advance(305);
+  }
+  await page.keyboard.press('5');
+  await advance(306);
+  await expect(page.locator('#radar')).toBeVisible();
+  expect(errors).toEqual([]);
+});

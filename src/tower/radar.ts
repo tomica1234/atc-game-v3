@@ -1,8 +1,8 @@
-import { kix } from '../content/airports/kansai';
+import { kix, designator } from '../content/airports/kansai';
 import { activeAirport, airportAsset } from '../content/airports';
 import { mapControls } from './map-controls';
 import { pose, runways, strips, type XY } from './itami';
-import { miles, onFinal, returning, type Plane, type Tower } from './operations';
+import { miles, onFinal, reciprocal, returning, type Plane, type Tower } from './operations';
 
 const sea = '#0a202c',
   ink = '#a2e4e6',
@@ -40,8 +40,9 @@ export function radar(
     dy = 0;
   const targets: Hit[] = [];
   // The UTM direction of 32L. Both map and aircraft use the same metric origin.
+  const southWest = kix && game.day.wind[0] >= 150 && game.day.wind[0] <= 330;
   let axis: XY = kix ? [0.7769, 0.6296] : [-0.710012, 0.7041895];
-  const origin = -9300;
+  const origin = southWest ? 11500 : -9300;
   function pos(x: number, z: number): XY {
     const [c, s] = axis;
     return [
@@ -50,14 +51,24 @@ export function radar(
     ];
   }
   if (kix)
-    void fetch('./kix/airport.json')
+    void fetch('./kix/radar.json')
       .then(async (r) => {
-        const data = (await r.json()) as { islands: XY[][] };
-        coast = { axis, places: {}, coast: data.islands.map((p) => [...p, p[0]!]), river: [] };
+        if (!r.ok) throw new Error('kix radar ' + r.status);
+        coast = (await r.json()) as Coast;
+        axis = coast.axis;
         dirty = true;
         changed();
       })
-      .catch(() => {});
+      .catch(() =>
+        fetch('./kix/airport.json')
+          .then(async (r) => {
+            const data = (await r.json()) as { islands: XY[][] };
+            coast = { axis, places: {}, coast: data.islands.map((p) => [...p, p[0]!]), river: [] };
+            dirty = true;
+            changed();
+          })
+          .catch(() => {}),
+      );
   else
     void fetch(airportAsset(activeAirport, 'radar.json'))
       .then(async (r) => {
@@ -114,10 +125,16 @@ export function radar(
       for (const path of coast.river) segment(path, '#1a4557', 1.12);
       for (const path of coast.coast) segment(path, '#336776', 1.33);
       for (const [name, location] of Object.entries(coast.places)) {
+        if (kix && name === '尾崎') continue;
+        if (kix && zoom < 1.85 && ['泉佐野', '羽衣', '貝塚', '和泉府中'].includes(name)) continue;
         if (
           width < 650 &&
           zoom < 1.6 &&
-          !['西宮', '大阪', '天王寺', '八尾', '茨木', '新大阪', '枚方市'].includes(name)
+          !(
+            kix
+              ? ['りんくうタウン', '岸和田', '堺', '和歌山', '洲本', '神戸空港', '明石']
+              : ['西宮', '大阪', '天王寺', '八尾', '茨木', '新大阪', '枚方市']
+          ).includes(name)
         )
           continue;
         const [a, b] = pos(...location);
@@ -145,7 +162,8 @@ export function radar(
       }
     }
     for (const strip of strips) {
-      const r = runways[strip];
+      const activeStrip = southWest ? reciprocal(strip) : strip;
+      const r = runways[activeStrip];
       segment(
         [
           [r.start, r.z],
@@ -156,23 +174,32 @@ export function radar(
       );
       segment(
         [
-          [r.start, r.z],
-          [r.touchdown - 12 * nm, r.z],
+          [r.direction === 1 ? r.start : r.start + r.length, r.z],
+          [r.touchdown - r.direction * 12 * nm, r.z],
         ],
         strip === '32L' ? '#93c4d899' : '#74bbb28a',
         1.1,
         [8, 6],
       );
-      const fix = pos(r.touchdown - 8 * nm, r.z);
+      const fix = pos(r.touchdown - r.direction * 8 * nm, r.z);
       bg.strokeStyle = ink;
       bg.beginPath();
       bg.arc(...fix, 3, 0, 2 * Math.PI);
       bg.stroke();
     }
-    const [fx, fy] = pos(runways['32L'].touchdown - 8 * nm, 0);
+    const primary = runways[southWest ? '14R' : '32L'];
+    const [fx, fy] = pos(primary.touchdown - primary.direction * 8 * nm, primary.z);
     if (width > 540 || zoom > 1.34) text(bg, '8 NM', fx - 9, fy + 11, ink, 11, 'right');
     text(bg, kix ? 'RJBB' : 'RJOO', x - 14, y + 9, '#f2f8fa', 12, 'right');
-    text(bg, kix ? '06L / 06R' : '32L / 32R', x - 14, y + 24, '#99b8c8', 10, 'right');
+    text(
+      bg,
+      kix ? (southWest ? '24R / 24L' : '06L / 06R') : '32L / 32R',
+      x - 14,
+      y + 24,
+      '#99b8c8',
+      10,
+      'right',
+    );
     if (width > 540) {
       text(bg, kix ? 'OSAKA  /  KANSAI' : 'OSAKA  /  ITAMI', 23, 92, '#7ab9c0', 11);
       text(bg, '進入レーダー', 22, 115, '#e2edea', 17);
@@ -300,7 +327,7 @@ export function radar(
       ctx.stroke();
       const small = width < 620;
       text(ctx, p.id, x + 9, y + H * 0.23, color, small ? 12 : 14);
-      text(ctx, p.strip, x + W - 8, y + H * 0.23, color, small ? 11 : 13, 'right');
+      text(ctx, designator(p.strip), x + W - 8, y + H * 0.23, color, small ? 11 : 13, 'right');
       const heightText = Math.round(a.alt * 3.28084).toLocaleString('en-US') + ' ft';
       text(ctx, heightText, x + 9, y + H * 0.52, '#eff9fa', small ? 11 : 12);
       text(
