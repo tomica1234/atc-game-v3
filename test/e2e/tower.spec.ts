@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 const click = (page: Page, selector: string) => page.locator(selector).dispatchEvent('click');
 
 /** Exercise actual time and UI transitions without paying for 30 minutes of frame rendering. */
-async function start(page: Page, day = 0, mapOnly = true) {
+async function start(page: Page, day = 0, mapOnly = true, kansai = false) {
   // Browser tests verify transmitted text without playing unexpectedly loud system voices.
   await page.addInitScript(() => {
     const synth = window.speechSynthesis;
@@ -30,9 +30,9 @@ async function start(page: Page, day = 0, mapOnly = true) {
       });
     });
   await page.clock.install({ time: '2026-01-01T12:00:00Z' });
-  await page.goto('./?day=' + day);
+  await page.goto((kansai ? './kix/?day=' : './?day=') + day);
   await page.clock.pauseAt('2026-01-01T12:01:00Z');
-  await expect(page.locator('h1')).toHaveText('大阪国際空港');
+  await expect(page.locator('h1')).toHaveText(kansai ? '関西国際空港' : '大阪国際空港');
   await click(page, '#volume-toggle');
   await click(page, '#start');
   await expect(page.locator('.desk')).toBeVisible();
@@ -103,7 +103,9 @@ test('runs the morning roster through both runways and saves the result without 
   await expect(page.locator('dialog .won')).toHaveCount(3);
   await click(page, '#again');
   await expect(page.locator('#mission')).toContainText('交差する便');
-  await expect(page.locator('.total')).toContainText('3 / 24');
+  await expect(page.locator('.total')).toContainText(
+    '3 / ' + 3 * (await page.locator('.mission').count()),
+  );
 });
 test('a 787 follows W1 and respects a near-runway arrival', async ({ page }) => {
   const advance = await start(page, 4);
@@ -415,4 +417,25 @@ test('radio audio follows the selected aircraft while keeping other traffic in t
       ),
     )
     .toBe(true);
+});
+
+test('Kansai uses the shared tower with independent departure and arrival runways', async ({
+  page,
+}) => {
+  const advance = await start(page, 0, true, true);
+  await expect(page.locator('#timeline')).toContainText('06L');
+  await expect(page.locator('#timeline')).toContainText('06R');
+  await expect(page.locator('#log')).toContainText('Kansai Ground');
+  await advance(1);
+  await command(page, 'JAL103', 'push');
+  await advance(92);
+  await command(page, 'JAL103', 'taxi');
+  await advance(101);
+  await command(page, 'ANA202', 'clear');
+  await advance(243);
+  await command(page, 'JAL103', 'depart');
+  await advance(356);
+  await command(page, 'ANA202', 'park');
+  await advance(487);
+  await expect(page.locator('#completed')).toContainText('2 / 4');
 });
