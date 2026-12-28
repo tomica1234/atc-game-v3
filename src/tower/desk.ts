@@ -1,3 +1,4 @@
+import { kix, designator } from '../content/airports/kansai';
 import { activeAirport, airportAsset } from '../content/airports';
 import {
   aircraft,
@@ -50,7 +51,7 @@ import { playback, reviewControls } from './playback';
 import { reviewPoint, type Recording } from './recording';
 import './desk.css';
 
-const cameras = ['機体', '管制塔', '千里川', '地図', 'レーダー'];
+const cameras = ['機体', '管制塔', kix ? '護岸' : '千里川', '地図', 'レーダー'];
 const cameraIcons: Icon[] = ['focus', 'tower', 'pin', 'map', 'radar'];
 const speeds = [1, 2, 4, 8, 16];
 const impactPresentationMs = 2600;
@@ -72,7 +73,7 @@ export function openDesk(
   game.collisionCheck = (plane, order) => runwayConflict(game, plane, order);
   root.innerHTML = `<main class="desk">
  <header class="console-bar">
-   ${brand}<section class="identity"><b>ITM</b><span>大阪国際空港</span></section>
+   ${brand}<section class="identity">${kix ? '<b>KIX</b><span>関西国際空港</span>' : '<b>ITM</b><span>大阪国際空港</span>'}</section>
    <div class="score"><span id="points"></span> pt</div>
    <div class="sim-time"><time id="clock"></time><span>残り <b id="left"></b></span></div>
    <div class="time-controls">
@@ -87,8 +88,8 @@ export function openDesk(
  </header>
  <section class="viewport" aria-label="空港">
    <div id="world"></div>
-   <canvas id="radar" hidden aria-label="大阪国際空港 進入レーダー"></canvas>
-   <canvas id="map" aria-label="大阪国際空港 管制マップ"></canvas>
+   <canvas id="radar" hidden aria-label="${kix ? '関西国際空港' : '大阪国際空港'} 進入レーダー"></canvas>
+   <canvas id="map" aria-label="${kix ? '関西国際空港' : '大阪国際空港'} 管制マップ"></canvas>
    <div class="lens"><nav aria-label="視点">${cameras.map((name, i) => `<button data-view="${i}" title="${name}（${i + 1}）">${icon(cameraIcons[i]!)}${name}</button>`).join('')}</nav>
    <div id="metar">${day.rain ? icon('rain') + '<span id="conditions"></span>' : ''}${icon('wind')} ${day.wind[0]}° ${day.wind[1]} kt</div></div>
    <div id="loading" role="status">空港を読み込み中</div>
@@ -96,14 +97,14 @@ export function openDesk(
    <div id="zoom"><button id="nose-view" title="機首から前を見る（6）" aria-label="機首から前を見る" aria-pressed="false">前方</button><button id="plus" aria-label="拡大">+</button><button id="reset" title="視点を戻す" aria-label="視点を戻す">${icon('focus')}</button><button id="minus" aria-label="縮小">−</button></div>
    <div id="event" role="status" hidden></div>
    <div id="impact" role="status" hidden><b>空中衝突</b><span></span></div>
-   <small class="sources"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span> / <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（加工）</a> / <a href="./itm/SOURCES.md" target="_blank" rel="noopener">PLATEAU · Mapzen</a></span></small>
+   <small class="sources" ${kix ? 'hidden' : ''}><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span> / <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（加工）</a> / <a href="./itm/SOURCES.md" target="_blank" rel="noopener">PLATEAU · Mapzen</a></span></small>
  </section>
  <aside class="traffic">
    <div class="traffic-head"><h2>運航便</h2><span id="completed"></span><button id="plan">${icon('list')} ダイヤ</button></div>
    <div id="flights"></div>
  </aside>
  <section class="lanes"><h2>滑走路 <button id="inspect" disabled></button></h2><div id="timeline"></div></section>
- <section class="comms"><h2>${icon('radio')} 交信記録 <span>TWR 118.1 ・ GND 121.7</span><button id="history" title="交信記録を開く" aria-label="交信記録を開く">${icon('expand')}</button></h2><div id="log"></div></section>
+ <section class="comms"><h2>${icon('radio')} 交信記録 <span>${kix ? 'KANSAI TWR ・ GND' : 'TWR 118.1 ・ GND 121.7'}</span><button id="history" title="交信記録を開く" aria-label="交信記録を開く">${icon('expand')}</button></h2><div id="log"></div></section>
  <section class="command">
    <div id="focus"></div><div id="hint"></div><div id="actions"></div>${reviewControls}
  </section>
@@ -323,9 +324,9 @@ export function openDesk(
       cache = k;
       get('focus').innerHTML = p
         ? `<b class="ident ${p.arriving ? 'in' : 'out'}">${icon(p.arriving ? 'arrival' : 'departure')}${p.id}</b>
-    <span class="route">${p.arriving ? p.route + ' ' + icon('arrow') + ' 伊丹' : '伊丹 ' + icon('arrow') + ' ' + p.route}</span>
+    <span class="route">${p.arriving ? p.route + ' ' + icon('arrow') + (kix ? ' 関空' : ' 伊丹') : (kix ? '関空 ' : '伊丹 ') + icon('arrow') + ' ' + p.route}</span>
     <span class="model">${aircraft[p.type]}</span>
-    <span class="bay">SPOT ${p.spot}</span><span class="strip-id">RWY ${p.strip}</span>
+    <span class="bay">SPOT ${p.spot}</span><span class="strip-id">RWY ${designator(p.strip)}</span>
     <button id="reverse-runway" class="runway-reverse" type="button">反対向きの滑走路へ</button>
     <span id="deadline"></span>
     <div class="realtime"><span id="activity"></span><span id="instruments"></span></div>`
@@ -343,7 +344,9 @@ export function openDesk(
     const reverseButton = document.getElementById('reverse-runway') as HTMLButtonElement | null;
     if (reverseButton) {
       reverseButton.hidden = !p || !possible.includes('reverse');
-      reverseButton.textContent = p ? reciprocal(p.strip) + ' 方向に変更' : '反対向きの滑走路へ';
+      reverseButton.textContent = p
+        ? designator(reciprocal(p.strip)) + ' 方向に変更'
+        : '反対向きの滑走路へ';
       reverseButton.onclick = () => {
         const aircraft = selected;
         if (!aircraft || sheet.open || game.finished || review.active) return;
@@ -454,7 +457,7 @@ export function openDesk(
     for (const { p, b, r, s, t } of flights) {
       b.hidden = p.phase === 'done' || now < p.release;
       if (b.hidden) continue;
-      if (r.textContent !== p.strip) r.textContent = p.strip;
+      if (r.textContent !== designator(p.strip)) r.textContent = designator(p.strip);
       const state = status(p, game),
         count = countdown(p, game);
       if (s.textContent !== state) s.textContent = state;
@@ -681,7 +684,7 @@ export function openDesk(
   function flightPlan(completed: boolean): string {
     const rows = game.planes.map((p) => {
       const id = `<span class="${p.arriving ? 'in' : 'out'}">${icon(p.arriving ? 'arrival' : 'departure')}${p.id}</span>`;
-      const route = `<span>${p.route}<small>${p.type} ・ ${p.strip}</small></span>`;
+      const route = `<span>${p.route}<small>${p.type} ・ ${designator(p.strip)}</small></span>`;
       if (!completed)
         return `<div>${id}${route}<span>${hhmmss(day.hour, p.arriving ? p.eta : p.release)}<small>${p.arriving ? '接地予定' : '出発準備'}</small></span></div>`;
       const gain = p.award ? '+' + p.award + ' pt' : '未完了';
@@ -871,9 +874,14 @@ export function openDesk(
   setView(0);
   paint();
   requestAnimationFrame(animate);
-  const data = fetch(airportAsset(activeAirport, 'airport.json')).then(async (r) => {
-    if (!r.ok) throw new Error('Airport geometry ' + r.status);
-    const d = (await r.json()) as Airport;
+  const data = (
+    kix
+      ? import('./kix').then((m) => m.layout)
+      : fetch(airportAsset(activeAirport, 'airport.json')).then(async (r) => {
+          if (!r.ok) throw new Error('Airport geometry ' + r.status);
+          return (await r.json()) as Airport;
+        })
+  ).then((d) => {
     layout = chart(get('map') as HTMLCanvasElement, d, game, select, repaint);
     drawMap = true;
     return d;

@@ -95,6 +95,7 @@ export interface EngineDay {
 
 export interface EngineRules<S extends string, E extends string, D extends EngineDay> {
   near: S;
+  designator?: (s: S) => string;
   crossingRunway?: (plane: PlaneState<S, E>) => S;
   physical: (strip: S) => string;
   parallel: (strip: S) => S | undefined;
@@ -379,7 +380,15 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
     const wind = 'wind ' + digits(heading) + ' at ' + digits(speed) + ' knots';
     if (o === 'depart') return wind + ', ' + line;
     if (o === 'clear') return line + ', ' + wind;
-    if (o === 'continue') return 'runway ' + runwayWords(p.strip) + ', ' + line + ', ' + wind;
+    if (o === 'continue')
+      return (
+        'runway ' +
+        runwayWords(this.rules.designator?.(p.strip) ?? p.strip) +
+        ', ' +
+        line +
+        ', ' +
+        wind
+      );
     return line;
   }
   phrase(p: PlaneState<S, E>, o: Order): string {

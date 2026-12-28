@@ -1,8 +1,9 @@
+import { kix, kixRunways } from '../content/airports/kansai';
 import { physicalStrip, type Plane } from './operations';
 import { approachSpeed, circuitDuration, normalSpeed, finalSeconds, miles } from './engine';
 export { normalSpeed, finalSeconds, returnSeconds, circuitSeconds, miles } from './engine';
-import { runways } from '../content/airports/rjoo';
-export { runways } from '../content/airports/rjoo';
+import { runways as itmRunways } from '../content/airports/rjoo';
+export const runways = kix ? kixRunways : itmRunways;
 
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const clamp = (t: number): number => Math.min(1, Math.max(0, t));
@@ -43,7 +44,7 @@ export function approach(p: Plane, t: number): Pose {
     previous = runways[physicalStrip(p.strip) === '32L' ? '32R' : '32L'],
     direction = target.direction;
   // Quintic side-step with zero lateral velocity and bank at both ends.
-  const duration = 52,
+  const duration = kix ? 125 : 52,
     u = clamp((t - p.shiftedAt) / duration);
   const blend = u ** 3 * (10 - 15 * u + 6 * u * u);
   const dz = target.z - previous.z;

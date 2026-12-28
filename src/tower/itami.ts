@@ -1,3 +1,4 @@
+import { kix, kixSpots, kixSigns, kixExit } from '../content/airports/kansai';
 import { fromPoints, taxiProgress, point, type Curve } from '../content/airports/ground-curve';
 import { clamp, smooth, mix, runways, level, flying, type Pose } from './flightpath';
 export { clamp, smooth, mix, runways, type Pose } from './flightpath';
@@ -23,11 +24,31 @@ export type { XY } from '../content/airports/types';
 import type { XY } from '../content/airports/types';
 import { activeAirport } from '../content/airports';
 import { lengths } from '../content/aircraft/catalog';
-import { spots, hold, line, exit, crossEnd, returnStop } from '../content/airports/rjoo';
+import {
+  spots as itmSpots,
+  hold,
+  line,
+  exit as itmExit,
+  crossEnd,
+  returnStop,
+} from '../content/airports/rjoo';
 export { lengths, spans } from '../content/aircraft/catalog';
-export { spots, hold, line, signs, apronAircraft } from '../content/airports/rjoo';
+import { signs as itmSigns, apronAircraft as parked } from '../content/airports/rjoo';
+export { hold, line };
+export const spots = kix ? kixSpots : itmSpots,
+  signs = kix ? kixSigns : itmSigns,
+  apronAircraft = kix
+    ? ([
+        [12, 'B788', 'ANA'],
+        [13, 'B738', 'JAL'],
+        [31, 'B788', 'JAL'],
+        [33, 'B738', 'ANA'],
+      ] as const)
+    : parked;
+const exit = kix ? kixExit : itmExit;
 
 export interface Airport {
+  islands?: XY[][];
   taxi: [string, XY[]][];
   edges: XY[][];
   parking: [string, XY[]][];
@@ -38,7 +59,7 @@ export interface Airport {
   hold: XY[][];
 }
 export const strips: Strip[] = ['32L', '32R'];
-export const tower = activeAirport.tower;
+export const tower: XY = kix ? [2000, 1300] : activeAirport.tower;
 export const distance = (a: XY, b: XY): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const lerp = (a: XY, b: XY, t: number): XY => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
 export function stand(spot: number, type: Aircraft): XY {
@@ -88,6 +109,7 @@ export function inspectionPose(game: Tower): Inspection | undefined {
 function pushLine(p: Plane): XY[] {
   const [a, b] = spots[p.spot]!;
   const gate = stand(p.spot, p.type);
+  if (kix) return [gate, [a[0], 1840], [a[0] + 30, 1880], [a[0] + 85, 1880]];
   const axis = lerp(a, b, (507 - a[1]) / (b[1] - a[1]));
   // On the piers the leads converge before reaching the apron taxilane.
   const x = p.spot === 19 ? 2458 : p.spot === 15 ? 2220 : p.spot === 14 ? 2127 : 2369;
@@ -136,6 +158,62 @@ const toApron: Record<string, XY[]> = {
 function groundPoints(p: Plane, phase: Phase): XY[] {
   const e = p.entry,
     lane = entryLane(p);
+  if (kix) {
+    const r = runways[p.strip],
+      d = r.direction,
+      z = r.z,
+      side = z === 0 ? 1 : -1;
+    const [ex, ez] = exit[p.strip],
+      x = spots[p.spot]![0][0],
+      turn = d === 1 ? 340 : 3660;
+    const push = pushLine(p);
+    switch (phase) {
+      case 'push':
+        return push;
+      case 'taxi':
+        return [
+          push.at(-1)!,
+          [x - 10, 1880],
+          [x - 90, 1920],
+          [x - 150, 2020],
+          [x - 150 - d * 30, 2120],
+          [turn + 70 * d, 2120],
+          [turn, 2150],
+          [turn, 2200],
+        ];
+      case 'lineup':
+        return [
+          [turn, 2200],
+          [turn, 2260],
+          [turn + 15 * d, 2290],
+          [turn + 40 * d, 2300],
+          [turn + 70 * d, 2300],
+        ];
+      case 'land':
+        return [
+          [r.touchdown, z],
+          [ex - 310 * d, z],
+          [ex - 180 * d, z + 25 * side],
+          [ex - 40 * d, z + 100 * side],
+          [ex, z + 140 * side],
+          [ex, ez],
+        ];
+      case 'park':
+        return z === 0
+          ? [[ex, ez], [ex, 250], [ex, 350], [x, 350], [x, 420], stand(p.spot, p.type)]
+          : [
+              [ex, ez],
+              [ex, 2040],
+              [3180, 2040],
+              [3180, 350],
+              [x, 350],
+              [x, 420],
+              stand(p.spot, p.type),
+            ];
+      default:
+        return [stand(p.spot, p.type), stand(p.spot, p.type)];
+    }
+  }
   const c = hold.C1;
   switch (phase) {
     case 'push':
@@ -372,7 +450,16 @@ export function pose(p: Plane, t: number): Pose {
     case 'returnWait':
       return level(...returnStop, -2.58);
     case 'exit':
-      return level(...exit[p.strip], physicalStrip(p.strip) === '32L' ? 2.37 : Math.PI);
+      return level(
+        ...exit[p.strip],
+        kix
+          ? runways[p.strip].z === 0
+            ? Math.PI
+            : 0
+          : physicalStrip(p.strip) === '32L'
+            ? 2.37
+            : Math.PI,
+      );
     case 'depart': {
       const roll = elapsed - (duration - timing.roll);
       return roll < 0 ? ground(p, 'lineup', elapsed, timing.lineup) : departure(p, roll);
@@ -387,8 +474,14 @@ export function pose(p: Plane, t: number): Pose {
 function departure(p: Plane, seconds: number): Pose {
   const [baseStart, baseZ] = line[p.entry],
     dir = runways[p.strip].direction,
-    start = dir === 1 ? baseStart : runways[p.strip].start + runways[p.strip].length - 55,
-    z = baseZ,
+    start = kix
+      ? dir === 1
+        ? 410
+        : 3590
+      : dir === 1
+        ? baseStart
+        : runways[p.strip].start + runways[p.strip].length - 55,
+    z = kix ? runways[p.strip].z : baseZ,
     rotation = p.type === 'E170' ? 32 : p.heavy ? 39 : 36;
   const speed = p.type === 'E170' ? 66 : 76;
   const groundRun = Math.min(rotation, seconds);
@@ -475,19 +568,23 @@ export function routeGuide(p: Plane, preview?: Order): XY[] {
     groundHold: p.heldPhase ? [p.heldPhase] : [],
     exit: ['park'],
   };
+  if (kix && planned)
+    planned = planned.filter((phase) => phase !== 'crossOut' && phase !== 'bravo');
   const path = (planned ?? phases[subject.phase] ?? []).flatMap(
     (phase) => curveFor(subject, phase).p,
   );
   if (!planned && ['hold', 'lineup', 'lined', 'depart'].includes(subject.phase))
     path.push(
-      ...(runways[subject.strip].direction === 1
-        ? [line[subject.entry]]
-        : [
-            [
-              runways[subject.strip].start + runways[subject.strip].length - 55,
-              runways[subject.strip].z,
-            ] as XY,
-          ]),
+      ...(kix
+        ? [[runways[subject.strip].direction === 1 ? 410 : 3590, 2300] as XY]
+        : runways[subject.strip].direction === 1
+          ? [line[subject.entry]]
+          : [
+              [
+                runways[subject.strip].start + runways[subject.strip].length - 55,
+                runways[subject.strip].z,
+              ] as XY,
+            ]),
       runways[subject.strip].direction === 1
         ? [runways[subject.strip].start + runways[subject.strip].length, runways[subject.strip].z]
         : [runways[subject.strip].start, runways[subject.strip].z],

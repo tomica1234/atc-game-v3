@@ -1,3 +1,4 @@
+import { kix, designator } from '../content/airports/kansai';
 import {
   duration,
   circuitDuration,
@@ -21,9 +22,10 @@ import {
 export function actionName(p: Plane, o: Order): string {
   if (o === 'cross' && !p.arriving) return 'C1 通過許可';
   if (o === 'cross') return runway(parallel(p.strip)) + ' 横断許可';
+  if (kix && o === 'taxi') return orders.taxi;
   if (o === 'taxi' && p.type === 'B738') return 'W2 経由で誘導';
-  if (o === 'change') return parallel(p.strip) + ' に変更';
-  if (o === 'reverse') return reciprocal(p.strip) + ' 方向に変更';
+  if (o === 'change') return designator(parallel(p.strip)) + ' に変更';
+  if (o === 'reverse') return designator(reciprocal(p.strip)) + ' 方向に変更';
   return orders[o];
 }
 export function urgent(p: Plane, game: Tower): boolean {
@@ -137,6 +139,7 @@ export function hint(p: Plane, g: Tower): string {
     case 'gate':
       return 'スポット ' + p.spot + ' からプッシュバックを許可しましょう。';
     case 'ready':
+      if (kix) return designator(p.strip) + 'の手前まで地上走行を指示します。';
       return (
         (p.heavy
           ? '787は滑走路端のW1を使います。'
@@ -165,12 +168,20 @@ export function hint(p: Plane, g: Tower): string {
     case 'taxi':
     case 'taxiQueue':
     case 'taxiC1':
+      if (kix)
+        return p.arriving
+          ? '滑走路を離れたらスポットへ誘導してください。'
+          : '滑走路手前で停止します。';
       return physicalStrip(p.strip) === '32L'
         ? 'C1で停止します。' +
             runway(parallel(p.strip)) +
             'の到着機を確認してから通過を許可しましょう。'
         : 'C1で停止します。点検予定と' + runway(p.strip) + 'の空きを確認しましょう。';
     case 'land':
+      if (kix)
+        return p.arriving
+          ? '滑走路を離れたらスポットへ誘導してください。'
+          : '滑走路手前で停止します。';
       return physicalStrip(p.strip) === '32L'
         ? 'W9から離脱後、C4で' + runway(parallel(p.strip)) + 'の横断許可を待ちます。'
         : 'C6から離脱後、スポット ' + p.spot + ' までの地上走行を指示します。';

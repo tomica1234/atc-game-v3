@@ -1,3 +1,4 @@
+import { kix } from '../content/airports/kansai';
 import { activeAirport, airportAsset, tileToWorld, worldToTile } from '../content/airports';
 import { rainfall, visibility } from './weather';
 import { parks } from './trees';
@@ -350,69 +351,79 @@ export function skyAndTerrain(
     scene.backgroundRotation.y = scene.environmentRotation.y = evening ? 1.22 : -0.7;
     changed();
   });
-  const meshes = districts(scene, quality, evening).catch((e: unknown): Coverage => {
-    console.warn('City mesh', e);
-    return () => false;
-  });
-  const planting = parks(scene, quality).then(changed);
-  const city = fetch(airportAsset(activeAirport, 'city.json'))
-    .then((r) => r.json())
-    .then(async (data) => {
-      if (evening) streetLights(scene, data as number[][]);
-      scene.add(
-        neighbourhood(data as Parameters<typeof neighbourhood>[0], evening, quality, await meshes),
-      );
-      changed();
+  let loadApproach: (() => Promise<void>) | undefined;
+  if (!kix) {
+    const meshes = districts(scene, quality, evening).catch((e: unknown): Coverage => {
+      console.warn('City mesh', e);
+      return () => false;
     });
-  const flat = new T.Mesh(
-    new T.PlaneGeometry(120000, 120000),
-    new T.MeshBasicMaterial({ color: '#7e8972' }),
-  );
-  flat.rotation.x = -Math.PI / 2;
-  flat.position.y = -2;
-  scene.add(flat);
-  const compact = compactTextures(quality);
-  const max = quality === 'lite' ? 1536 : compact ? 2048 : 4096;
-  const terrain = Promise.all([
-    tiles('heights', 1024),
-    tiles('kansai', 2048),
-    quality === 'lite'
-      ? tiles('airfield', 1536)
-      : tiles('detail', compact ? 2048 : quality === 'auto' ? 3072 : 4096),
-    tiles('osaka', max),
-  ]).then(([dem, base, near, mid]) => {
-    const result = relief(dem, base, near, mid, quality, evening);
-    photo = result.earth.material;
-    scene.add(result.earth);
-    flat.position.y = -150;
-    changed();
-    return result;
-  });
-  void Promise.allSettled([hdr, city, terrain, planting]).then((results) => {
-    for (const r of results) if (r.status === 'rejected') console.warn('Airport scenery', r.reason);
-  });
+    const planting = parks(scene, quality).then(changed);
+    const city = fetch(airportAsset(activeAirport, 'city.json'))
+      .then((r) => r.json())
+      .then(async (data) => {
+        if (evening) streetLights(scene, data as number[][]);
+        scene.add(
+          neighbourhood(
+            data as Parameters<typeof neighbourhood>[0],
+            evening,
+            quality,
+            await meshes,
+          ),
+        );
+        changed();
+      });
+    const flat = new T.Mesh(
+      new T.PlaneGeometry(120000, 120000),
+      new T.MeshBasicMaterial({ color: '#7e8972' }),
+    );
+    flat.rotation.x = -Math.PI / 2;
+    flat.position.y = -2;
+    scene.add(flat);
+    const compact = compactTextures(quality);
+    const max = quality === 'lite' ? 1536 : compact ? 2048 : 4096;
+    const terrain = Promise.all([
+      tiles('heights', 1024),
+      tiles('kansai', 2048),
+      quality === 'lite'
+        ? tiles('airfield', 1536)
+        : tiles('detail', compact ? 2048 : quality === 'auto' ? 3072 : 4096),
+      tiles('osaka', max),
+    ]).then(([dem, base, near, mid]) => {
+      const result = relief(dem, base, near, mid, quality, evening);
+      photo = result.earth.material;
+      scene.add(result.earth);
+      flat.position.y = -150;
+      changed();
+      return result;
+    });
+    void Promise.allSettled([hdr, city, terrain, planting]).then((results) => {
+      for (const r of results)
+        if (r.status === 'rejected') console.warn('Airport scenery', r.reason);
+    });
 
+    loadApproach = async (): Promise<void> => {
+      const { enhance, ground } = await terrain;
+      const limit = quality === 'fine' ? 3328 : compact ? 1612 : 2600;
+      const image = async (name: string, layer: 0 | 1): Promise<void> => {
+        enhance(layer, await tiles(name, limit));
+        changed();
+      };
+      const parts = await Promise.allSettled([
+        image('approach', 0),
+        image('downtown', 1),
+        districts(scene, quality, evening, ground).then(changed),
+      ]);
+      for (const p of parts)
+        if (p.status === 'rejected') console.warn('Approach scenery', p.reason);
+    };
+  } else void hdr.catch(() => {});
   const skyTone = new T.Color(evening ? '#ebd7d6' : '#ffffff'),
     nightSky = new T.Color('#7893cd');
   const groundTone = new T.Color('#c5b29f'),
     nightGround = new T.Color('#646c8a');
-  let approachRequested = false;
-  const loadApproach = async (): Promise<void> => {
-    const { enhance, ground } = await terrain;
-    const limit = quality === 'fine' ? 3328 : compact ? 1612 : 2600;
-    const image = async (name: string, layer: 0 | 1): Promise<void> => {
-      enhance(layer, await tiles(name, limit));
-      changed();
-    };
-    const parts = await Promise.allSettled([
-      image('approach', 0),
-      image('downtown', 1),
-      districts(scene, quality, evening, ground).then(changed),
-    ]);
-    for (const p of parts) if (p.status === 'rejected') console.warn('Approach scenery', p.reason);
-  };
+  let approachRequested = kix;
   return (progress, focusX) => {
-    if (!approachRequested && quality !== 'lite' && focusX < -670) {
+    if (loadApproach && !approachRequested && quality !== 'lite' && focusX < -670) {
       approachRequested = true;
       void loadApproach().catch((e: unknown) => console.warn('Approach scenery', e));
     }

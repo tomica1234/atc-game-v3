@@ -1,3 +1,4 @@
+import { kix, designator } from '../content/airports/kansai';
 import { surroundings, type Streets } from './geography';
 import { mapControls } from './map-controls';
 import {
@@ -37,8 +38,10 @@ export function chart(
   const base = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!,
     bg = base.getContext('2d')!;
-  let x = 1660,
-    z = 365,
+  const cx = kix ? 2000 : 1660,
+    cz = kix ? 1150 : 365;
+  let x = cx,
+    z = cz,
     w = 0,
     h = 0,
     dpr = 1,
@@ -47,15 +50,16 @@ export function chart(
     small = false,
     dirty = true;
   let terrain: Streets | undefined;
-  void surroundings()
-    .then((result) => {
-      terrain = result;
-      dirty = true;
-      changed();
-    })
-    .catch(() => {
-      /* The operational chart still works without the street layer. */
-    });
+  if (!kix)
+    void surroundings()
+      .then((result) => {
+        terrain = result;
+        dirty = true;
+        changed();
+      })
+      .catch(() => {
+        /* The operational chart still works without the street layer. */
+      });
   const hits: Hit[] = [];
   const px = (a: number): number => w / 2 + (a - x) * scale,
     py = (b: number): number => h / 2 + (b - z) * scale;
@@ -131,6 +135,7 @@ export function chart(
             1,
           );
       }
+      for (const polygon of data.islands ?? []) line(bg, polygon, '#294353', 0);
       if (terrain) {
         line(bg, terrain.park, '#48947526', 0);
         line(bg, terrain.river, '#5599bd82', Math.max(2, scale * 17));
@@ -203,7 +208,7 @@ export function chart(
           1,
           [7, 5],
         );
-        word(bg, strip, X + 4, Y - W / 2 - 17, 15, '#eff8ff');
+        word(bg, designator(strip), X + 4, Y - W / 2 - 17, 15, '#eff8ff');
         word(bg, endName, X + L - 8, Y - W / 2 - 17, 12, '#a0b9cc');
         if (scale > 0.15)
           word(bg, length.toLocaleString('en-US') + ' m', X + L * 0.5, Y, 10, '#cbdeea');
@@ -211,7 +216,11 @@ export function chart(
     }
     if (!small) {
       for (const [name, a, b] of signs) {
-        if (scale < 0.19 && !['C1', 'W1', 'W2', 'W9', 'C4', 'C6', 'A3', 'B2'].includes(name))
+        if (
+          !kix &&
+          scale < 0.19 &&
+          !['C1', 'W1', 'W2', 'W9', 'C4', 'C6', 'A3', 'B2'].includes(name)
+        )
           continue;
         if (
           scale < 0.37 &&
@@ -225,7 +234,7 @@ export function chart(
       }
       if (scale > 0.15) {
         word(bg, 'TWR', px(tower[0]), py(tower[1] + 55), 11, '#72dfc6');
-        word(bg, 'ITAMI', px(2170), py(782), 12, '#f4faff');
+        word(bg, kix ? 'KANSAI' : 'ITAMI', px(2170), py(782), 12, '#f4faff');
       }
       bg.fillStyle = '#76f1d7';
       bg.beginPath();
@@ -250,8 +259,8 @@ export function chart(
   }
   function bound(): void {
     const clamp = (n: number, r: number): number => Math.min(r, Math.max(-r, n));
-    x = 1660 + clamp(x - 1660, (1 - 1 / zoom) * 2080);
-    z = 365 + clamp(z - 365, (1 - 1 / zoom) * 833);
+    x = cx + clamp(x - cx, (1 - 1 / zoom) * 2080);
+    z = cz + clamp(z - cz, (1 - 1 / zoom) * (kix ? 1500 : 833));
     dirty = true;
     changed();
   }
@@ -292,13 +301,15 @@ export function chart(
         c.getContext('2d')!.scale(dpr, dpr);
       }
       if (mini) {
-        x = 1660;
-        z = 365;
+        x = cx;
+        z = cz;
         zoom = 1;
       }
       dirty = true;
     }
-    scale = Math.min(w / (small ? 3720 : 4000), h / (small ? 1210 : 1630)) * zoom;
+    scale =
+      Math.min(w / (kix ? 4600 : small ? 3720 : 4000), h / (kix ? 2950 : small ? 1210 : 1630)) *
+      zoom;
     if (dirty) drawBase();
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(base, 0, 0, w, h);

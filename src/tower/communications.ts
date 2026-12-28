@@ -1,3 +1,4 @@
+import { kix } from '../content/airports/kansai';
 import { createRadioSpeech } from '../rendering/audio/browser-speech';
 import type { RadioMessage } from '../core/radio/radio-message';
 import { seconds } from '../core/units/time';
@@ -28,6 +29,7 @@ export function radio(
   stop: () => void | undefined;
   focus: (callsign: string | undefined) => void;
 } {
+  const station = kix ? 'Kansai' : 'Osaka';
   const voice = createRadioSpeech();
   const reports = new Map<Plane, string>(),
     warned = new Set<Plane>();
@@ -141,7 +143,9 @@ export function radio(
         const minutes = Math.ceil((p.emergency.fuelDeadline - game.time) / 60);
         say(
           p,
-          'MAYDAY, MAYDAY, MAYDAY, FUEL. Osaka Tower, ' +
+          'MAYDAY, MAYDAY, MAYDAY, FUEL. ' +
+            station +
+            ' Tower, ' +
             p.id +
             ', fuel endurance ' +
             digits(minutes) +
@@ -173,7 +177,7 @@ export function radio(
               Math.ceil((p.emergency.fuelDeadline - game.time) / 60) +
               ' minutes, request immediate landing'
             : ''),
-        exit: 'runway ' + runway(parallel(p.strip)) + ' vacated',
+        exit: 'runway ' + runway(kix ? p.strip : parallel(p.strip)) + ' vacated',
         around: 'going around',
       };
       const text = line[phase];
@@ -181,7 +185,11 @@ export function radio(
       if (text)
         say(
           p,
-          (phase === 'gate' ? 'Osaka Ground, ' : phase === 'approach' ? 'Osaka Tower, ' : '') +
+          (phase === 'gate'
+            ? station + ' Ground, '
+            : phase === 'approach'
+              ? station + ' Tower, '
+              : '') +
             p.id +
             ', ' +
             text +

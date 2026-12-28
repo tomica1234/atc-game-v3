@@ -108,11 +108,14 @@ function drive(): T.Group {
 export function jetways(
   scene: T.Scene,
   game: Tower,
-): { connect: (path: XY[]) => boolean; animate: (t: number) => void } {
+): { connect: (path: XY[], spot?: number) => boolean; animate: (t: number) => void } {
   const update: ((t: number) => void)[] = [];
   const template = { tube: tunnel(), head: adapter(), truck: drive() };
-  function connect(path: XY[]): boolean {
-    const link = links.find(([, end]) => distance(path.at(-1)!, end) < 0.8);
+  function connect(path: XY[], spot?: number): boolean {
+    const link =
+      spot !== undefined
+        ? ([spot] as const)
+        : links.find(([, end]) => distance(path.at(-1)!, end) < 0.8);
     if (!link) return false;
     const [id] = link,
       plane = game.planes.find((p) => p.spot === id);

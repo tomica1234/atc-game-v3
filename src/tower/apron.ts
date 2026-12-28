@@ -1,6 +1,8 @@
+import { kix, designator } from '../content/airports/kansai';
 import * as T from 'three';
 import { verge, turfDetail } from './materials';
 import { Instances, seeded, Signage, Surface, texture } from './geometry';
+import { islands } from './kix';
 import { distance, lerp, runways, signs, spots, strips, type Airport, type XY } from './itami';
 import type { WetField } from './rain';
 import type { Quality } from './interface';
@@ -256,14 +258,15 @@ export function airfield(
     [-94, 155],
     [-96, -60],
   ];
-  grass.polygon(outline, -0.26);
+  if (kix) for (const island of islands) grass.polygon(island, -0.26);
+  else grass.polygon(outline, -0.26);
   const turf = pavement('aerial_grass_rock', '#a6c38e', quality);
   if (quality !== 'lite') turfDetail(turf);
   grass.place(scene, turf);
-  verge(scene, outline, turf, 37);
+  if (!kix) verge(scene, outline, turf, 37);
   // Service lanes continue underneath the piers, beyond the edge of the parking polygon.
-  slabs.rect(2133, 683, 888, 228, -0.145);
-  slabs.rect(2686, 692, 345, 318, -0.145);
+  if (!kix) slabs.rect(2133, 683, 888, 228, -0.145);
+  if (!kix) slabs.rect(2686, 692, 345, 318, -0.145);
   for (const p of data.apron) slabs.polygon(p, -0.12);
   for (const path of data.edges) {
     for (const stripe of [-0.165, 0.165]) yellow.ribbon(path, 0.155, -0.043, stripe);
@@ -283,13 +286,19 @@ export function airfield(
       if (l < 8 || (!ref && l < 50)) continue;
       for (let k = 0; k < l; k += 29) {
         const [x, z] = lerp(a, b, k / l);
-        if (Math.abs(z) < 34 || (x >= 1485 && Math.abs(z - 308) < 26) || z > 473) continue;
+        if (
+          kix
+            ? Math.abs(z) < 34 || Math.abs(z - 2300) < 34
+            : Math.abs(z) < 34 || (x >= 1485 && Math.abs(z - 308) < 26) || z > 473
+        )
+          continue;
         bulbs.push([x, 0.05, z, '#45ff9a']);
         if (l < 45 && k === 0) continue;
         for (const side of [-1, 1]) {
           const xx = x + ((b[1] - a[1]) / l) * (width * 0.5 + 1.2) * side,
             zz = z - ((b[0] - a[0]) / l) * (width * 0.5 + 1.2) * side;
-          if (zz > 430 || Math.abs(zz) < 32) continue;
+          if (kix ? Math.abs(zz - 2300) < 32 || Math.abs(zz) < 32 : zz > 430 || Math.abs(zz) < 32)
+            continue;
           posts.box(xx, 0.16, zz, 0.15, 0.4, 0.15, '#e5b741');
           bulbs.push([xx, 0.4, zz, '#2189ff']);
         }
@@ -431,7 +440,7 @@ export function airfield(
         posts.box(a, 0.085, b, 0.22, 0.33, 0.22, '#ffe59e');
       }
       const pos = side === 1 ? (n: number) => start + n : (n: number) => start + length - n;
-      const code = side === 1 ? id : endName;
+      const code = side === 1 ? designator(id) : endName;
       const threshold = width === 60 ? 16 : 12;
       for (let i = 0; i < threshold; i++) {
         const f = i - threshold / 2 + 0.5;
@@ -490,7 +499,7 @@ export function airfield(
   };
   wet?.surface(rim);
   shoulder.place(scene, rim);
-  if (quality !== 'lite') tyrePaths(marks, scene);
+  if (!kix && quality !== 'lite') tyrePaths(marks, scene);
   taxi.place(scene, asphalt);
   slabs.place(scene, concrete);
   strip.place(scene, asphalt);

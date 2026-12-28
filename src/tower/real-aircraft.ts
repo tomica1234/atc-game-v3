@@ -230,7 +230,7 @@ export function liveryForCallsign(callsign: string, type?: Aircraft): ViewerLive
   // The E170 in this fleet is J-AIR, including flights using JAL group callsigns.
   if (type === 'E170') return 'JAIR';
   if (callsign.startsWith('ANA')) return 'ANA';
-  if (callsign.startsWith('JAL')) return 'JAL';
+  if (callsign.startsWith('JAL') || callsign.startsWith('JL')) return 'JAL';
   return undefined;
 }
 

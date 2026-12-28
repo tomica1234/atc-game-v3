@@ -1,3 +1,4 @@
+import { kix } from '../content/airports/kansai';
 import { createSeededRandom } from '../core/rng/seeded-random';
 import type { Aircraft } from '../content/aircraft/catalog';
 import type { Day } from '../content/airports/rjoo';
@@ -43,7 +44,7 @@ export function makeRandomDay(seed: number): Day {
     limit: 1800,
     difficulty: random.nextInt(3, 4),
     randomSeed: seed >>> 0,
-    wind: [random.nextInt(290, 350), random.nextInt(4, 17)],
+    wind: [kix ? random.nextInt(40, 80) : random.nextInt(290, 350), random.nextInt(4, 17)],
     out,
     incoming,
     departures: Array.from({ length: departureCount }, () => random.pick(departures)!),

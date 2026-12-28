@@ -1,3 +1,5 @@
+import { kix } from '../content/airports/kansai';
+import { kansaiScene } from './kix';
 import { wetField } from './rain';
 import { rainfall } from './weather';
 import type { Observer } from './ambience';
@@ -37,7 +39,7 @@ export async function fieldView(
   onLoss: () => void,
 ): Promise<SceneView> {
   const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-label', '大阪国際空港 3Dビュー');
+  canvas.setAttribute('aria-label', kix ? '関西国際空港 3Dビュー' : '大阪国際空港 3Dビュー');
   const opts = {
     antialias: quality !== 'lite',
     alpha: false,
@@ -93,7 +95,7 @@ export async function fieldView(
     routeGroup.add(mesh);
   }
   const evening = game.day.hour >= 17,
-    morning = game.day.hour === 7;
+    morning = Math.floor(game.day.hour) === 7;
   const camera = new T.PerspectiveCamera(34, 1, 0.55, 62000);
   let dirty = true,
     width = 0,
@@ -149,12 +151,15 @@ export async function fieldView(
   };
   airfield(scene, data, quality, evening, wet);
   const apronStart = scene.children.length;
-  const updateTerminal = terminal(scene, data, game, evening);
-  groundServices(scene, evening);
+  const updateTerminal = kix
+    ? kansaiScene(scene, evening, game)
+    : terminal(scene, data, game, evening);
+  if (!kix) groundServices(scene, evening);
   const patrol = game.day.closure ? patrolVan(scene) : undefined;
-  void bank(scene, quality)
-    .then(refresh)
-    .catch((e: unknown) => console.warn('Senri river', e));
+  if (!kix)
+    void bank(scene, quality)
+      .then(refresh)
+      .catch((e: unknown) => console.warn('Senri river', e));
   const aircraft = fleet(scene, game, models);
   const showImpact = aircraftImpact(scene, models);
   wet?.reflect([sun, fill, ...scene.children.slice(apronStart)]);
@@ -242,6 +247,7 @@ export async function fieldView(
     const a = following || plane;
     if (following) aim.set(following.x, 1.56, following.z);
     else if (p && a) aim.set(a.x, a.alt + (p.heavy ? 6.4 : 4.15), a.z);
+    else if (kix) aim.set(2000, 2, 1150);
     else aim.set(1650, 2, 231);
     const narrow = Math.min(1, camera.aspect / 1.26);
     const forward = view === 6 ? plane : undefined;
@@ -259,7 +265,7 @@ export async function fieldView(
     } else if (view === 0 || following) {
       camera.fov = 33;
       const distance =
-        (following ? 18 : p ? lengths[p.type] * 1.64 : 2420) /
+        (following ? 18 : p ? lengths[p.type] * 1.64 : kix ? 5750 : 2420) /
         Math.min(1.25, camera.aspect / 1.38) /
         mag;
       const heading =
@@ -302,9 +308,9 @@ export async function fieldView(
       const clearance = 15.6 + 16.4 * smooth((z - 666) / 30);
       camera.position.y = Math.max(camera.position.y, terminalBlend * clearance);
     } else {
-      if (view === 1) camera.position.set(tower[0], 63.5, tower[1] - 10);
+      if (view === 1) camera.position.set(tower[0], kix ? 86 : 63.5, tower[1] - 10);
       else {
-        camera.position.set(-199.1, 5.1, 23);
+        camera.position.set(kix ? -206 : -199.1, 5.1, 23);
         if (!p?.arriving || !a || a.x > 1900 || a.x < -8500) aim.set(366, 8, 0);
       }
       const dist = camera.position.distanceTo(aim);

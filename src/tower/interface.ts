@@ -1,3 +1,4 @@
+import { kix } from '../content/airports/kansai';
 import { voicePicker, bindVoicePicker } from './voice-settings';
 // Shared cockpit controls. The paths are drawn on a 24-unit grid.
 const paths = {
@@ -48,8 +49,10 @@ export function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 export function hhmmss(hour: number, offset = 0): string {
-  const s = Math.max(0, Math.floor(offset));
-  return [hour + Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(pad).join(':');
+  const s = Math.max(0, Math.floor(offset + (hour % 1) * 3600));
+  return [Math.floor(hour) + Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]
+    .map(pad)
+    .join(':');
 }
 export type Quality = 'auto' | 'fine' | 'lite';
 
@@ -72,7 +75,7 @@ export interface Result {
   stars: number;
   points: number;
 }
-const prefix = 'skyport.itm.';
+const prefix = kix ? 'skyport.kix.' : 'skyport.itm.';
 export function read(name: string): unknown {
   try {
     return JSON.parse(localStorage.getItem(prefix + name) ?? 'null');

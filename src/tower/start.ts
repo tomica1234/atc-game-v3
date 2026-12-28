@@ -1,3 +1,4 @@
+import { kix } from '../content/airports/kansai';
 import { rushDays } from '../content/airports/rjoo';
 import type * as TowerDesk from './desk';
 import { gsap } from 'gsap';
@@ -28,7 +29,7 @@ export function guide(): string {
  <h3>${icon('departure')} 出発便</h3>
  <p>プッシュバック → 地上走行 → 離陸許可。到着便が近いときは滑走路手前で待機させます。「進入待機」は滑走路に入るだけなので、離陸許可も出してください。</p>
  <h3>${icon('arrival')} 到着便</h3>
- <p>8 NMの進入報告から着陸許可を出せます。「進入継続」だけでは着陸できず、接地15秒前に復行します。32Lからの到着機には、32Rを横断させてから駐機場への指示を出します。</p>
+ <p>8 NMの進入報告から着陸許可を出せます。「進入継続」だけでは着陸できず、接地15秒前に復行します。${kix ? '06Lから離脱したら駐機場への指示を出します。' : '32Lからの到着機には、32Rを横断させてから駐機場への指示を出します。'}</p>
  <h3>${icon('clock')} 時間と得点</h3>
  <p>出発準備から9分以内に離陸許可を出すと定刻扱いです。定刻の連続運航と短い地上待ちで加点されます。手が空いたら「次の交信」で時間を進められます。ヒントがオンのときは、着陸未許可の便が接地45秒前になると等速に戻ります。</p>
  <h3>機体の視点</h3>
@@ -41,6 +42,9 @@ export function guide(): string {
  <div class="keys"><kbd>Space</kbd>一時停止・再開<kbd>Tab</kbd>操作を移動<kbd>1 – 5</kbd>視点変更<kbd>6</kbd>機首前方<kbd>N</kbd>次の交信</div>`;
 }
 function sources(): string {
+  if (kix)
+    return `<h2>関西国際空港</h2><p>空港島・施設・誘導路・管制手順・機種はゲーム用に簡略化しています。実際の運航には使用できません。</p><p>朝の7便は<a href="https://www.kansai-airport.or.jp/en/search/flight">関空公式発着表</a>から抜粋。他のダイヤは架空です。</p><p><a href="./aircraft-preview/AIRCRAFT-CREDITS.md">機体モデル</a> ／ <a href="./environment/CREDITS.txt">環境素材</a></p>`;
+
   return `<h2>データと出典</h2>
  <p>伊丹空港の地形と施設を参考にしたゲームです。便名・運航ダイヤは架空です。経路、分離、管制手順はゲーム用に簡略化しています。実際の運航には使用できません。</p>
  <h3>空港・地図</h3>
@@ -85,7 +89,7 @@ export function boot(root: HTMLElement): void {
   if (randomStage >= 0) days[randomStage] = makeRandomDay(randomSeed);
   else {
     randomStage = days.length;
-    days.push(makeRandomDay(randomSeed), ...rushDays);
+    days.push(makeRandomDay(randomSeed), ...(kix ? [] : rushDays));
   }
   const scenarioUrl = (index: number): string => {
     const query = new URLSearchParams({ day: String(index) });
@@ -97,12 +101,13 @@ export function boot(root: HTMLElement): void {
     Math.min(days.length - 1, Number.parseInt(search.get('day') ?? '0', 10) || 0),
   );
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const photoIndex = (i: number): number => (i % photos.length) + 1;
+  const photoIndex = (i: number): number => (i % (kix ? 3 : photos.length)) + 1;
   const total = days.reduce((sum, _, i) => sum + best(i).stars, 0);
+  const photoPath = kix ? './kix/kix-' : './itm/itm-';
   const photosHtml = days
     .map(
       (_, i) =>
-        `<img alt="" class="backdrop shot-${i}" ${i === stage ? 'fetchpriority="high" src="./itm/itm-' + photoIndex(i) + '.jpg"' : ''}>`,
+        `<img alt="" class="backdrop shot-${i}" ${i === stage ? 'fetchpriority="high" src="' + photoPath + photoIndex(i) + '.jpg"' : ''}>`,
     )
     .join('');
   root.innerHTML = `<main class="home">
@@ -114,9 +119,9 @@ export function boot(root: HTMLElement): void {
     <button id="fullscreen" class="tool"></button>
   </div></header>
   <section class="hero">
-    <div class="airport-code"><b>ITM</b><span>RJOO</span><i></i>OSAKA / JAPAN <a href="./kix/" style="color:#ffcf76;letter-spacing:0;white-space:nowrap">関空 KIX ↗</a></div>
-    <h1>大阪国際空港</h1>
-    <div class="english">OSAKA INTERNATIONAL AIRPORT <span> / </span> ITAMI</div>
+    <div class="airport-code">${kix ? '<b>KIX</b><span>RJBB</span>' : '<b>ITM</b><span>RJOO</span>'}<i></i>OSAKA / JAPAN <a href="${kix ? './' : './kix/'}" style="color:#ffcf76;letter-spacing:0;white-space:nowrap">${kix ? '伊丹 ITM' : '関空 KIX'} ↗</a></div>
+    <h1>${kix ? '関西国際空港' : '大阪国際空港'}</h1>
+    <div class="english">${kix ? 'KANSAI INTERNATIONAL AIRPORT <span> / </span> OSAKA' : 'OSAKA INTERNATIONAL AIRPORT <span> / </span> ITAMI'}</div>
     <div class="briefing" aria-live="polite"><h2 id="mission"></h2><p id="brief"></p></div>
     <div class="start-actions"><button class="primary" id="start">${icon('play')} 管制を開始 ${icon('arrow')}</button>
     <button id="continue" hidden></button><button id="reroll" hidden>🎲 別の組み合わせ</button></div>
@@ -131,10 +136,10 @@ export function boot(root: HTMLElement): void {
        const record = best(i);
        const difficulty = d.difficulty ?? [1, 2, 2, 3, 3, 4][i] ?? 4;
        return `<button class="mission ${d.randomSeed !== undefined ? 'random' : ''}" aria-pressed="${i === stage}">
-       <img src="./itm/itm-${photoIndex(i)}-sm.jpg" alt="">
+       <img src="${photoPath}${photoIndex(i)}-sm.jpg" alt="">
        <span class="number">${pad(i + 1)}</span><span class="difficulty" aria-label="難易度 ${difficulty} / 4">${Array.from({ length: 4 }, (_, k) => `<i class="${k < difficulty ? 'lit' : ''}"></i>`).join('')}</span>
        <b>${d.randomSeed !== undefined ? '🎲 ' : ''}${d.title}</b>
-       <span class="when">${icon(d.hour >= 17 ? 'sunset' : d.rain ? 'rain' : 'sun')}${pad(d.hour)}:00 <em></em> ${d.out.length + d.incoming.length} 便</span>
+       <span class="when">${icon(d.hour >= 17 ? 'sunset' : d.rain ? 'rain' : 'sun')}${hhmmss(d.hour).slice(0, 5)} <em></em> ${d.out.length + d.incoming.length} 便</span>
        ${record.stars ? `<span class="medals">${icon('star').repeat(record.stars)}</span>` : ''}
      </button>`;
      })
@@ -225,7 +230,7 @@ export function boot(root: HTMLElement): void {
         );
     };
     active.onload = reveal;
-    if (!active.hasAttribute('src')) active.src = './itm/itm-' + photoIndex(stage) + '.jpg';
+    if (!active.hasAttribute('src')) active.src = photoPath + photoIndex(stage) + '.jpg';
     if (active.complete) reveal();
     if (!initial || stage === randomStage) history.replaceState(null, '', scenarioUrl(stage));
   }

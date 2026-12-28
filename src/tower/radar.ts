@@ -1,3 +1,4 @@
+import { kix } from '../content/airports/kansai';
 import { activeAirport, airportAsset } from '../content/airports';
 import { mapControls } from './map-controls';
 import { pose, runways, strips, type XY } from './itami';
@@ -39,7 +40,7 @@ export function radar(
     dy = 0;
   const targets: Hit[] = [];
   // The UTM direction of 32L. Both map and aircraft use the same metric origin.
-  let axis: XY = [-0.710012, 0.7041895];
+  let axis: XY = kix ? [0.819, 0.574] : [-0.710012, 0.7041895];
   const origin = -9300;
   function pos(x: number, z: number): XY {
     const [c, s] = axis;
@@ -48,15 +49,16 @@ export function radar(
       height / 2 + 12 + (-(x - origin) * s + z * c + dy) * scale,
     ];
   }
-  void fetch(airportAsset(activeAirport, 'radar.json'))
-    .then(async (r) => {
-      if (!r.ok) return;
-      coast = (await r.json()) as Coast;
-      axis = coast.axis;
-      dirty = true;
-      changed();
-    })
-    .catch(() => {}); // Range circles and tracks remain usable offline.
+  if (!kix)
+    void fetch(airportAsset(activeAirport, 'radar.json'))
+      .then(async (r) => {
+        if (!r.ok) return;
+        coast = (await r.json()) as Coast;
+        axis = coast.axis;
+        dirty = true;
+        changed();
+      })
+      .catch(() => {}); // Range circles and tracks remain usable offline.
 
   function segment(path: XY[], color: string, size: number, dash: number[] = []): void {
     bg.beginPath();
@@ -160,10 +162,10 @@ export function radar(
     }
     const [fx, fy] = pos(runways['32L'].touchdown - 8 * nm, 0);
     if (width > 540 || zoom > 1.34) text(bg, '8 NM', fx - 9, fy + 11, ink, 11, 'right');
-    text(bg, 'RJOO', x - 14, y + 9, '#f2f8fa', 12, 'right');
-    text(bg, '32L / 32R', x - 14, y + 24, '#99b8c8', 10, 'right');
+    text(bg, kix ? 'RJBB' : 'RJOO', x - 14, y + 9, '#f2f8fa', 12, 'right');
+    text(bg, kix ? '06L / 06R' : '32L / 32R', x - 14, y + 24, '#99b8c8', 10, 'right');
     if (width > 540) {
-      text(bg, 'OSAKA  /  ITAMI', 23, 92, '#7ab9c0', 11);
+      text(bg, kix ? 'OSAKA  /  KANSAI' : 'OSAKA  /  ITAMI', 23, 92, '#7ab9c0', 11);
       text(bg, '進入レーダー', 22, 115, '#e2edea', 17);
       text(bg, '距離環 2 NM　予測線 60 秒', 23, 138, '#8aaeb8', 11);
     }

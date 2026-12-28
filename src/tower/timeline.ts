@@ -1,3 +1,4 @@
+import { designator } from '../content/airports/kansai';
 import { timing, duration } from './operations';
 import { physicalStrip, type Tower, type Plane, type Strip } from './operations';
 
@@ -14,7 +15,7 @@ export function timeline(
     const row = document.createElement('div');
     row.className = 'track';
     const name = document.createElement('b');
-    name.textContent = strip;
+    name.textContent = designator(strip);
     const lane = document.createElement('div');
     row.append(name, lane);
     root.append(row);
@@ -36,7 +37,7 @@ export function timeline(
   const bars = game.planes.map((p) => {
     const bar = document.createElement('button');
     bar.onclick = () => select(p);
-    bar.innerHTML = `<strong><i></i><em>${p.id.slice(0, 3)}</em>${p.id.slice(3)}</strong>`;
+    bar.innerHTML = `<strong><i></i><em>${p.id.replace(/\d+$/, '')}</em>${p.id.replace(/^\D+/, '')}</strong>`;
     return { p, bar, detail: bar.querySelector('i')! };
   });
   return () => {
@@ -89,7 +90,7 @@ export function timeline(
           : waiting
             ? '離陸許可待ち'
             : '残り ' + duration(end - game.time));
-      bar.setAttribute('aria-label', strip + ' ' + bar.title);
+      bar.setAttribute('aria-label', designator(strip) + ' ' + bar.title);
     }
   };
 }

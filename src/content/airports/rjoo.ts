@@ -188,6 +188,7 @@ export interface Day {
   limit: number;
   difficulty?: number;
   randomSeed?: number;
+  scheduledArrivals?: { id: string; route: string }[];
   scheduledDepartures?: { id: string; route: string }[];
   out: number[];
   incoming: number[];
