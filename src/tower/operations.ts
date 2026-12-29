@@ -9,7 +9,7 @@ import {
 import { fukDays, fukRoutes, isFukInternationalCallsign } from '../content/airports/fukuoka';
 /** Osaka Itami, northwesterly operations. This is a game, not a procedure database. */
 import { approach, runways } from './flightpath';
-import { pose, spots } from './itami';
+import { apronAircraft, pose, spots } from './itami';
 import { spans } from '../content/aircraft/catalog';
 import { airConflict, groundConflict } from './collision';
 import {
@@ -78,6 +78,7 @@ export const labels: Record<Phase, string> = {
   taxiC1: 'C1 へ進行中',
   hold: '滑走路手前',
   depart: '離陸滑走中',
+  climb: '初期上昇・移管待ち',
   inbound: '進入中',
   final: '着陸許可済み',
   land: '着陸滑走中',
@@ -96,14 +97,20 @@ export const orders: Record<Order, string> = {
   reverse: '滑走路の向き変更',
   lineup: '進入待機',
   holdShort: '滑走路手前で待機',
+  clearance: 'デリバリー承認',
   push: 'プッシュバック許可',
   taxi: '地上走行許可',
   depart: '離陸許可',
+  handoff: 'デパーチャーへ移管',
+  turnLeft: '左旋回クライム',
+  turnRight: '右旋回クライム',
   continue: '進入継続',
   slow: '減速 130 kt',
   resumeSpeed: '通常進入速度に戻す',
   clear: '着陸許可',
   park: '駐機場へ誘導',
+  spotChange: '空きスポットへ変更',
+  expedite: '早期離脱・横断を督促',
   groundHold: 'その場で待機',
   resumeGround: '走行を再開',
   orbit: '右360°旋回待機',
@@ -135,6 +142,10 @@ export function taxiRoute(p: Plane): string {
   if (fuk) {
     const intl = p.spot >= 50;
     if (p.arriving) {
+      if (!intl && physicalStrip(p.strip) === '32L') {
+        const crossCode = p.strip === '32L' ? 'C2' : 'C8';
+        return (p.perimeterBypass ? 'PERIM · A' : crossCode + ' · A') + ' · SPOT ' + p.spot;
+      }
       return (physicalStrip(p.strip) === '32L' ? 'W3 · B' : 'E3 · A') + ' · SPOT ' + p.spot;
     }
     const code = fukEntryCode(p);
@@ -166,8 +177,8 @@ function makePlanes(day: Day): Plane[] {
   const itmDepSpots = [15, 17, 14, 18, 19];
   const fukDomArr = [2, 4, 6, 8, 9, 11, 12, 24, 26, 28, 30];
   const fukDomDep = [14, 16, 18, 20, 22];
-  const fukIntlArr = [50, 52, 54, 56, 58];
-  const fukIntlDep = [53, 57, 50, 54, 56];
+  const fukIntlArr = [50, 52, 54, 56];
+  const fukIntlDep = [53, 57, 58];
   let fukDomA = 0,
     fukDomD = 0,
     fukIntA = 0,
@@ -180,7 +191,8 @@ function makePlanes(day: Day): Plane[] {
         ? day.scheduledArrivals?.[index]
         : day.scheduledDepartures?.[index];
       const heavy = type === 'B788' || type === 'B77W';
-      const entry = kix || fuk ? 'C1' : heavy ? 'W1' : type === 'B738' ? 'W2' : 'C1';
+      const entry =
+        kix || fuk ? 'C1' : heavy ? 'W1' : type === 'B738' || type === 'A320' ? 'W2' : 'C1';
       const emergency = arriving
         ? day.emergencyArrivals?.find((item) => item.index === index)
         : undefined;
@@ -227,9 +239,24 @@ function makePlanes(day: Day): Plane[] {
               : fukSouth
                 ? '14L'
                 : '32R'
-            : heavy || (!arriving && type === 'B738')
+            : heavy || (!arriving && (type === 'B738' || type === 'A320'))
               ? '32L'
               : '32R',
+        ...(!arriving
+          ? {
+              squawk: [
+                ((index * 3 + 2) % 6) + 1,
+                (index * 5 + 1) % 8,
+                (index * 7 + 4) % 8,
+                (index * 3 + 5) % 8,
+              ].join(''),
+              sid: kix
+                ? ['KANSAI THREE', 'MAIKO FOUR', 'SHINODA TWO', 'TOMO THREE'][index % 4]!
+                : fuk
+                  ? ['FUKUOKA FOUR', 'IKI THREE', 'TSUSHIMA TWO', 'SAGA THREE'][index % 4]!
+                  : ['IKOMA THREE', 'KOYA FOUR', 'MIHO TWO'][index % 3]!,
+            }
+          : {}),
         groundWait: 0,
         ...(emergency
           ? {
@@ -265,10 +292,99 @@ function makePlanes(day: Day): Plane[] {
   );
 }
 
+const ROUTE_ENGLISH: Readonly<Record<string, string>> = {
+  東京羽田: 'Tokyo Haneda',
+  成田: 'Tokyo Narita',
+  新千歳: 'Sapporo Chitose',
+  那覇: 'Okinawa Naha',
+  福岡: 'Fukuoka',
+  仙台: 'Sendai',
+  大阪伊丹: 'Osaka Itami',
+  名古屋中部: 'Nagoya Centrair',
+  仁川: 'Seoul Incheon',
+  釜山: 'Busan',
+  台北: 'Taipei',
+  香港: 'Hong Kong',
+  上海: 'Shanghai',
+  シンガポール: 'Singapore',
+  バンコク: 'Bangkok',
+  ハノイ: 'Hanoi',
+  マニラ: 'Manila',
+  セブ: 'Cebu',
+  宮古島: 'Miyako',
+  石垣: 'Ishigaki',
+  宮崎: 'Miyazaki',
+  鹿児島: 'Kagoshima',
+  松山: 'Matsuyama',
+  高知: 'Kochi',
+  花巻: 'Hanamaki',
+  熊本: 'Kumamoto',
+  出雲: 'Izumo',
+  五島福江: 'Goto Fukue',
+  対馬: 'Tsushima',
+  天草: 'Amakusa',
+  ホノルル: 'Honolulu',
+  パリ: 'Paris',
+  ロンドン: 'London',
+  ドバイ: 'Dubai',
+  ドーハ: 'Doha',
+  イスタンブール: 'Istanbul',
+  チューリッヒ: 'Zurich',
+};
+
+function squawkWords(code: string): string {
+  return code
+    .split('')
+    .map((d) => digits(Number(d)))
+    .join(' ');
+}
+
+function headingWords(deg: number): string {
+  const norm = ((Math.round(deg) % 360) + 360) % 360 || 360;
+  return String(norm)
+    .padStart(3, '0')
+    .split('')
+    .map((d) => digits(Number(d)))
+    .join(' ');
+}
+
+function runwayMagneticHeading(s: Strip): number {
+  return kix
+    ? s === '32L' || s === '32R'
+      ? 56
+      : 236
+    : fuk
+      ? s === '32L' || s === '32R'
+        ? 340
+        : 160
+      : s === '32L' || s === '32R'
+        ? 320
+        : 140;
+}
+
+function departureContactPhrase(): string {
+  const station = kix ? 'Kansai' : fuk ? 'Fukuoka' : 'Osaka';
+  const freq = kix
+    ? 'one one niner decimal two'
+    : fuk
+      ? 'one one niner decimal six five'
+      : 'one one niner decimal five';
+  return station + ' Departure on ' + freq;
+}
+
 function phrase(p: Plane, o: Order): string {
   const name = runway(p.strip);
   const lane = 'Echo ' + digits(Number(entryLane(p)[1]));
   switch (o) {
+    case 'clearance':
+      return (
+        'cleared to ' +
+        (ROUTE_ENGLISH[p.route] ?? 'destination') +
+        ' via ' +
+        (p.sid ?? 'radar vectors').toLowerCase() +
+        ' departure, climb five thousand feet, squawk ' +
+        squawkWords(p.squawk ?? '2201')
+      );
     case 'push':
       return kix
         ? 'pushback approved, facing southwest'
@@ -282,6 +398,14 @@ function phrase(p: Plane, o: Order): string {
     case 'taxiW1':
     case 'taxiW2':
     case 'taxiC1':
+      if (fuk && o === 'far' && p.arriving) {
+        return (
+          'taxi to spot ' +
+          digits(p.spot) +
+          ' via perimeter taxiway, hold clear of runway ' +
+          runway(parallel(p.strip))
+        );
+      }
       if (fuk) {
         const code = fukEntryCode(p, o === 'taxiW2' ? 'W2' : p.entry);
         const word = (code.startsWith('E') ? 'Echo ' : 'Whiskey ') + digits(Number(code.slice(1)));
@@ -325,9 +449,15 @@ function phrase(p: Plane, o: Order): string {
         ? 'taxi via ' + lane + ', Alpha, hold short of Charlie one'
         : 'taxi to holding point runway ' + name + ' via ' + lane + ', Alpha, Charlie one';
     case 'cross':
-      return p.arriving
-        ? 'cross runway ' + runway(parallel(p.strip)) + ' at Charlie four'
-        : 'taxi to holding point runway ' + name + ' via Charlie one, Bravo, ' + names[p.entry];
+      if (p.arriving) {
+        const crossWay = fuk
+          ? p.strip === '32L'
+            ? 'Charlie two'
+            : 'Charlie eight'
+          : 'Charlie four';
+        return 'cross runway ' + runway(parallel(p.strip)) + ' at ' + crossWay;
+      }
+      return 'taxi to holding point runway ' + name + ' via Charlie one, Bravo, ' + names[p.entry];
     case 'change':
       return 'expect runway ' + name;
     case 'reverse':
@@ -338,6 +468,18 @@ function phrase(p: Plane, o: Order): string {
       return 'runway ' + name + ', line up and wait';
     case 'depart':
       return 'runway ' + name + ', cleared for takeoff';
+    case 'handoff':
+      return 'contact ' + departureContactPhrase() + ', good day';
+    case 'turnLeft':
+    case 'turnRight': {
+      const hdg = runwayMagneticHeading(p.strip) + (o === 'turnLeft' ? -30 : 30);
+      return (
+        (o === 'turnLeft' ? 'turn left' : 'turn right') +
+        ' heading ' +
+        headingWords(hdg) +
+        ', continue climb five thousand feet'
+      );
+    }
     case 'continue':
       return 'continue approach';
     case 'slow':
@@ -352,7 +494,11 @@ function phrase(p: Plane, o: Order): string {
           'taxi to spot ' +
           digits(p.spot) +
           ' via ' +
-          (physicalStrip(p.strip) === '32L' ? 'Whiskey three, Bravo' : 'Echo three, Alpha')
+          (physicalStrip(p.strip) === '32L'
+            ? p.spot < 40
+              ? 'Alpha'
+              : 'Whiskey three, Bravo'
+            : 'Echo three, Alpha')
         );
       if (kix)
         return (
@@ -364,6 +510,14 @@ function phrase(p: Plane, o: Order): string {
             : 'Papa, Lima, Romeo')
         );
       return 'taxi to spot ' + digits(p.spot) + ' via Alpha, ' + lane;
+    case 'spotChange':
+      return 'stand change, expect spot ' + digits(p.spot);
+    case 'expedite':
+      return p.phase === 'land'
+        ? 'expedite vacating runway ' + name
+        : p.phase === 'lineup'
+          ? 'expedite line up runway ' + name
+          : 'expedite crossing runway ' + runway(p.arriving ? parallel(p.strip) : '32R');
     case 'groundHold':
       return 'stop immediately, hold position';
     case 'resumeGround':
@@ -377,6 +531,32 @@ function phrase(p: Plane, o: Order): string {
 
 export function readbackPhrase(p: Plane, o: Order): string {
   switch (o) {
+    case 'clearance':
+      return (
+        'cleared to ' +
+        (ROUTE_ENGLISH[p.route] ?? 'destination') +
+        ' via ' +
+        (p.sid ?? 'radar vectors').toLowerCase() +
+        ' departure, five thousand feet, squawk ' +
+        squawkWords(p.squawk ?? '2201')
+      );
+    case 'handoff':
+      return 'contact ' + departureContactPhrase() + ', good day';
+    case 'turnLeft':
+    case 'turnRight':
+      return (
+        (o === 'turnLeft' ? 'left' : 'right') +
+        ' heading ' +
+        headingWords(runwayMagneticHeading(p.strip) + (o === 'turnLeft' ? -30 : 30))
+      );
+    case 'spotChange':
+      return 'expect spot ' + digits(p.spot);
+    case 'expedite':
+      return p.phase === 'land'
+        ? 'expediting vacating'
+        : p.phase === 'lineup'
+          ? 'expediting line up'
+          : 'expediting crossing';
     case 'holdShort':
       return 'holding short of runway ' + runway(p.strip);
     case 'continue':
@@ -416,14 +596,16 @@ function apronRouteConflict(
   p: Plane,
   o: Order,
 ): Plane | undefined {
-  const taxi = ['taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1'].includes(o);
-  if (!taxi && o !== 'park') return;
+  const perimeterArrival = fuk && p.arriving && p.phase === 'returnWait' && o === 'far';
+  const taxi = !perimeterArrival && ['taxi', 'far', 'taxiW1', 'taxiW2', 'taxiC1'].includes(o);
+  if (!taxi && o !== 'park' && !perimeterArrival) return;
   const phase = taxi ? 'taxi' : 'park';
   const moving: Plane = {
     ...p,
     phase,
     start: time,
     end: time + timing[phase],
+    ...(perimeterArrival ? { perimeterBypass: true } : {}),
     ...(taxi ? { entry: taxiEntry(p, o), taxiQueued: queueOccupied(planes, p) } : {}),
   };
   for (const q of planes) {
@@ -480,6 +662,32 @@ function crossingReason(planes: readonly Plane[], p: Plane): string {
   return '';
 }
 
+function alternateSpot(planes: readonly Plane[], time: number, p: Plane): number | undefined {
+  if (!p.arriving) return undefined;
+  const candidates = fuk
+    ? p.spot >= 50
+      ? [50, 52, 53, 54, 56, 57, 58]
+      : p.heavy
+        ? [6, 8, 9, 11, 12]
+        : [2, 4, 6, 8, 9, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
+    : kix
+      ? [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
+      : p.heavy
+        ? [7, 8, 11, 13]
+        : [7, 8, 10, 11, 12, 13, 16];
+  const busy = new Set<number>(apronAircraft.map(([spot]) => spot));
+  for (const q of planes) {
+    if (q === p) continue;
+    if (q.arriving || q.release > time || ['gate', 'push', 'ready'].includes(q.phase)) {
+      busy.add(q.spot);
+    }
+  }
+  const available = candidates.filter((s) => s !== p.spot && spots[s] && !busy.has(s));
+  if (!available.length) return undefined;
+  const higher = available.find((s) => s > p.spot);
+  return higher ?? available[0];
+}
+
 function taxiEntry(p: Plane, o: Order): Entry {
   return physicalStrip(p.strip) === '32R'
     ? 'C1'
@@ -491,7 +699,7 @@ function taxiEntry(p: Plane, o: Order): Entry {
           ? 'C1'
           : p.heavy
             ? 'W1'
-            : p.type === 'B738'
+            : p.type === 'B738' || p.type === 'A320'
               ? 'W2'
               : 'C1';
 }
@@ -500,18 +708,7 @@ function taxiEntry(p: Plane, o: Order): Entry {
 export const itamiRules: EngineRules<Strip, Entry, Day> = {
   near: '32R',
   designator,
-  runwayHeading: (s) =>
-    kix
-      ? s === '32L' || s === '32R'
-        ? 56
-        : 236
-      : fuk
-        ? s === '32L' || s === '32R'
-          ? 340
-          : 160
-        : s === '32L' || s === '32R'
-          ? 320
-          : 140,
+  runwayHeading: runwayMagneticHeading,
   physical: physicalStrip,
   parallel,
   reciprocal,
@@ -519,6 +716,8 @@ export const itamiRules: EngineRules<Strip, Entry, Day> = {
   approach: (p, t) => approach(p, t),
   phrase,
   labels,
+  climbSeconds: timing.climb,
+  alternateSpot,
   readyOptions: (p) =>
     physicalStrip(p.strip) === '32R'
       ? ['taxi', 'taxiC1', 'change', 'reverse']
@@ -559,7 +758,21 @@ export class Tower extends TowerEngine<Strip, Entry, Day> {
             taxiEntry: (_p, o) => (o === 'taxiW2' ? 'W2' : 'C1'),
             queueOccupied: () => false,
             afterTaxi: () => 'hold',
-            afterLand: () => 'exit',
+            afterLand: (p) =>
+              fuk && p.spot < 40 && physicalStrip(p.strip) === '32L' ? 'returnWait' : 'exit',
+            returnWaitOptions: () => (fuk ? ['cross', 'far'] : ['cross']),
+            crossingReason: (planes, p, time) =>
+              fuk &&
+              p.arriving &&
+              planes.some(
+                (a) =>
+                  a !== p &&
+                  a.spot < 40 &&
+                  (a.phase === 'exit' ||
+                    (a.phase === 'park' && !a.perimeterBypass && time - a.start < 32)),
+              )
+                ? '出口に先行機'
+                : '',
             apronReason: (planes, time, p, o) => {
               if (o === 'push') {
                 const px = spots[p.spot]![0][0];

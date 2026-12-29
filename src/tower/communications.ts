@@ -29,13 +29,27 @@ export function radio(
   rebuild: (restore: () => void) => void;
   stop: () => void | undefined;
   focus: (callsign: string | undefined) => void;
+  engineStatus: () => 'webgpu' | 'loading' | 'fallback';
 } {
+  type Channel = 'DLV' | 'GND' | 'TWR' | 'DEP';
+  const CHANNEL_NAME: Record<Channel, string> = {
+    DLV: 'Delivery',
+    GND: 'Ground',
+    TWR: 'Tower',
+    DEP: 'Departure',
+  };
   const station = kix ? 'Kansai' : fuk ? 'Fukuoka' : 'Osaka';
   const voice = createRadioSpeech();
   const reports = new Map<Plane, string>(),
     prefetched = new Set<string>(),
     warned = new Set<Plane>();
-  const replies: { at: number; p: Plane; text: string; ground: boolean }[] = [];
+  const replies: {
+    at: number;
+    p: Plane;
+    text: string;
+    channel: Channel;
+    role?: 'pilot' | 'readback' | 'atc';
+  }[] = [];
   let serial = 0;
   let focused: string | undefined;
   let reconstructing = false;
@@ -66,12 +80,12 @@ export function radio(
   function say(
     p: Plane,
     text: string,
-    ground: boolean,
+    channel: Channel,
     role: 'atc' | 'pilot' | 'readback' = 'pilot',
     at = game.time,
   ): void {
     const control = role === 'atc',
-      channel = ground ? 'Ground' : 'Tower';
+      channelName = CHANNEL_NAME[channel];
     const message: RadioMessage = {
       id: String(++serial),
       type: control
@@ -79,17 +93,19 @@ export function radio(
         : role === 'readback'
           ? 'PILOT_READBACK'
           : 'PILOT_REQUEST',
-      from: control ? channel : p.id,
-      to: control ? p.id : channel,
+      from: control ? channelName : p.id,
+      to: control ? p.id : channelName,
       text,
       acknowledged: role === 'readback',
       priority: p.emergency ? 'EMERGENCY' : 'NORMAL',
       atSeconds: seconds(at),
     };
     const row = document.createElement('button');
-    row.className = 'call ' + role + (p.emergency ? ' emergency' : '');
+    row.className =
+      'call ' + role + ' ch-' + channel.toLowerCase() + (p.emergency ? ' emergency' : '');
     row.title = '交信を再生';
-    row.innerHTML = `<span><b>${control ? (ground ? 'GND' : 'TWR') : p.id}</b> ${hhmmss(game.day.hour, at)} ${icon('repeat')}</span><span lang="en"></span>`;
+    const badge = control ? channel : `${p.id} <em class="ch-tag">${channel}</em>`;
+    row.innerHTML = `<span><b>${badge}</b> ${hhmmss(game.day.hour, at)} ${icon('repeat')}</span><span lang="en"></span>`;
     row.lastElementChild!.textContent = text;
     row.onclick = () => {
       if (!voice || options.muted || options.volume <= 0) {
@@ -101,7 +117,7 @@ export function radio(
     list.prepend(row);
     if (list.children.length > 50) list.lastElementChild?.remove();
     if (reconstructing) return;
-    if (p.id === focused) voice?.speak(message);
+    if (p.id === focused || options.allRadio) voice?.speak(message);
   }
   function prefetchOrder(p: Plane, o: Order): void {
     if (!voice || options.muted || options.volume <= 0 || p.id !== focused) return;
@@ -128,29 +144,61 @@ export function radio(
       atSeconds: seconds(game.time + 1.4),
     });
   }
+  function channelForOrder(o: Order): Channel {
+    if (o === 'clearance') return 'DLV';
+    if (
+      [
+        'push',
+        'taxi',
+        'far',
+        'taxiW1',
+        'taxiW2',
+        'taxiC1',
+        'park',
+        'spotChange',
+        'holdShort',
+        'groundHold',
+        'resumeGround',
+      ].includes(o)
+    )
+      return 'GND';
+    return 'TWR';
+  }
   function order(p: Plane, o: Order): void {
-    const ground = [
-      'push',
-      'taxi',
-      'far',
-      'taxiW1',
-      'taxiW2',
-      'taxiC1',
-      'park',
-      'holdShort',
-      'groundHold',
-      'resumeGround',
-    ].includes(o);
-    say(p, p.id + ', ' + game.instruction(p, o) + '.', ground, 'atc');
+    const channel = channelForOrder(o);
+    say(p, p.id + ', ' + game.instruction(p, o) + '.', channel, 'atc');
     const answer = readbackPhrase(p, o);
-    replies.push({ at: game.time + 1.4, p, text: answer + ', ' + p.id + '.', ground });
+    replies.push({ at: game.time + 1.4, p, text: answer + ', ' + p.id + '.', channel });
+    if (o === 'handoff') {
+      replies.push({
+        at: game.time + 3.4,
+        p,
+        text:
+          station +
+          ' Departure, ' +
+          p.id +
+          ', passing two thousand feet, climbing five thousand' +
+          (p.sid ? ', ' + p.sid.toLowerCase() + ' departure' : '') +
+          '.',
+        channel: 'DEP',
+        role: 'pilot',
+      });
+      replies.push({
+        at: game.time + 5.1,
+        p,
+        text: p.id + ', ' + station + ' Departure, radar contact, climb flight level one six zero.',
+        channel: 'DEP',
+        role: 'atc',
+      });
+      replies.sort((a, b) => a.at - b.at);
+    }
     if (o === 'continue') note(p.id + ' 進入継続。着陸許可は別に必要です');
     if (o === 'around') reports.set(p, 'around');
   }
   function update(): void {
     while (replies[0] && replies[0].at <= game.time) {
       const r = replies.shift()!;
-      say(r.p, r.text, r.ground, 'readback', r.at);
+      say(r.p, r.text, r.channel, r.role ?? 'readback', r.at);
     }
     for (const p of game.visible) {
       if (p.id === focused && voice && !options.muted && options.volume > 0) {
@@ -204,7 +252,7 @@ export function radio(
         reports.set(p, phase);
         warned.add(p);
         note(p.id + ' 未許可。接地15秒前に自動復行します');
-        say(p, p.id + ', confirm cleared to land.', false);
+        say(p, p.id + ', confirm cleared to land.', 'TWR');
       }
       if (phase === 'around') warned.delete(p);
       if (reports.get(p) === phase) continue;
@@ -226,7 +274,7 @@ export function radio(
             ' minutes, ' +
             digits(p.emergency.personsOnBoard) +
             ' persons on board, request immediate landing.',
-          false,
+          'TWR',
         );
         note(p.id + ' MAYDAY FUEL。燃料残り ' + minutes + ' 分、緊急着陸を要請');
         continue;
@@ -241,7 +289,7 @@ export function radio(
             ', critically ill passenger on board, ' +
             digits(p.emergency.personsOnBoard) +
             ' persons on board, request priority landing.',
-          false,
+          'TWR',
         );
         note(p.id + ' PAN-PAN MEDICAL。急病人発生、優先着陸を要請');
         continue;
@@ -252,12 +300,16 @@ export function radio(
         taxiQueue: 'holding short of Charlie one',
         taxiC1: 'taxiing to Charlie one',
         hold: 'ready for departure, runway ' + runway(p.strip),
+        climb:
+          'airborne, passing one thousand feet' +
+          (p.sid ? ', ' + p.sid.toLowerCase() + ' departure' : ''),
         crossWait: 'holding short of Charlie one',
         returnWait:
           'runway ' +
           runway(p.strip) +
           ' vacated, holding short of runway ' +
-          runway(parallel(p.strip)),
+          runway(parallel(p.strip)) +
+          (fuk ? ' at ' + (p.strip === '32L' ? 'Charlie two' : 'Charlie eight') : ''),
         approach:
           'eight mile final, runway ' +
           runway(p.strip) +
@@ -268,11 +320,17 @@ export function radio(
             : p.emergency?.type === 'medical'
               ? ', medical priority, request ambulance at stand'
               : ''),
-        exit: 'runway ' + runway(kix || fuk ? p.strip : parallel(p.strip)) + ' vacated',
+        exit:
+          fuk && p.spot < 40 && !p.perimeterBypass
+            ? 'runway ' +
+              runway(p.strip === '32L' || p.strip === '14R' ? parallel(p.strip) : p.strip) +
+              ' vacated'
+            : 'runway ' + runway(kix || fuk ? p.strip : parallel(p.strip)) + ' vacated',
         around: 'going around',
       };
       const text = line[phase];
-      const ground = phase === 'gate' || phase === 'ready' || phase === 'exit';
+      const channel: Channel =
+        phase === 'gate' || phase === 'ready' || phase === 'exit' ? 'GND' : 'TWR';
       if (text)
         say(
           p,
@@ -285,7 +343,7 @@ export function radio(
             ', ' +
             text +
             '.',
-          ground,
+          channel,
         );
       if (phase === 'approach') note(p.id + ' 8 NM　着陸許可を確認');
     }
@@ -298,10 +356,11 @@ export function radio(
     speaking: () => voice?.isSpeaking ?? false,
     rebuild,
     stop: () => voice?.cancel(),
+    engineStatus: () => voice?.engineStatus ?? 'fallback',
     focus: (callsign) => {
       if (focused === callsign) return;
       focused = callsign;
-      voice?.cancel();
+      if (!options.allRadio) voice?.cancel();
     },
   };
 }

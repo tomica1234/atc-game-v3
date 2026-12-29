@@ -123,8 +123,25 @@ export function jetways(
     const spec = airframe(type),
       origin = path.at(-2)!;
     const doorStation =
-      type === 'B77W' ? -15.35 : type === 'B788' ? -14.78 : type === 'E170' ? -13.89 : -14.1;
-    const radius = type === 'B77W' ? 3.1 : type === 'B788' ? 2.84 : type === 'E170' ? 1.47 : 1.84;
+      type === 'B77W'
+        ? -15.35
+        : type === 'B788'
+          ? -14.78
+          : type === 'A320'
+            ? -13.95
+            : type === 'E170'
+              ? -13.89
+              : -14.1;
+    const radius =
+      type === 'B77W'
+        ? 3.1
+        : type === 'B788'
+          ? 2.84
+          : type === 'A320'
+            ? 1.97
+            : type === 'E170'
+              ? 1.47
+              : 1.84;
     const [x, z] = stand(id, type),
       yaw = standYaw(id),
       cos = Math.cos(yaw),

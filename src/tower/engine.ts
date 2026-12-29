@@ -18,6 +18,7 @@ export type Phase =
   | 'taxiC1'
   | 'hold'
   | 'depart'
+  | 'climb'
   | 'inbound'
   | 'final'
   | 'land'
@@ -66,6 +67,16 @@ export interface PlaneState<S extends string, E extends string> {
   heldRate?: number;
   groundResume?: { at: number; elapsed: number; ramp: number };
   speedUpAt?: number;
+  squawk?: string;
+  sid?: string;
+  clearedDelivery?: boolean;
+  expedited?: boolean;
+  expediteAt?: number;
+  expediteEnd?: number;
+  climbStart?: number;
+  climbTurn?: -1 | 0 | 1;
+  climbTurnAt?: number;
+  perimeterBypass?: boolean;
 }
 export type Order =
   | 'far'
@@ -77,14 +88,20 @@ export type Order =
   | 'reverse'
   | 'lineup'
   | 'holdShort'
+  | 'clearance'
   | 'push'
   | 'taxi'
   | 'depart'
+  | 'handoff'
+  | 'turnLeft'
+  | 'turnRight'
   | 'continue'
   | 'slow'
   | 'resumeSpeed'
   | 'clear'
   | 'park'
+  | 'spotChange'
+  | 'expedite'
   | 'groundHold'
   | 'resumeGround'
   | 'orbit'
@@ -121,11 +138,22 @@ export interface EngineRules<S extends string, E extends string, D extends Engin
     plane: PlaneState<S, E>,
     order: Order,
   ) => string;
-  crossingReason: (planes: readonly PlaneState<S, E>[], plane: PlaneState<S, E>) => string;
+  crossingReason: (
+    planes: readonly PlaneState<S, E>[],
+    plane: PlaneState<S, E>,
+    time: number,
+  ) => string;
   queueOccupied: (planes: readonly PlaneState<S, E>[], plane: PlaneState<S, E>) => boolean;
   taxiEntry: (plane: PlaneState<S, E>, order: Order) => E;
   afterTaxi: (plane: PlaneState<S, E>) => 'crossWait' | 'hold';
   afterLand: (plane: PlaneState<S, E>) => 'returnWait' | 'exit';
+  climbSeconds?: number;
+  returnWaitOptions?: (plane: PlaneState<S, E>) => Order[];
+  alternateSpot?: (
+    planes: readonly PlaneState<S, E>[],
+    time: number,
+    plane: PlaneState<S, E>,
+  ) => number | undefined;
   crossOutDuration: (plane: PlaneState<S, E>) => number;
   changeSeconds: (plane: PlaneState<S, E>, strip: S) => number;
   nextGroundEvent: (
@@ -210,6 +238,7 @@ export const timing = {
   lineup: 20,
   roll: 45,
   depart: 65,
+  climb: 55,
   land: 55,
   deadline: 540,
   decision: 15,
@@ -301,7 +330,7 @@ export interface AircraftImpact {
   poses: readonly [Pose, Pose];
 }
 const collisionTick = 0.25;
-const airPhases: ReadonlySet<Phase> = new Set(['inbound', 'final', 'depart']);
+const airPhases: ReadonlySet<Phase> = new Set(['inbound', 'final', 'depart', 'climb']);
 export function airTrafficAt(p: FlightState, time: number): boolean {
   return (
     p.release <= time &&
@@ -321,6 +350,8 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   maxChain = 0;
   wakePenalties = 0;
   medicalBonus = 0;
+  deliveryBonus = 0;
+  handoffBonus = 0;
   endlessEnded = false;
   private windShiftNotified = false;
   private birdStrikeNotified = false;
@@ -353,6 +384,8 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
       this.delays =
       this.wakePenalties =
       this.medicalBonus =
+      this.deliveryBonus =
+      this.handoffBonus =
         0;
     this.windShiftNotified = false;
     this.birdStrikeNotified = false;
@@ -375,6 +408,16 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
       delete plane.pushEndedAt;
       delete plane.award;
       delete plane.delayReason;
+      delete plane.clearedDelivery;
+      delete plane.expedited;
+      delete plane.expediteAt;
+      delete plane.expediteEnd;
+      delete plane.climbStart;
+      delete plane.climbTurn;
+      delete plane.climbTurnAt;
+      delete plane.perimeterBypass;
+      delete plane.squawk;
+      delete plane.sid;
       Object.assign(plane, initial[i]);
     });
   }
@@ -496,10 +539,28 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
     const b = this.day.birdStrike;
     return !!b && this.time >= b[0] && start < b[1] && start + duration > b[0];
   }
+  alternateSpot(p: PlaneState<S, E>): number | undefined {
+    return this.rules.alternateSpot?.(this.planes, this.time, p);
+  }
   options(p: PlaneState<S, E>): Order[] {
     if (p.phase === 'ready') {
       const choices = this.rules.readyOptions(p);
       return choices.filter((o) => o !== 'change' || (!p.changed && this.rules.parallel(p.strip)));
+    }
+    if (p.phase === 'gate') {
+      const choices: Order[] = ['push'];
+      if (!p.clearedDelivery && p.sid) choices.push('clearance');
+      return choices;
+    }
+    if (p.phase === 'climb') {
+      const choices: Order[] = ['handoff'];
+      if (!p.climbTurn) choices.push('turnLeft', 'turnRight');
+      return choices;
+    }
+    if (p.phase === 'returnWait') {
+      const choices: Order[] = [...(this.rules.returnWaitOptions?.(p) ?? ['cross'])];
+      if (p.arriving && this.alternateSpot(p) !== undefined) choices.push('spotChange');
+      return choices;
     }
     const choices: Order[] = [...(actions[p.phase] ?? [])];
     if (p.phase === 'inbound') {
@@ -513,6 +574,16 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
       }
     }
     if (p.slowed && (p.phase === 'inbound' || p.phase === 'final')) choices.push('resumeSpeed');
+    if (p.phase === 'exit' && p.arriving && this.alternateSpot(p) !== undefined) {
+      choices.push('spotChange');
+    }
+    if (
+      !p.expedited &&
+      ['land', 'crossIn', 'crossOut', 'lineup'].includes(p.phase) &&
+      p.end - this.time > 8
+    ) {
+      choices.push('expedite');
+    }
     return choices;
   }
   reason(p: PlaneState<S, E>, o: Order): string {
@@ -525,6 +596,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
     if (o === 'resumeGround' && stopping(p, this.time)) return 'ブレーキ中';
     if (o === 'slow' && (p.slowed || left < 100)) return p.slowed ? '減速済み' : '進入終盤';
     if (o === 'change' && p.arriving && left < 180) return '変更期限を超過';
+    if ((o === 'turnLeft' || o === 'turnRight') && this.time - p.start < 2) return '初期上昇中';
     const apronReason = this.rules.apronReason(this.planes, this.time, p, o);
     if (apronReason) return apronReason;
     const strip = o === 'cross' ? this.crossingRunway(p) : p.strip;
@@ -539,7 +611,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
     if (o === 'cross' || o === 'depart' || o === 'lineup') {
       const d = runwayDuration(p, o);
       if (o === 'cross') {
-        const crossingReason = this.rules.crossingReason(this.planes, p);
+        const crossingReason = this.rules.crossingReason(this.planes, p, this.time);
         if (crossingReason) return crossingReason;
       }
       if (
@@ -552,7 +624,16 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   }
   command(p: PlaneState<S, E>, o: Order): boolean {
     if (this.reason(p, o)) return false;
-    const crash = ['groundHold', 'resumeGround'].includes(o)
+    const crash = [
+      'groundHold',
+      'resumeGround',
+      'clearance',
+      'handoff',
+      'turnLeft',
+      'turnRight',
+      'spotChange',
+      'expedite',
+    ].includes(o)
       ? undefined
       : this.collisionCheck?.(p, o);
     if (crash) {
@@ -562,6 +643,15 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
     }
     switch (o) {
       case 'far':
+        if (p.arriving && p.phase === 'returnWait') {
+          p.perimeterBypass = true;
+          this.set(p, 'park', timing.park);
+          break;
+        }
+        p.entry = this.rules.taxiEntry(p, o);
+        p.taxiQueued = this.queueOccupied(p);
+        this.set(p, 'taxi', timing.taxi);
+        break;
       case 'taxi':
       case 'taxiW1':
       case 'taxiW2':
@@ -657,9 +747,45 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
         delete p.heldRate;
         break;
       }
+      case 'clearance':
+        p.clearedDelivery = true;
+        this.deliveryBonus += 15;
+        this.points += 15;
+        this.events.push(
+          p.id +
+            ' デリバリー承認（' +
+            (p.sid ?? 'SID') +
+            ' / SQ ' +
+            (p.squawk ?? '2200') +
+            '） +15 pt',
+        );
+        break;
       case 'push':
         this.set(p, 'push', timing.push);
         p.pushEndedAt = p.end;
+        break;
+      case 'handoff':
+        this.handoffBonus += 25;
+        this.points += 25;
+        this.complete(p, 25);
+        break;
+      case 'turnLeft':
+      case 'turnRight':
+        p.climbTurn = o === 'turnLeft' ? -1 : 1;
+        p.climbTurnAt = this.time;
+        break;
+      case 'spotChange': {
+        const nextSpot = this.alternateSpot(p);
+        if (nextSpot === undefined) return false;
+        p.spot = nextSpot;
+        this.events.push(p.id + ' 到着スポットを SPOT ' + nextSpot + ' に変更');
+        break;
+      }
+      case 'expedite':
+        p.expedited = true;
+        p.expediteAt = this.time;
+        p.expediteEnd = p.end;
+        p.end = this.time + (p.end - this.time) / 1.45;
         break;
       case 'orbit':
         p.orbitPose = this.rules.approach(p, this.time);
@@ -675,6 +801,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
           this.events.push('後方乱気流　' + p.id + ' が ' + wake.id + ' の直後に離陸（-25 pt）');
         }
         const rollTime = p.phase === 'lined' ? timing.roll : timing.depart;
+        p.climbStart = this.time + (rollTime - timing.roll);
         this.set(p, 'depart', rollTime);
         if (p.heavy) {
           this.lastHeavy.set(this.rules.physical(p.strip), {
@@ -693,11 +820,14 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   private set(p: PlaneState<S, E>, phase: Phase, d = 0): void {
     p.groundWait = groundTime(p, this.time);
     delete p.groundResume;
+    delete p.expedited;
+    delete p.expediteAt;
+    delete p.expediteEnd;
     p.phase = phase;
     p.start = this.time;
     p.end = this.time + d;
   }
-  private complete(p: PlaneState<S, E>): void {
+  private complete(p: PlaneState<S, E>, handoffExtra = 0): void {
     this.set(p, 'done');
     if (!p.delay) {
       this.chain++;
@@ -712,8 +842,9 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
     this.events.push(
       p.id +
         ' 完了　+' +
-        p.award +
+        (p.award + handoffExtra) +
         ' pt' +
+        (handoffExtra ? '（DEP移管＋' + handoffExtra + '）' : '') +
         (med ? '（救急優先＋50）' : '') +
         '　地上待ち ' +
         Math.round(p.groundWait) +
@@ -760,7 +891,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
           p.eta - timing.decision - 5,
           p.eta - timing.decision,
         );
-      } else if (!p.arriving && !p.delay && p.phase !== 'depart')
+      } else if (!p.arriving && !p.delay && !['depart', 'climb'].includes(p.phase))
         candidates.push(p.eta - 60, p.eta - 10);
     }
     const next = Math.min(...candidates.filter((t) => t > this.time + 0.001));
@@ -889,6 +1020,13 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
               this.set(p, this.rules.afterTaxi(p));
               break;
             case 'depart':
+              if (this.rules.climbSeconds) {
+                this.set(p, 'climb', this.rules.climbSeconds);
+              } else {
+                this.complete(p);
+              }
+              break;
+            case 'climb':
             case 'park':
               this.complete(p);
               break;
@@ -912,7 +1050,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
           );
         } else if (
           !p.arriving &&
-          !['done', 'depart'].includes(p.phase) &&
+          !['done', 'depart', 'climb'].includes(p.phase) &&
           !p.delay &&
           this.time >= p.eta
         ) {

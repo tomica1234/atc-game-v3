@@ -272,6 +272,7 @@ export function radar(
         game.time >= p.release &&
         (p.phase === 'inbound' ||
           p.phase === 'final' ||
+          p.phase === 'climb' ||
           (p.phase === 'depart' && pose(p, game.time).alt > 1) ||
           (!p.arriving && p.phase === 'done' && game.time - p.end < 30)),
     );
@@ -304,14 +305,17 @@ export function radar(
         ctx.fillRect(u - 1.5, v - 1.5, 3, 3);
       }
       ctx.globalAlpha = 1;
-      if (p.arriving) {
+      if (p.arriving || p.phase === 'climb') {
         ctx.setLineDash([4, 3]);
         ctx.strokeStyle = color;
         ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.moveTo(X, Y);
         for (let k = 1; k <= 12; k++) {
-          const future = pose(p, Math.min(p.eta, game.time + 5 * k));
+          const future = pose(
+            p,
+            p.arriving ? Math.min(p.eta, game.time + 5 * k) : game.time + 5 * k,
+          );
           ctx.lineTo(...pos(future.x, future.z));
         }
         ctx.stroke();
@@ -388,7 +392,9 @@ export function radar(
         'right',
       );
       const state = !p.arriving
-        ? '上昇中'
+        ? p.phase === 'climb'
+          ? 'DEP移管待ち'
+          : '上昇中'
         : returning(p, game.time)
           ? '復行中'
           : p.phase === 'final'

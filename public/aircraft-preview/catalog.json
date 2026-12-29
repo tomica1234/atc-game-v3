@@ -15,7 +15,8 @@
     {
       "id": "A320",
       "file": "models/a320.glb",
-      "bytes": 1199839
+      "bytes": 1199839,
+      "bundled": true
     },
     {
       "id": "A321",
@@ -390,11 +391,12 @@
     {
       "model": "B738",
       "id": "KAL",
-      "name": "Korean Air",
-      "source": "FGMEMBERS/737-800",
-      "ref": "9126249dd0236479ad723f3e7c4c7139455c7d81",
+      "name": "大韓航空 / Korean Air",
+      "source": "YV3399/737-800YV",
+      "ref": "2bc7d18907d4b9037d6e2eb38df6e1ab6e217abe",
       "path": "Models/Liveries-800/KAL.png",
-      "slot": "_37-800_png_001",
+      "slot": "_37-800",
+      "file": "liveries/b738/kal.png",
       "quality": "source-texture"
     },
     {
@@ -1581,13 +1583,14 @@
     {
       "model": "A320",
       "id": "JST",
-      "name": "Jetstar",
-      "source": "FGMEMBERS/A320-family",
-      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
-      "path": "Models/Liveries/A320-JST.png",
-      "slot": "A320-NWA",
-      "candidate": true,
-      "quality": "unverified-uv"
+      "name": "ジェットスター・ジャパン / Jetstar Japan",
+      "source": "Bombbird2001/A320Family",
+      "ref": "f30d0f9c5d35072f1ffa0a45cd0dadcc3fe4a9e3",
+      "path": "Models/Liveries/A320/IAE/JA01JJ.png",
+      "slot": "image1",
+      "region": "JP",
+      "file": "liveries/a320/jst.png",
+      "quality": "source-texture"
     },
     {
       "model": "A320",
@@ -1614,13 +1617,13 @@
     {
       "model": "A320",
       "id": "CEB",
-      "name": "Cebu Pacific",
-      "source": "FGMEMBERS/A320-family",
-      "ref": "00038142d3443d7f4aec9410520df608e8ae7ba8",
-      "path": "Models/Liveries/A320-CEB.png",
-      "slot": "A320-NWA",
-      "candidate": true,
-      "quality": "unverified-uv"
+      "name": "セブパシフィック航空 / Cebu Pacific",
+      "source": "Bombbird2001/A320Family",
+      "ref": "f30d0f9c5d35072f1ffa0a45cd0dadcc3fe4a9e3",
+      "path": "Models/Liveries/A320/CFM/CEB.png",
+      "slot": "image1",
+      "file": "liveries/a320/ceb.png",
+      "quality": "source-texture"
     },
     {
       "model": "A320",
@@ -4469,20 +4472,14 @@
     {
       "model": "A320",
       "id": "ANA",
-      "name": "ANA",
-      "region": "JP",
-      "candidate": true,
-      "quality": "unverified-uv",
+      "name": "全日空 / ANA",
       "source": "Bombbird2001/A320Family",
       "ref": "f30d0f9c5d35072f1ffa0a45cd0dadcc3fe4a9e3",
       "path": "Models/Liveries/A320/CFM/ANA.png",
-      "slot": "A320-NWA",
-      "previousApproximation": {
-        "style": "ana",
-        "color": "#0874bc",
-        "tail": "#004f91",
-        "label": "ANA"
-      }
+      "slot": "image1",
+      "region": "JP",
+      "file": "liveries/a320/ana.png",
+      "quality": "source-texture"
     },
     {
       "model": "B737",
@@ -4841,6 +4838,7 @@
       "path": "Models/Liveries-800/JTA.png",
       "slot": "_37-800",
       "region": "JP",
+      "file": "liveries/b738/jta.png",
       "quality": "source-texture"
     },
     {
@@ -5177,6 +5175,87 @@
       "region": "JP",
       "file": "liveries/e170/j-air.png",
       "quality": "adapted-texture"
+    },
+    {
+      "model": "A320",
+      "id": "APJ",
+      "name": "ピーチ / Peach Aviation",
+      "source": "Bombbird2001/A320Family",
+      "ref": "f30d0f9c5d35072f1ffa0a45cd0dadcc3fe4a9e3",
+      "path": "Models/Liveries/A320/CFM/Blank.png",
+      "slot": "image1",
+      "region": "JP",
+      "file": "liveries/a320/apj.png",
+      "quality": "uv-paintkit"
+    },
+    {
+      "model": "A320",
+      "id": "VJC",
+      "name": "ベトジェットエア / VietJet Air",
+      "source": "Bombbird2001/A320Family",
+      "ref": "f30d0f9c5d35072f1ffa0a45cd0dadcc3fe4a9e3",
+      "path": "Models/Liveries/A320/CFM/Blank.png",
+      "slot": "image1",
+      "file": "liveries/a320/vjc.png",
+      "quality": "uv-paintkit"
+    },
+    {
+      "model": "A320",
+      "id": "SFJ",
+      "name": "スターフライヤー / StarFlyer",
+      "source": "Bombbird2001/A320Family",
+      "ref": "f30d0f9c5d35072f1ffa0a45cd0dadcc3fe4a9e3",
+      "path": "Models/Liveries/A320/CFM/Blank.png",
+      "slot": "image1",
+      "region": "JP",
+      "file": "liveries/a320/sfj.png",
+      "quality": "uv-paintkit"
+    },
+    {
+      "model": "B738",
+      "id": "SKY",
+      "name": "スカイマーク / Skymark Airlines",
+      "source": "YV3399/737-800YV",
+      "ref": "2bc7d18907d4b9037d6e2eb38df6e1ab6e217abe",
+      "path": "Models/Liveries-800/SKY.png",
+      "slot": "_37-800",
+      "region": "JP",
+      "file": "liveries/b738/sky.png",
+      "quality": "source-texture"
+    },
+    {
+      "model": "B738",
+      "id": "SNJ",
+      "name": "ソラシドエア / Solaseed Air",
+      "source": "YV3399/737-800YV",
+      "ref": "2bc7d18907d4b9037d6e2eb38df6e1ab6e217abe",
+      "path": "Models/Liveries-800/Blank.png",
+      "slot": "_37-800",
+      "region": "JP",
+      "file": "liveries/b738/snj.png",
+      "quality": "uv-paintkit"
+    },
+    {
+      "model": "B738",
+      "id": "JJA",
+      "name": "チェジュ航空 / Jeju Air",
+      "source": "YV3399/737-800YV",
+      "ref": "2bc7d18907d4b9037d6e2eb38df6e1ab6e217abe",
+      "path": "Models/Liveries-800/Blank.png",
+      "slot": "_37-800",
+      "file": "liveries/b738/jja.png",
+      "quality": "uv-paintkit"
+    },
+    {
+      "model": "B738",
+      "id": "TWB",
+      "name": "ティーウェイ航空 / T'way Air",
+      "source": "YV3399/737-800YV",
+      "ref": "2bc7d18907d4b9037d6e2eb38df6e1ab6e217abe",
+      "path": "Models/Liveries-800/Blank.png",
+      "slot": "_37-800",
+      "file": "liveries/b738/twb.png",
+      "quality": "uv-paintkit"
     }
   ]
 }

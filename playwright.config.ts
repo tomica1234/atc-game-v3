@@ -18,6 +18,9 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:5173/atc-game-v3/',
     viewport: { width: 1440, height: 900 },
     trace: 'retain-on-failure',
+    launchOptions: {
+      args: ['--mute-audio'],
+    },
   },
   webServer: {
     command: 'pnpm run dev --port 5173 --strictPort --host 127.0.0.1',

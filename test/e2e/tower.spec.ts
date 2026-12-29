@@ -501,6 +501,15 @@ test('renders Kansai 3D terminal, 06R inspection, intersection taxi and Osaka Ba
 test('supports Fukuoka (FUK) tab, Career rank modal, Custom Flight Builder, and hotkeys', async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
+        setTimeout(() => {
+          u.onend?.call(u, {} as SpeechSynthesisEvent);
+        }, 0);
+      };
+    }
+  });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('./');

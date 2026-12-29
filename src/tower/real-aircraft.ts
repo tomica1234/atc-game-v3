@@ -15,6 +15,16 @@ export type ViewerLivery =
   | 'ANA'
   | 'JAL'
   | 'JAIR'
+  | 'APJ'
+  | 'JST'
+  | 'VJC'
+  | 'SFJ'
+  | 'CEB'
+  | 'JTA'
+  | 'SKY'
+  | 'SNJ'
+  | 'JJA'
+  | 'TWB'
   | 'AFR'
   | 'BAW'
   | 'CPA'
@@ -33,9 +43,23 @@ interface PaintSlot {
 
 /** Local, pinned FlightGear textures that the aircraft viewer already offers. */
 const viewerLiveries: Partial<Record<Aircraft, Partial<Record<ViewerLivery, PaintSlot>>>> = {
+  A320: {
+    ANA: { file: 'liveries/a320/ana.png', slot: 'image1' },
+    APJ: { file: 'liveries/a320/apj.png', slot: 'image1' },
+    JST: { file: 'liveries/a320/jst.png', slot: 'image1' },
+    VJC: { file: 'liveries/a320/vjc.png', slot: 'image1' },
+    SFJ: { file: 'liveries/a320/sfj.png', slot: 'image1' },
+    CEB: { file: 'liveries/a320/ceb.png', slot: 'image1' },
+  },
   B738: {
     ANA: { file: 'liveries/b738/ana.png', slot: '_37-800' },
     JAL: { file: 'liveries/b738/jal.png', slot: '_37-800' },
+    JTA: { file: 'liveries/b738/jta.png', slot: '_37-800' },
+    SKY: { file: 'liveries/b738/sky.png', slot: '_37-800' },
+    SNJ: { file: 'liveries/b738/snj.png', slot: '_37-800' },
+    JJA: { file: 'liveries/b738/jja.png', slot: '_37-800' },
+    TWB: { file: 'liveries/b738/twb.png', slot: '_37-800' },
+    KAL: { file: 'liveries/b738/kal.png', slot: '_37-800' },
   },
   B788: {
     ANA: { file: 'liveries/b788/ana-standard.webp', slot: 'BOE' },
@@ -136,13 +160,14 @@ async function load(type: Aircraft, entry: PreviewModel): Promise<T.Group> {
       if (node.name === 'windows-light') node.visible = false;
     });
   }
-  if (type === 'B77W') {
+  if (type === 'B77W' || type === 'A320') {
+    const fallbackSlot = type === 'B77W' ? '77W-tex' : 'image1';
     source.traverse((node) => {
       if (!materialMesh(node)) return;
       const mats = Array.isArray(node.material) ? node.material : [node.material];
       for (const mat of mats) {
         if ('map' in mat && (mat as T.Material & { map: T.Texture | null }).map) {
-          mat.userData.paintSlot ||= '77W-tex';
+          mat.userData.paintSlot ||= fallbackSlot;
         }
       }
     });
@@ -277,11 +302,53 @@ const INTERNATIONAL_PREFIX_LIVERY: Readonly<Record<string, ViewerLivery>> = {
   UAE: 'UAE',
 };
 
+const A320_PREFIX_LIVERY: Readonly<Record<string, ViewerLivery>> = {
+  MM: 'APJ',
+  APJ: 'APJ',
+  GK: 'JST',
+  JJP: 'JST',
+  JQ: 'JST',
+  JST: 'JST',
+  VJ: 'VJC',
+  VJC: 'VJC',
+  '7G': 'SFJ',
+  SFJ: 'SFJ',
+  '5J': 'CEB',
+  CEB: 'CEB',
+  ANA: 'ANA',
+  NH: 'ANA',
+};
+
+const B738_PREFIX_LIVERY: Readonly<Record<string, ViewerLivery>> = {
+  NU: 'JTA',
+  JTA: 'JTA',
+  BC: 'SKY',
+  SKY: 'SKY',
+  '6J': 'SNJ',
+  SNJ: 'SNJ',
+  '7C': 'JJA',
+  JJA: 'JJA',
+  TW: 'TWB',
+  TWB: 'TWB',
+  KE: 'KAL',
+  KAL: 'KAL',
+  ANA: 'ANA',
+  NH: 'ANA',
+  JAL: 'JAL',
+  JL: 'JAL',
+};
+
 export function liveryForCallsign(callsign: string, type?: Aircraft): ViewerLivery | undefined {
   // The E170 in this fleet is J-AIR, including flights using JAL group callsigns.
   if (type === 'E170') return 'JAIR';
   if (type === 'DH8D') return 'ANA';
-  const prefix = /^[A-Z]+/.exec(callsign)?.[0] ?? '';
+  const prefix = /^(?:[0-9][A-Z]|[A-Z]+)/.exec(callsign)?.[0] ?? '';
+  if (type === 'A320') {
+    return A320_PREFIX_LIVERY[prefix] ?? 'APJ';
+  }
+  if (type === 'B738' && B738_PREFIX_LIVERY[prefix]) {
+    return B738_PREFIX_LIVERY[prefix];
+  }
   if (type === 'B77W' && INTERNATIONAL_PREFIX_LIVERY[prefix]) {
     return INTERNATIONAL_PREFIX_LIVERY[prefix];
   }

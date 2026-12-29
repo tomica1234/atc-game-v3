@@ -67,6 +67,7 @@ export default tseslint.config(
     files: [
       'scripts/reproject-aircraft-liveries.mjs',
       'scripts/create-e170-jair-livery.mjs',
+      'scripts/create-lcc-liveries.mjs',
       'scripts/repair-b788-window-textures.mjs',
     ],
     ...tseslint.configs.disableTypeChecked,

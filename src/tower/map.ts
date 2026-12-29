@@ -433,7 +433,7 @@ export function chart(
     if (selected && (preview || routeGuide(selected).length))
       line(
         ctx,
-        routeGuide(selected, preview),
+        routeGuide(selected, preview, game.alternateSpot(selected)),
         preview ? '#72e9df' : selected.arriving ? ice : gold,
         small ? 1.9 : preview ? 4.1 : 2.7,
         small ? [] : [7, 4],

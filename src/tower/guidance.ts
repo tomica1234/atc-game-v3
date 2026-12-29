@@ -24,13 +24,25 @@ import {
 } from './operations';
 
 export function actionName(p: Plane, o: Order): string {
+  if (o === 'far' && fuk && p.arriving) return '外周誘導路で迂回';
   if (o === 'cross' && !p.arriving) return 'C1 通過許可';
+  if (o === 'cross' && fuk)
+    return designator(parallel(p.strip)) + ' 横断許可（' + (p.strip === '32L' ? 'C2' : 'C8') + '）';
   if (o === 'cross') return runway(parallel(p.strip)) + ' 横断許可';
+  if (o === 'clearance') return 'デリバリー承認 (+15pt)';
+  if (o === 'handoff') return 'デパーチャーへ移管 (+25pt)';
+  if (o === 'spotChange') return '空きスポットへ変更';
+  if (o === 'expedite')
+    return p.phase === 'land'
+      ? '早期離脱を督促'
+      : p.phase === 'lineup'
+        ? '迅速進入を督促'
+        : '迅速横断を督促';
   if ((kix || fuk) && o === 'taxi')
     return '地上走行許可（' + (fuk ? fukEntryCode(p, 'C1') : kixEntryCode(p, 'C1')) + '）';
   if ((kix || fuk) && o === 'taxiW2')
     return (fuk ? fukEntryCode(p, 'W2') : kixEntryCode(p, 'W2')) + ' 短縮進入で誘導';
-  if (o === 'taxi' && p.type === 'B738') return 'W2 経由で誘導';
+  if (o === 'taxi' && (p.type === 'B738' || p.type === 'A320')) return 'W2 経由で誘導';
   if (o === 'change') return designator(parallel(p.strip)) + ' に変更';
   if (o === 'reverse') return designator(reciprocal(p.strip)) + ' 方向に変更';
   return orders[o];
@@ -40,21 +52,33 @@ export function urgent(p: Plane, game: Tower): boolean {
   if (p.emergency) return true;
   return (
     ((p.phase === 'inbound' && !returning(p, game.time)) ||
-      (!p.arriving && !p.delay && p.phase !== 'depart')) &&
+      (!p.arriving && !p.delay && !['depart', 'climb'].includes(p.phase))) &&
     p.eta - game.time <= 60
   );
 }
 export function waiting(p: Plane, game: Tower): boolean {
   if (p.phase === 'inbound') return onFinal(p, game.time);
-  return p.phase !== 'final' && game.options(p).length > 0;
+  if (['final', 'land', 'crossIn', 'crossOut', 'lineup'].includes(p.phase)) return false;
+  return game.options(p).length > 0;
 }
 function actionable(p: Plane, game: Tower): boolean {
   return game
     .options(p)
     .some(
       (o) =>
-        !['around', 'slow', 'resumeSpeed', 'change', 'continue', 'orbit'].includes(o) &&
-        !game.reason(p, o),
+        ![
+          'around',
+          'slow',
+          'resumeSpeed',
+          'change',
+          'continue',
+          'orbit',
+          'expedite',
+          'spotChange',
+          'turnLeft',
+          'turnRight',
+          'clearance',
+        ].includes(o) && !game.reason(p, o),
     );
 }
 export function nextRequest(game: Tower, selected: Plane | undefined): Plane | undefined {
@@ -78,6 +102,8 @@ export function status(p: Plane, game: Tower): string {
   if (p.phase === 'inbound')
     return onFinal(p, game.time) ? '着陸許可待ち' : p.continued ? '進入継続中' : '進入中';
   if (stopping(p, game.time)) return 'ブレーキ中';
+  if (p.phase === 'returnWait') return designator(parallel(p.strip)) + ' 横断待ち';
+  if (p.phase === 'crossIn') return designator(parallel(p.strip)) + ' 横断中';
   if (p.phase === 'depart' && p.end - game.time > timing.roll) return '滑走路へ進入中';
   return labels[p.phase];
 }
@@ -113,6 +139,7 @@ export function remaining(p: Plane, game: Tower): string {
     return '接地まで ' + duration(p.eta - game.time);
   if (p.phase === 'groundHold')
     return stopping(p, game.time) ? '停止に向けて減速中' : 'その場で待機中';
+  if (p.phase === 'climb') return '移管まで ' + duration(p.end - game.time);
   if (!p.arriving && p.phase !== 'depart')
     return p.delay
       ? '出発遅延　+' + duration(game.time - p.eta)
@@ -163,7 +190,13 @@ export function hint(p: Plane, g: Tower): string {
   if (next && !wait) return g.reason(p, next) + '。先行便の状況を確認しましょう。';
   switch (p.phase) {
     case 'gate':
-      return 'スポット ' + p.spot + ' からプッシュバックを許可しましょう。';
+      return p.clearedDelivery
+        ? 'デリバリー承認済み。スポット ' + p.spot + ' からプッシュバックを許可しましょう。'
+        : 'デリバリー承認（SID・SQUAWK付与で＋15pt）またはスポット ' +
+            p.spot +
+            ' からプッシュバックを許可しましょう。';
+    case 'climb':
+      return '離陸上昇中。デパーチャー（出域管制）へ移管すると＋25pt。平行滑走路や復行機と近いときは左右旋回クライムで進路を分離できます。';
     case 'ready':
       if (kix || fuk) {
         const entryFn = fuk ? fukEntryCode : kixEntryCode;
@@ -177,7 +210,7 @@ export function hint(p: Plane, g: Tower): string {
       return (
         (p.heavy
           ? '787は滑走路端のW1を使います。'
-          : p.type === 'B738'
+          : p.type === 'B738' || p.type === 'A320'
             ? 'W2ならW1より44秒早く到着します。'
             : '小型機は手前の32Rから離陸します。') + ' 誘導路では必要に応じて待機を指示できます。'
       );
@@ -190,7 +223,12 @@ export function hint(p: Plane, g: Tower): string {
           : '離陸許可でそのまま滑走を開始します。') + air
       );
     case 'returnWait':
-      return '32Rを横断してから、スポット ' + p.spot + ' へ案内します。';
+      return fuk
+        ? designator(parallel(p.strip)) +
+            ' の空きを見て中央誘導路で横断させるか、混雑・点検中は外周誘導路で迂回させてスポット ' +
+            p.spot +
+            ' へ案内します。'
+        : '32Rを横断してから、スポット ' + p.spot + ' へ案内します。';
     case 'crossWait':
       return 'C1から32Rの端を回り、B誘導路で' + p.entry + 'に向かいます。';
     case 'exit':

@@ -13,7 +13,7 @@ import {
 } from './vhf-radio-dsp';
 
 /** Keep fast-forward from building up minutes of stale radio traffic. */
-export const MAX_SPEECH_QUEUE = 4;
+export const MAX_SPEECH_QUEUE = 6;
 
 export interface BrowserRadioVoiceOptions {
   readonly muted: boolean;
@@ -37,7 +37,7 @@ function voiceIndexFor(callsign: string, voiceCount: number): number {
 
 /** Expand callsigns for speech while preserving their short form in the log and flight strips. */
 export function radioSpeechText(message: RadioMessage): string {
-  return message.text.replace(/\b[A-Z]{2,5}\d{1,4}[A-Z]?\b/g, (token) =>
+  return message.text.replace(/\b(?:[0-9][A-Z]|[A-Z]{2,5})\d{1,4}[A-Z]?\b/g, (token) =>
     token === message.from || token === message.to ? speakCallsign(token) : token,
   );
 }
@@ -216,6 +216,13 @@ export class NeuralRadioSpeech implements SpeechOutput {
 
   get isSpeaking(): boolean {
     return this.active !== null || this.fallback?.isSpeaking === true;
+  }
+
+  get engineStatus(): 'webgpu' | 'loading' | 'fallback' {
+    if (this.useBrowserOnly()) return 'fallback';
+    if (this.neural.status === 'ready') return 'webgpu';
+    if (this.neural.status === 'loading') return 'loading';
+    return 'fallback';
   }
 
   private useBrowserOnly(): boolean {

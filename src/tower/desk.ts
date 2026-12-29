@@ -138,7 +138,7 @@ export function openDesk(
    <div id="flights"></div>
  </aside>
  <section class="lanes"><h2>滑走路 <button id="inspect" disabled></button></h2><div id="timeline"></div></section>
- <section class="comms"><h2>${icon('radio')} 交信記録 <span>${kix ? 'TWR 118.2 ・ GND 121.6' : fuk ? 'TWR 118.4 ・ GND 121.7' : 'TWR 118.1 ・ GND 121.7'}</span><button id="history" title="交信記録を開く" aria-label="交信記録を開く">${icon('expand')}</button></h2><div id="log"></div></section>
+ <section class="comms"><h2>${icon('radio')} 交信記録 <span class="freqs">${kix ? 'DLV 121.65 ・ GND 121.6 ・ TWR 118.2 ・ DEP 119.2' : fuk ? 'DLV 121.65 ・ GND 121.7 ・ TWR 118.4 ・ DEP 119.65' : 'DLV 121.65 ・ GND 121.7 ・ TWR 118.1 ・ DEP 119.5'}</span><button id="radio-scope" type="button" aria-pressed="${options.allRadio}" title="無線音声の対象を切替（選択機のみ / 全便聴受）">${options.allRadio ? '全便聴受' : '選択機のみ'}</button><button id="history" title="交信記録を開く" aria-label="交信記録を開く">${icon('expand')}</button></h2><div id="log"></div></section>
  <section class="command">
    <div id="focus"></div><div id="hint"></div><div id="actions"></div>${reviewControls}
  </section>
@@ -187,9 +187,25 @@ export function openDesk(
   voice.focus(selected?.id);
   const sound = ambience(game, options);
   const alertChime = createAlertChime(options);
+  const syncRadioScope = (): void => {
+    const scopeBtn = button('radio-scope');
+    scopeBtn.textContent = options.allRadio ? '全便聴受' : '選択機のみ';
+    scopeBtn.setAttribute('aria-pressed', String(options.allRadio));
+  };
+  button('radio-scope').onclick = () => {
+    options.allRadio = !options.allRadio;
+    save('settings', options);
+    syncRadioScope();
+    note(
+      options.allRadio
+        ? '無線モニタ: 全便の交信を順番に音声再生します'
+        : '無線モニタ: 選択中の機体のみ音声再生します',
+    );
+  };
   const updateSound = (): void => {
     voice.configure();
     sound.activate();
+    syncRadioScope();
   };
   sound.activate();
   desk.addEventListener('pointerdown', sound.activate);
@@ -277,6 +293,7 @@ export function openDesk(
   const controls = (
     [
       'push',
+      'clearance',
       'taxi',
       'far',
       'taxiW1',
@@ -284,6 +301,9 @@ export function openDesk(
       'taxiC1',
       'cross',
       'depart',
+      'handoff',
+      'turnLeft',
+      'turnRight',
       'lineup',
       'holdShort',
       'clear',
@@ -293,6 +313,8 @@ export function openDesk(
       'orbit',
       'change',
       'park',
+      'spotChange',
+      'expedite',
       'groundHold',
       'resumeGround',
       'around',
@@ -360,14 +382,28 @@ export function openDesk(
   function focus(p: Plane | undefined): void {
     if (!p && view === 6) setView(0);
     button('nose-view').hidden = !p || (view !== 0 && view !== 6);
-    const k = p ? [p.id, p.phase, p.strip, p.entry].join('-') : 'none';
+    const k = p
+      ? [
+          p.id,
+          p.phase,
+          p.strip,
+          p.entry,
+          p.spot,
+          p.clearedDelivery ? '1' : '0',
+          p.climbTurn ?? 0,
+        ].join('-')
+      : 'none';
     if (k !== cache) {
       cache = k;
+      const xpdr =
+        p && !p.arriving && p.squawk
+          ? `<span class="xpdr-tag${p.clearedDelivery ? ' cleared' : ''}">SQ ${p.squawk}${p.sid ? ' · ' + p.sid.split(' ')[0] : ''}${p.clearedDelivery ? ' ✓' : ''}</span>`
+          : '';
       get('focus').innerHTML = p
         ? `<b class="ident ${p.arriving ? 'in' : 'out'}">${icon(p.arriving ? 'arrival' : 'departure')}${p.id}</b>
     <span class="route">${p.arriving ? p.route + ' ' + icon('arrow') + ' ' + airportShort : airportShort + ' ' + icon('arrow') + ' ' + p.route}</span>
     <span class="model">${aircraft[p.type]}${p.heavy ? ' <em class="heavy-tag">HEAVY</em>' : ''}</span>
-    <span class="bay">SPOT ${p.spot}</span><span class="strip-id">RWY ${designator(p.strip)}</span>
+    <span class="bay">SPOT ${p.spot}</span><span class="strip-id">RWY ${designator(p.strip)}</span>${xpdr}
     <button id="reverse-runway" class="runway-reverse" type="button">反対向きの滑走路へ</button>
     <span id="deadline"></span>
     <div class="realtime"><span id="activity"></span><span id="instruments"></span></div>`
@@ -425,7 +461,8 @@ export function openDesk(
         }
       };
     }
-    const canAct = p && possible.some((o) => !game.reason(p, o) && o !== 'around');
+    const canAct =
+      p && possible.some((o) => !game.reason(p, o) && !['around', 'expedite'].includes(o));
     if (p) {
       statusText('deadline', remaining(p, game));
       get('deadline').classList.toggle('urgent', urgent(p, game));
@@ -447,7 +484,19 @@ export function openDesk(
       const main =
         !focusOrder &&
         !reason &&
-        !['around', 'change', 'slow', 'resumeSpeed', 'continue', 'orbit'].includes(o);
+        ![
+          'around',
+          'change',
+          'slow',
+          'resumeSpeed',
+          'continue',
+          'orbit',
+          'clearance',
+          'turnLeft',
+          'turnRight',
+          'spotChange',
+          'expedite',
+        ].includes(o);
       if (main) focusOrder = true;
       b.disabled = !!reason;
       const risk = o === 'around' || game.risk(p, o);
@@ -893,7 +942,11 @@ export function openDesk(
           }
         };
         if (e.code === 'KeyC') {
-          triggerOrder(['clear', 'depart', 'push', 'taxi', 'cross', 'park'], true);
+          triggerOrder(['clear', 'depart', 'handoff', 'push', 'taxi', 'cross', 'park'], true);
+        } else if (e.code === 'KeyD') {
+          triggerOrder(['handoff', 'clearance']);
+        } else if (e.code === 'KeyE') {
+          triggerOrder(['expedite', 'spotChange']);
         } else if (e.code === 'KeyH') {
           triggerOrder(['groundHold', 'resumeGround', 'holdShort', 'lineup']);
         } else if (e.code === 'KeyS') {
@@ -992,7 +1045,7 @@ export function openDesk(
             'lineup',
             'lined',
           ].includes(selected.phase)
-          ? routeGuide(selected, previewOrder)
+          ? routeGuide(selected, previewOrder, game.alternateSpot(selected))
           : undefined
         : undefined;
       const impact = game.impact;

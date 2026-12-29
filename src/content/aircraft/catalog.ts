@@ -18,6 +18,21 @@ export interface AircraftDefinition {
 }
 
 export const aircraftDefinitions = {
+  A320: {
+    name: 'A320-200',
+    length: 37.57,
+    span: 34.1,
+    ground: 3.18,
+    height: 11.76,
+    track: 7.59,
+    nose: 5.07,
+    main: 17.71,
+    engine: 5.72,
+    inlet: 12.85,
+    wingFlex: 0.72,
+    light: [0.955, 0.48, 3.12],
+    family: 'narrow',
+  },
   B738: {
     name: 'B737-800',
     length: 39.47,

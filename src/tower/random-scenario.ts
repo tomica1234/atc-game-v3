@@ -3,8 +3,8 @@ import { createSeededRandom } from '../core/rng/seeded-random';
 import type { Aircraft } from '../content/aircraft/catalog';
 import type { Day } from '../content/airports/rjoo';
 
-const departures: Aircraft[] = ['E170', 'B738', 'B788', 'B77W'];
-const arrivals: Aircraft[] = ['E170', 'B738', 'B788', 'B77W', 'DH8D'];
+const departures: Aircraft[] = ['E170', 'A320', 'B738', 'B788', 'B77W'];
+const arrivals: Aircraft[] = ['E170', 'A320', 'B738', 'B788', 'B77W', 'DH8D'];
 
 export function createScenarioSeed(): number {
   const seed = new Uint32Array(1);

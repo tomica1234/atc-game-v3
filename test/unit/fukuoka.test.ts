@@ -47,6 +47,8 @@ describe('Fukuoka Airport (RJFF / FUK) dual-runway & dual-terminal operations', 
         gate: 'push',
         ready: 'taxi',
         hold: 'depart',
+        climb: 'handoff',
+        returnWait: 'cross',
         exit: 'park',
         inbound: 'clear',
       };
@@ -100,6 +102,10 @@ describe('Fukuoka Airport (RJFF / FUK) dual-runway & dual-terminal operations', 
             expect(g.command(p, 'change')).toBe(true);
           }
           const o = choices[p.phase];
+          if (p.phase === 'returnWait' && (g.reason(p, 'cross') || g.risk(p, 'cross'))) {
+            if (!g.reason(p, 'far')) expect(g.command(p, 'far')).toBe(true);
+            continue;
+          }
           if (!o || g.reason(p, o) || g.risk(p, o)) continue;
           expect(g.command(p, o)).toBe(true);
         }

@@ -39,17 +39,17 @@ import type { ViewerLivery } from './real-aircraft';
 export { hold, line };
 const parkedKix: readonly (readonly [number, Aircraft, ViewerLivery])[] = [
   [10, 'B77W', 'SIA'],
-  [11, 'E170', 'JAIR'],
+  [11, 'A320', 'APJ'],
   [12, 'B77W', 'UAE'],
-  [20, 'B738', 'JAL'],
-  [21, 'DH8D', 'ANA'],
-  [22, 'B788', 'ANA'],
+  [20, 'A320', 'JST'],
+  [21, 'B738', 'JJA'],
+  [22, 'A320', 'VJC'],
   [24, 'B77W', 'BAW'],
 ];
 const parkedFuk: readonly (readonly [number, Aircraft, ViewerLivery])[] = [
-  [7, 'B77W', 'JAL'],
-  [51, 'B77W', 'KAL'],
-  [55, 'B77W', 'SIA'],
+  [7, 'A320', 'SFJ'],
+  [51, 'B738', 'JJA'],
+  [55, 'A320', 'CEB'],
 ];
 export let spots = kix ? kixSpots : fuk ? fukSpots : itmSpots,
   signs = kix ? kixSigns : fuk ? fukSigns : itmSigns,
@@ -322,6 +322,25 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
               [turn + 68 * d, 210.3],
             ];
       case 'land':
+        if (!intl && z === 0) {
+          return d === 1
+            ? [
+                [r.touchdown, 0],
+                [1880, 0],
+                [2180, 6],
+                [2285, 35],
+                [2301, 80],
+                [2301, 125],
+              ]
+            : [
+                [r.touchdown, 0],
+                [950, 0],
+                [650, 6],
+                [544, 35],
+                [528, 80],
+                [528, 125],
+              ];
+        }
         return [
           [r.touchdown, z],
           [ex - 425 * d, z],
@@ -329,6 +348,22 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
           [ex - 35 * d, ez - 14 * side],
           [ex, ez],
         ];
+      case 'crossIn':
+        return d === 1
+          ? [
+              [2301, 125],
+              [2301, 175],
+              [2301, 245],
+              [2302, 295],
+              [2302, 325],
+            ]
+          : [
+              [528, 125],
+              [528, 175],
+              [529, 245],
+              [529, 295],
+              [529, 325],
+            ];
       case 'park': {
         const leadZ = p.spot <= 12 ? 495 : 425;
         if (z === 0 && intl) {
@@ -355,12 +390,25 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
         }
         const perimX = d === 1 ? 3090 : -245;
         if (z === 0 && !intl) {
+          if (!p.perimeterBypass) {
+            const cx = d === 1 ? 2302 : 529;
+            const offset = x < cx ? 42 : -42;
+            return [
+              [cx, 325],
+              [cx - 14 * d, 338],
+              [x + offset, 338],
+              [x + offset * 0.4, leadZ - 22],
+              [x, leadZ],
+              stand(p.spot, p.type),
+            ];
+          }
+          const cx = d === 1 ? 2301 : 528;
           const offset = x < perimX ? 42 : -42;
           return [
-            [ex, ez],
-            [ex + 25 * d, -96],
-            [perimX - 35 * d, -96],
-            [perimX, -60],
+            [cx, 125],
+            [cx + 28 * d, 96],
+            [perimX - 35 * d, 96],
+            [perimX, 130],
             [perimX, 305],
             [perimX - 35 * d, 338],
             [x + offset, 338],
@@ -729,7 +777,7 @@ function groundPoints(p: Plane, phase: Phase): XY[] {
   }
 }
 function curveFor(p: Plane, phase: Phase): Curve {
-  const k = [p.spot, p.type, p.strip, p.entry, p.taxiQueued, phase].join('/');
+  const k = [p.spot, p.type, p.strip, p.entry, p.taxiQueued, p.perimeterBypass, phase].join('/');
   const cached = curves.get(k);
   if (cached) return cached;
   const curve = fromPoints(groundPoints(p, phase));
@@ -799,14 +847,26 @@ export function pose(p: Plane, t: number): Pose {
     sample.speed *= motion.rate;
     return sample;
   }
+  if (
+    p.expediteAt !== undefined &&
+    p.expediteEnd !== undefined &&
+    ['land', 'crossIn', 'crossOut', 'lineup'].includes(p.phase)
+  ) {
+    const origDuration = p.expediteEnd - p.start;
+    const virtualElapsed =
+      t <= p.expediteAt ? t - p.start : p.expediteAt - p.start + (t - p.expediteAt) * 1.45;
+    return ground(p, p.phase, virtualElapsed, origDuration);
+  }
   const elapsed = t - p.start,
     duration = p.end - p.start;
   switch (p.phase) {
     case 'gate':
       return level(...stand(p.spot, p.type), standYaw(p.spot));
+    case 'climb':
+      return departure(p, t - (p.climbStart ?? p.start - timing.roll));
     case 'done':
       if (p.arriving) return level(...stand(p.spot, p.type), standYaw(p.spot));
-      return departure(p, t - p.end + timing.roll);
+      return departure(p, t - (p.climbStart ?? p.end - timing.roll));
     case 'ready':
       return level(...pushLine(p).at(-1)!, Math.PI / 2);
     case 'crossWait':
@@ -816,8 +876,11 @@ export function pose(p: Plane, t: number): Pose {
     case 'lined':
       return ground(p, 'lineup', timing.lineup, timing.lineup);
     case 'returnWait':
+      if (fuk) return level(runways[p.strip].direction === 1 ? 2301 : 528, 125, Math.PI);
       return level(...returnStop, -2.58);
     case 'exit':
+      if (fuk && p.spot < 40 && physicalStrip(p.strip) === '32L')
+        return ground(p, 'crossIn', timing.cross, timing.cross);
       if (kix || fuk) return ground(p, 'land', timing.land, timing.land);
       return level(...exit[p.strip], physicalStrip(p.strip) === '32L' ? 2.37 : Math.PI);
     case 'depart': {
@@ -847,28 +910,62 @@ function departure(p: Plane, seconds: number): Pose {
         ? 27
         : p.type === 'E170'
           ? 31
-          : p.type === 'B77W'
-            ? 41
-            : p.type === 'B788'
-              ? 39
-              : 36;
+          : p.type === 'A320'
+            ? 34
+            : p.type === 'B77W'
+              ? 41
+              : p.type === 'B788'
+                ? 39
+                : 36;
   const speed =
     p.type === 'DH8D'
       ? 59
       : p.type === 'E170'
         ? 66
-        : p.type === 'B77W'
-          ? 80
-          : p.type === 'B788'
-            ? 77
-            : 75;
+        : p.type === 'A320'
+          ? 74
+          : p.type === 'B77W'
+            ? 80
+            : p.type === 'B788'
+              ? 77
+              : 75;
   const climbRate = p.type === 'DH8D' ? 8.6 : p.type === 'B77W' ? 9.1 : 9.4;
+  const straightX = (sec: number): number => {
+    const gr = Math.min(rotation, sec);
+    const ab = Math.max(0, sec - rotation);
+    return start + dir * ((0.5 * speed * gr ** 2) / rotation + speed * ab + 0.55 * ab ** 2);
+  };
   const groundRun = Math.min(rotation, seconds);
   const airborne = Math.max(0, seconds - rotation);
-  const x =
-    start +
-    dir * ((0.5 * speed * groundRun ** 2) / rotation + speed * airborne + 0.55 * airborne ** 2);
-  const a = level(x, z, dir === 1 ? -Math.PI / 2 : Math.PI / 2);
+  const baseYaw = dir === 1 ? -Math.PI / 2 : Math.PI / 2;
+  let x = straightX(seconds);
+  let curZ = z;
+  let yaw = baseYaw;
+  let bank = 0;
+  if (p.climbTurn && p.climbTurnAt !== undefined && p.climbStart !== undefined) {
+    const s0 = p.climbTurnAt - p.climbStart;
+    if (seconds > s0) {
+      const turnDur = 18;
+      const steps = 24;
+      const dt = (seconds - s0) / steps;
+      x = straightX(s0);
+      curZ = z;
+      for (let i = 0; i < steps; i++) {
+        const tau = s0 + (i + 0.5) * dt;
+        const u = clamp((tau - s0) / turnDur);
+        const theta = (Math.PI / 6) * smooth(u);
+        const hdg = baseYaw - p.climbTurn * theta;
+        const v = tau <= rotation ? (speed * tau) / rotation : speed + 1.1 * (tau - rotation);
+        x += -v * Math.sin(hdg) * dt;
+        curZ += -v * Math.cos(hdg) * dt;
+      }
+      const uEnd = clamp((seconds - s0) / turnDur);
+      yaw = baseYaw - p.climbTurn * (Math.PI / 6) * smooth(uEnd);
+      bank = -p.climbTurn * 0.34 * 4 * uEnd * (1 - uEnd);
+    }
+  }
+  const a = level(x, curZ, yaw);
+  a.bank = bank;
   a.alt = airborne * climbRate * smooth(airborne / 4);
   a.speed = (speed * groundRun) / rotation + 1.1 * airborne;
   a.pitch = 0.17 * smooth((seconds - rotation + 3) / 5);
@@ -876,10 +973,16 @@ function departure(p: Plane, seconds: number): Pose {
   a.flaps = 0.44 * (1 - smooth((airborne - 18) / 16));
   return a;
 }
-export function routeGuide(p: Plane, preview?: Order): XY[] {
+export function routeGuide(p: Plane, preview?: Order, alternateSpot?: number): XY[] {
   const subject = { ...p };
   let planned: Phase[] | undefined;
-  if (preview === 'taxi' || preview === 'far' || preview?.startsWith('taxi')) {
+  if (preview === 'far' && subject.arriving && subject.phase === 'returnWait') {
+    subject.perimeterBypass = true;
+    planned = ['park'];
+  } else if (preview === 'spotChange' && alternateSpot !== undefined) {
+    subject.spot = alternateSpot;
+    planned = subject.phase === 'returnWait' ? ['crossIn', 'park'] : ['park'];
+  } else if (preview === 'taxi' || preview === 'far' || preview?.startsWith('taxi')) {
     subject.entry =
       kix || fuk
         ? preview === 'taxiW2'
@@ -895,7 +998,7 @@ export function routeGuide(p: Plane, preview?: Order): XY[] {
                 ? 'C1'
                 : subject.heavy
                   ? 'W1'
-                  : subject.type === 'B738'
+                  : subject.type === 'B738' || subject.type === 'A320'
                     ? 'W2'
                     : 'C1';
     subject.taxiQueued = false;

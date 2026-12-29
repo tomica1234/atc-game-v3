@@ -161,13 +161,23 @@ const AIRLINE_TELEPHONY: Record<string, string> = {
   AIRDO: 'Air Do',
   SKY: 'Skymark',
   BC: 'Skymark',
+  '7G': 'Starflyer',
   SFJ: 'Starflyer',
   FDA: 'Fuji Dream',
+  '6J': 'Newsky',
   SNJ: 'Newsky',
   APJ: 'Air Peach',
   MM: 'Air Peach',
   JJP: 'Orange Liner',
   GK: 'Orange Liner',
+  JST: 'Jetstar',
+  JQ: 'Jetstar',
+  '5J': 'Cebu Air',
+  CEB: 'Cebu Air',
+  '7C': 'Jeju Air',
+  JJA: 'Jeju Air',
+  TWB: 'Tee Way',
+  TW: 'Tee Way',
   CPA: 'Cathay',
   KAL: 'Korean Air',
   EVA: 'Eva',
@@ -189,7 +199,7 @@ const AIRLINE_TELEPHONY: Record<string, string> = {
 };
 
 export function speakCallsign(callsign: string): string {
-  const match = /^([A-Z]+)(\d+)([A-Z]?)$/.exec(callsign);
+  const match = /^([0-9][A-Z]|[A-Z]+)(\d+)([A-Z]?)$/.exec(callsign);
   if (!match) return callsign;
   const [, airline = '', digits = '', suffix = ''] = match;
   return [

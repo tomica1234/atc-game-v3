@@ -69,6 +69,7 @@ export function detectConflicts(game: Tower): ConflictAlert[] {
       p.release <= now &&
       (p.phase === 'inbound' ||
         p.phase === 'final' ||
+        p.phase === 'climb' ||
         (p.phase === 'depart' && pose(p, now).alt > 20)),
   );
   for (let i = 0; i < airborne.length; i++) {

@@ -5,6 +5,7 @@ export interface ScoreBreakdown {
   onTimeCount: number;
   basePoints: number;
   chainAndWaitBonus: number;
+  procedureBonus: number;
   medicalBonus: number;
   wakeDeduction: number;
   totalPoints: number;
@@ -169,6 +170,7 @@ export function computeScoreBreakdown(game: Tower): ScoreBreakdown {
   const basePoints = onTimeCount * 100;
   const wakeDeduction = game.wakePenalties * 25;
   const medicalBonus = game.medicalBonus;
+  const procedureBonus = game.deliveryBonus + game.handoffBonus;
   const rawAwardSum = game.planes.reduce((acc, p) => acc + (p.award ?? 0), 0);
   const chainAndWaitBonus = Math.max(0, rawAwardSum - basePoints - medicalBonus);
   const avgWait = completedPlanes.length
@@ -178,6 +180,7 @@ export function computeScoreBreakdown(game: Tower): ScoreBreakdown {
     onTimeCount,
     basePoints,
     chainAndWaitBonus,
+    procedureBonus,
     medicalBonus,
     wakeDeduction,
     totalPoints: game.points,
@@ -248,6 +251,13 @@ export function renderScoreBreakdownHtml(
       '+' + breakdown.chainAndWaitBonus + ' pt',
     ],
   ];
+  if (breakdown.procedureBonus > 0) {
+    rows.push([
+      '管制連携ボーナス（承認・DEP移管）',
+      '+' + breakdown.procedureBonus + ' pt',
+      'bonus',
+    ]);
+  }
   if (breakdown.medicalBonus > 0) {
     rows.push(['緊急優先着陸ボーナス', '+' + breakdown.medicalBonus + ' pt', 'bonus']);
   }

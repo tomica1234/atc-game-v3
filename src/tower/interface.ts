@@ -70,6 +70,7 @@ export interface Options {
   tempo: number;
   quality: Quality;
   assist: boolean;
+  allRadio: boolean;
 }
 export interface Result {
   stars: number;
@@ -105,6 +106,7 @@ export function preferences(): Options {
     effects: o && Number.isFinite(o.effects) ? Math.min(1, Math.max(0, o.effects)) : 0.26,
     quality: o?.quality === 'fine' || o?.quality === 'lite' ? o.quality : 'auto',
     assist: o?.assist !== false,
+    allRadio: o?.allRadio === true,
     towerVoice: typeof o?.towerVoice === 'string' ? o.towerVoice : '',
     pilotVoice: typeof o?.pilotVoice === 'string' ? o.pilotVoice : '',
     tempo: o && Number.isFinite(o.tempo) ? Math.max(0.75, Math.min(1.25, o.tempo)) : 0.96,
@@ -152,7 +154,9 @@ export function mixer(o: Options): string {
         (k) =>
           `<label class="pref mix">${k === 'volume' ? '無線音量' : '機体・環境音'}<input type="range" id="${k}" min="0" max="100" value="${Math.round(o[k] * 100)}"><output for="${k}">${Math.round(o[k] * 100)}%</output></label>`,
       )
-      .join('') + voicePicker(o)
+      .join('') +
+    `<label class="pref">全便の無線を聴受<input type="checkbox" id="all-radio" ${o.allRadio ? 'checked' : ''}></label>` +
+    voicePicker(o)
   );
 }
 export function bindMixer(
@@ -165,6 +169,14 @@ export function bindMixer(
     save('settings', o);
     update?.();
   });
+  const allRadio = root.querySelector<HTMLInputElement>('#all-radio');
+  if (allRadio) {
+    allRadio.onchange = () => {
+      o.allRadio = allRadio.checked;
+      save('settings', o);
+      update?.();
+    };
+  }
   for (const k of levels) {
     const input = root.querySelector<HTMLInputElement>('#' + k)!;
     input.oninput = () => {

@@ -41,6 +41,7 @@ const KIX_CALLSIGN_POOL: readonly { prefix: string; route: string; type: Aircraf
   { prefix: 'CPA', route: '香港', type: 'B77W' },
   { prefix: 'SIA', route: 'シンガポール', type: 'B77W' },
   { prefix: 'KAL', route: '仁川', type: 'B77W' },
+  { prefix: 'KAL', route: '仁川', type: 'B738' },
   { prefix: 'EVA', route: '台北', type: 'B77W' },
   { prefix: 'QTR', route: 'ドーハ', type: 'B77W' },
   { prefix: 'UAE', route: 'ドバイ', type: 'B77W' },
@@ -48,12 +49,21 @@ const KIX_CALLSIGN_POOL: readonly { prefix: string; route: string; type: Aircraf
   { prefix: 'AFR', route: 'パリ', type: 'B77W' },
   { prefix: 'THY', route: 'イスタンブール', type: 'B77W' },
   { prefix: 'SWR', route: 'チューリッヒ', type: 'B77W' },
-  { prefix: 'MM', route: '台北', type: 'B738' },
-  { prefix: 'GK', route: '成田', type: 'B738' },
+  { prefix: 'MM', route: '台北', type: 'A320' },
+  { prefix: 'MM', route: '那覇', type: 'A320' },
+  { prefix: 'GK', route: '成田', type: 'A320' },
+  { prefix: 'VJ', route: 'ハノイ', type: 'A320' },
+  { prefix: 'CEB', route: 'マニラ', type: 'A320' },
+  { prefix: 'SFJ', route: '東京羽田', type: 'A320' },
+  { prefix: 'JJA', route: '仁川', type: 'B738' },
+  { prefix: 'TWB', route: '仁川', type: 'B738' },
+  { prefix: 'SKY', route: '東京羽田', type: 'B738' },
+  { prefix: 'SNJ', route: '那覇', type: 'B738' },
+  { prefix: 'NU', route: '宮古島', type: 'B738' },
   { prefix: 'ANA', route: '新千歳', type: 'B788' },
   { prefix: 'JAL', route: 'バンコク', type: 'B788' },
   { prefix: 'JAL', route: '新千歳', type: 'E170' },
-  { prefix: 'ANA', route: '那覇', type: 'B738' },
+  { prefix: 'ANA', route: '那覇', type: 'A320' },
 ];
 
 export function bestEndless(): EndlessRecord {
@@ -99,8 +109,8 @@ export function makeEndlessDay(seed: number): Day {
     arrT += rng.nextInt(waveGap[0]!, waveGap[1]!);
   }
 
-  const fleetPool: Aircraft[] = ['DH8D', 'E170', 'B738', 'B788', 'B77W'];
-  const depFleet: Aircraft[] = ['E170', 'B738', 'B788', 'B77W'];
+  const fleetPool: Aircraft[] = ['DH8D', 'E170', 'A320', 'B738', 'B788', 'B77W'];
+  const depFleet: Aircraft[] = ['E170', 'A320', 'B738', 'B788', 'B77W'];
 
   const departures: Aircraft[] = [];
   const arrivals: Aircraft[] = [];
@@ -207,10 +217,12 @@ export function makeCustomDay(cfg: CustomFlightConfig): Day {
     arrT += rng.nextInt(gapRange[0], gapRange[1]);
   }
 
-  const depPool: Aircraft[] = cfg.heavyMix ? ['E170', 'B738', 'B788', 'B77W'] : ['E170', 'B738'];
+  const depPool: Aircraft[] = cfg.heavyMix
+    ? ['E170', 'A320', 'B738', 'B788', 'B77W']
+    : ['E170', 'A320', 'B738'];
   const arrPool: Aircraft[] = cfg.heavyMix
-    ? ['DH8D', 'E170', 'B738', 'B788', 'B77W']
-    : ['DH8D', 'E170', 'B738'];
+    ? ['DH8D', 'E170', 'A320', 'B738', 'B788', 'B77W']
+    : ['DH8D', 'E170', 'A320', 'B738'];
 
   const departures = Array.from({ length: depCount }, () => rng.pick(depPool)!);
   const arrivals = Array.from({ length: arrCount }, () => rng.pick(arrPool)!);

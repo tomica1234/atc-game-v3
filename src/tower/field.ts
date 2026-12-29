@@ -263,8 +263,22 @@ export async function fieldView(
     if (forward && p) {
       const { x, alt, z, yaw, pitch, bank } = forward;
       orientation.set(pitch, yaw, bank);
-      const eyeHeight = { B77W: 6.18, B788: 5.63, B738: 3.78, E170: 3.29, DH8D: 3.12 }[p.type];
-      const noseOffset = { B77W: 5.15, B788: 4.45, B738: 3.31, E170: 3.16, DH8D: 2.52 }[p.type];
+      const eyeHeight = {
+        B77W: 6.18,
+        B788: 5.63,
+        A320: 3.86,
+        B738: 3.78,
+        E170: 3.29,
+        DH8D: 3.12,
+      }[p.type];
+      const noseOffset = {
+        B77W: 5.15,
+        B788: 4.45,
+        A320: 3.38,
+        B738: 3.31,
+        E170: 3.16,
+        DH8D: 2.52,
+      }[p.type];
       nose.set(-0.51, 0, noseOffset - lengths[p.type] / 2).applyEuler(orientation);
       camera.position.set(x, alt + eyeHeight, z).add(nose);
       camera.rotation.copy(orientation);

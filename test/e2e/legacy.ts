@@ -12,6 +12,14 @@ import { startGame } from '../../src/ui/game-controller';
 import { buildTitleScreen } from '../../src/ui/title-screen';
 
 function main(): void {
+  if (typeof navigator !== 'undefined' && navigator.webdriver && window.speechSynthesis) {
+    window.speechSynthesis.speak = (utterance: SpeechSynthesisUtterance): void => {
+      setTimeout(() => {
+        utterance.onend?.call(utterance, {} as SpeechSynthesisEvent);
+      }, 0);
+    };
+    window.speechSynthesis.cancel = (): void => {};
+  }
   const root = document.getElementById('app');
 
   if (!root) {
