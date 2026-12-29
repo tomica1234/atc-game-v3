@@ -5,6 +5,12 @@ import type {
   SpeechSynthesisLike,
   UtteranceFactory,
 } from '../../core/radio/speech-output';
+import { sharedNeuralTts, type NeuralTtsClient } from './neural-tts';
+import {
+  playVhfTransmission,
+  selectNeuralVoice,
+  type ActiveVhfTransmission,
+} from './vhf-radio-dsp';
 
 /** Keep fast-forward from building up minutes of stale radio traffic. */
 export const MAX_SPEECH_QUEUE = 4;
@@ -83,8 +89,6 @@ export function selectRadioVoice(
   const chosen = find(options.pilotVoice);
   if (chosen) return chosen;
   const alternatives = voices.filter((v) => v !== tower);
-  // Use a small pool of clear voices. Avoid assigning an obscure low-quality
-  // system effect to one particular flight when many voices are installed.
   const enhanced = alternatives.filter((v) => /premium|enhanced|natural|neural/i.test(v.name));
   const pool = enhanced.length ? enhanced : alternatives.slice(0, 4);
   return pool.length ? pool[voiceIndexFor(callsign, pool.length)] : tower;
@@ -156,7 +160,6 @@ export class BrowserRadioSpeech implements SpeechOutput {
       utterance.onend = done;
       utterance.onerror = done;
 
-      // Some platforms omit both events on audio-device or synthesis failure.
       this.watchdog = setTimeout(
         () => {
           if (this.active !== token) return;
@@ -188,52 +191,70 @@ export class BrowserRadioSpeech implements SpeechOutput {
   }
 }
 
-interface RecordedClip {
-  readonly file: string;
-  readonly start: number;
-  readonly duration: number;
-}
-
-type RecordedClipIndex = Readonly<Record<string, RecordedClip>>;
-
-/** Play prerecorded radio speech, preserving the same queue/mute controls as live speech. */
-export class RecordedRadioSpeech implements SpeechOutput {
+/**
+ * On-the-fly Neural TTS radio synthesizer with Web Audio VHF airband DSP.
+ *
+ * Pre-synthesizes hovered clearances and upcoming pilot reports in the background,
+ * plays synthesized waveforms through a 310–3,200 Hz VHF radio filter with PTT
+ * click and squelch tail, and seamlessly falls back to Web Speech while weights
+ * cache or on browsers without WebGPU.
+ */
+export class NeuralRadioSpeech implements SpeechOutput {
   private readonly queue: RadioMessage[] = [];
-  private readonly audio: Record<'controller' | 'pilot', HTMLAudioElement>;
   private active: object | null = null;
+  private activeVhf: ActiveVhfTransmission | null = null;
   private watchdog: ReturnType<typeof setTimeout> | undefined;
-  private options = DEFAULT_VOICE_OPTIONS;
-  private readonly index: Promise<RecordedClipIndex | null>;
+  private options: BrowserRadioVoiceOptions = DEFAULT_VOICE_OPTIONS;
+  private audioContext: AudioContext | null = null;
 
   constructor(
     private readonly fallback: BrowserRadioSpeech | null,
-    fetchIndex: () => Promise<RecordedClipIndex | null>,
-    createAudio: () => HTMLAudioElement,
-  ) {
-    this.index = fetchIndex();
-    this.audio = { controller: createAudio(), pilot: createAudio() };
-    for (const audio of Object.values(this.audio)) {
-      audio.preload = 'metadata';
-      audio.volume = this.options.volume;
-    }
-  }
+    private readonly neural: NeuralTtsClient,
+    private readonly makeContext: () => AudioContext | null = () =>
+      typeof AudioContext === 'undefined' ? null : new AudioContext(),
+  ) {}
 
   get isSpeaking(): boolean {
     return this.active !== null || this.fallback?.isSpeaking === true;
   }
 
+  private useBrowserOnly(): boolean {
+    return this.options.towerVoice === 'browser';
+  }
+
   setOptions(options: Partial<BrowserRadioVoiceOptions>): void {
     this.options = { ...this.options, ...options };
     this.fallback?.setOptions(options);
-    for (const audio of Object.values(this.audio)) {
-      audio.volume = this.options.volume;
-      audio.playbackRate = Math.min(1.25, Math.max(0.75, this.options.rate));
+    this.activeVhf?.setVolume(this.options.volume);
+    if (!this.options.muted && this.options.volume > 0 && !this.useBrowserOnly()) {
+      void this.neural.ensureLoaded();
     }
     if (this.options.muted) this.cancel();
   }
 
+  /** Pre-synthesize an upcoming transmission into the LRU cache without playing it. */
+  prefetch(message: RadioMessage): void {
+    if (this.options.muted || this.options.volume <= 0 || this.useBrowserOnly()) return;
+    if (this.neural.status !== 'ready' && this.neural.status !== 'loading') {
+      void this.neural.ensureLoaded();
+      return;
+    }
+    const controller = message.type === 'CONTROLLER_INSTRUCTION';
+    const callsign = controller ? message.to : message.from;
+    const voice = selectNeuralVoice(
+      controller,
+      callsign,
+      this.options.towerVoice,
+      this.options.pilotVoice,
+    );
+    const text = radioSpeechText(message);
+    if (!this.neural.getCached(text, voice)) {
+      void this.neural.synthesize(text, voice, false);
+    }
+  }
+
   speak(message: RadioMessage): void {
-    if (this.options.muted) return;
+    if (this.options.muted || this.options.volume <= 0) return;
     if (this.queue.length >= MAX_SPEECH_QUEUE) this.queue.shift();
     this.queue.push(message);
     this.drainQueue();
@@ -242,6 +263,21 @@ export class RecordedRadioSpeech implements SpeechOutput {
   replay(message: RadioMessage): void {
     this.cancel();
     this.speak(message);
+  }
+
+  private getContext(): AudioContext | null {
+    if (this.audioContext) {
+      if (this.audioContext.state === 'suspended') {
+        void this.audioContext.resume().catch(() => {});
+      }
+      return this.audioContext;
+    }
+    try {
+      this.audioContext = this.makeContext();
+      return this.audioContext;
+    } catch {
+      return null;
+    }
   }
 
   private drainQueue(): void {
@@ -254,89 +290,60 @@ export class RecordedRadioSpeech implements SpeechOutput {
   }
 
   private async play(message: RadioMessage, token: object): Promise<void> {
-    const role = message.type === 'CONTROLLER_INSTRUCTION' ? 'controller' : 'pilot';
+    if (this.useBrowserOnly()) {
+      this.playFallback(message, token);
+      return;
+    }
+    const controller = message.type === 'CONTROLLER_INSTRUCTION';
+    const callsign = controller ? message.to : message.from;
+    const voice = selectNeuralVoice(
+      controller,
+      callsign,
+      this.options.towerVoice,
+      this.options.pilotVoice,
+    );
     const text = radioSpeechText(message);
-    const clip = (await this.index)?.[role + '\n' + text];
+
+    // If weights are still downloading on first visit, warm up in background and
+    // avoid stalling live ATC gameplay by speaking immediately via fallback.
+    let pcm = this.neural.getCached(text, voice) ?? null;
+    if (!pcm) {
+      if (this.neural.status === 'ready') {
+        pcm = await this.neural.synthesize(text, voice, true);
+      } else {
+        void this.neural.ensureLoaded();
+      }
+    }
     if (this.active !== token) return;
-    if (!clip) {
+
+    const ctx = pcm ? this.getContext() : null;
+    if (!pcm || !ctx) {
       this.playFallback(message, token);
       return;
     }
 
-    const audio = this.audio[role];
     const done = (): void => {
       if (this.active !== token) return;
       clearTimeout(this.watchdog);
-      audio.pause();
-      audio.removeEventListener('timeupdate', checkEnd);
-      audio.removeEventListener('error', failed);
+      this.activeVhf = null;
       this.active = null;
       this.drainQueue();
     };
-    const checkEnd = (): void => {
-      if (audio.currentTime >= clip.start + clip.duration - 0.015) done();
-    };
-    const failed = (): void => {
-      if (this.active !== token) return;
-      clearTimeout(this.watchdog);
-      audio.pause();
-      audio.removeEventListener('timeupdate', checkEnd);
-      audio.removeEventListener('error', failed);
-      this.playFallback(message, token);
-    };
 
     try {
-      const source = `${import.meta.env.BASE_URL}audio/radio/${clip.file}`;
-      if (audio.dataset.source !== source) {
-        audio.pause();
-        audio.src = source;
-        audio.dataset.source = source;
-        audio.load();
-        await this.waitFor(audio, 'loadedmetadata', 'error', 15000);
-      }
-      if (this.active !== token) return;
-      if (Math.abs(audio.currentTime - clip.start) > 0.02) {
-        audio.currentTime = clip.start;
-        await this.waitFor(audio, 'seeked', 'error', 8000);
-      }
-      if (this.active !== token) return;
-      audio.volume = this.options.volume;
-      audio.playbackRate = Math.min(1.25, Math.max(0.75, this.options.rate));
-      audio.addEventListener('timeupdate', checkEnd);
-      audio.addEventListener('error', failed, { once: true });
-      this.watchdog = setTimeout(done, (clip.duration / audio.playbackRate) * 1000 + 900);
-      await audio.play();
+      const rate = Math.min(1.25, Math.max(0.75, this.options.rate));
+      const expectedMs = (pcm.length / this.neural.sampleRate / rate) * 1000 + 1400;
+      this.watchdog = setTimeout(done, Math.max(2500, expectedMs));
+      this.activeVhf = playVhfTransmission(ctx, pcm, this.neural.sampleRate, {
+        volume: this.options.volume,
+        rate,
+        controller,
+        callsign,
+        onEnded: done,
+      });
     } catch {
-      if (this.active === token) this.playFallback(message, token);
+      this.playFallback(message, token);
     }
-  }
-
-  private waitFor(
-    audio: HTMLAudioElement,
-    successEvent: string,
-    failureEvent: string,
-    timeoutMs: number,
-  ): Promise<void> {
-    if (successEvent === 'loadedmetadata' && audio.readyState >= HTMLMediaElement.HAVE_METADATA)
-      return Promise.resolve();
-    return new Promise((resolve, reject) => {
-      const cleanup = (): void => {
-        audio.removeEventListener(successEvent, success);
-        audio.removeEventListener(failureEvent, failure);
-        clearTimeout(timer);
-      };
-      const success = (): void => {
-        cleanup();
-        resolve();
-      };
-      const failure = (): void => {
-        cleanup();
-        reject(new Error('Recorded radio audio could not be loaded.'));
-      };
-      const timer = setTimeout(failure, timeoutMs);
-      audio.addEventListener(successEvent, success, { once: true });
-      audio.addEventListener(failureEvent, failure, { once: true });
-    });
   }
 
   private playFallback(message: RadioMessage, token: object): void {
@@ -362,18 +369,14 @@ export class RecordedRadioSpeech implements SpeechOutput {
     this.queue.length = 0;
     this.active = null;
     clearTimeout(this.watchdog);
-    for (const audio of Object.values(this.audio)) audio.pause();
+    this.activeVhf?.stop();
+    this.activeVhf = null;
     this.fallback?.cancel();
   }
 }
 
-/**
- * Build the browser radio voice, or null when speech synthesis is unavailable.
- *
- * Voices load asynchronously in most browsers, so this reads whatever is present at startup and
- * leaves per-utterance selection to selectRadioVoice, using a new snapshot of the
- * list on every transmission. A missing API yields null and the game stays text-only.
- */
+export type RecordedRadioSpeech = NeuralRadioSpeech;
+
 function createBrowserRadioSpeech(): BrowserRadioSpeech | null {
   const synth = typeof window !== 'undefined' ? (window.speechSynthesis ?? null) : null;
   if (synth === null) return null;
@@ -387,27 +390,13 @@ function createBrowserRadioSpeech(): BrowserRadioSpeech | null {
   };
 
   const createUtterance: UtteranceFactory = (text) => new SpeechSynthesisUtterance(text);
-
-  // The voice list is usually empty this early; the getter re-reads it per transmission.
   const voices = englishVoices();
-
   return new BrowserRadioSpeech(speechSynthesisLike, createUtterance, voices);
 }
 
-/** Use static radio recordings where available, with device speech as a compatibility fallback. */
-export function createRadioSpeech(): RecordedRadioSpeech | null {
-  if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+/** Create the real-time Neural TTS + VHF radio speech output with Web Speech fallback. */
+export function createRadioSpeech(): NeuralRadioSpeech | null {
+  if (typeof window === 'undefined') return null;
   const fallback = createBrowserRadioSpeech();
-  const fetchIndex = async (): Promise<RecordedClipIndex | null> => {
-    try {
-      const response = await fetch(`${import.meta.env.BASE_URL}audio/radio/index.json`, {
-        cache: 'no-cache',
-      });
-      if (!response.ok) return null;
-      return (await response.json()) as RecordedClipIndex;
-    } catch {
-      return null;
-    }
-  };
-  return new RecordedRadioSpeech(fallback, fetchIndex, () => new Audio());
+  return new NeuralRadioSpeech(fallback, sharedNeuralTts());
 }

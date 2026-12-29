@@ -1,4 +1,4 @@
-import { kix } from '../content/airports/kansai';
+import { kix, fuk } from '../content/airports/kansai';
 import { createRadioSpeech } from '../rendering/audio/browser-speech';
 import type { RadioMessage } from '../core/radio/radio-message';
 import { seconds } from '../core/units/time';
@@ -22,6 +22,7 @@ export function radio(
   note: (message: string) => void,
 ): {
   order: (p: Plane, o: Order) => void;
+  prefetchOrder: (p: Plane, o: Order) => void;
   update: () => void;
   configure: () => void;
   speaking: () => boolean;
@@ -29,9 +30,10 @@ export function radio(
   stop: () => void | undefined;
   focus: (callsign: string | undefined) => void;
 } {
-  const station = kix ? 'Kansai' : 'Osaka';
+  const station = kix ? 'Kansai' : fuk ? 'Fukuoka' : 'Osaka';
   const voice = createRadioSpeech();
   const reports = new Map<Plane, string>(),
+    prefetched = new Set<string>(),
     warned = new Set<Plane>();
   const replies: { at: number; p: Plane; text: string; ground: boolean }[] = [];
   let serial = 0;
@@ -40,6 +42,7 @@ export function radio(
   function rebuild(restore: () => void): void {
     voice?.cancel();
     reports.clear();
+    prefetched.clear();
     warned.clear();
     replies.length = 0;
     list.replaceChildren();
@@ -100,6 +103,31 @@ export function radio(
     if (reconstructing) return;
     if (p.id === focused) voice?.speak(message);
   }
+  function prefetchOrder(p: Plane, o: Order): void {
+    if (!voice || options.muted || options.volume <= 0 || p.id !== focused) return;
+    const atcText = p.id + ', ' + game.instruction(p, o) + '.';
+    const pilotText = readbackPhrase(p, o) + ', ' + p.id + '.';
+    voice.prefetch({
+      id: 'pre-atc',
+      type: 'CONTROLLER_INSTRUCTION',
+      from: 'Tower',
+      to: p.id,
+      text: atcText,
+      acknowledged: false,
+      priority: 'NORMAL',
+      atSeconds: seconds(game.time),
+    });
+    voice.prefetch({
+      id: 'pre-rb',
+      type: 'PILOT_READBACK',
+      from: p.id,
+      to: 'Tower',
+      text: pilotText,
+      acknowledged: true,
+      priority: 'NORMAL',
+      atSeconds: seconds(game.time + 1.4),
+    });
+  }
   function order(p: Plane, o: Order): void {
     const ground = [
       'push',
@@ -125,6 +153,48 @@ export function radio(
       say(r.p, r.text, r.ground, 'readback', r.at);
     }
     for (const p of game.visible) {
+      if (p.id === focused && voice && !options.muted && options.volume > 0) {
+        if (p.phase === 'inbound' && !onFinal(p, game.time) && p.eta - game.time <= 230) {
+          const key = p.id + ':approach:' + p.strip;
+          if (!prefetched.has(key)) {
+            prefetched.add(key);
+            voice.prefetch({
+              id: 'pre-app',
+              type: 'PILOT_REQUEST',
+              from: p.id,
+              to: 'Tower',
+              text: `${station} Tower, ${p.id}, eight mile final, runway ${runway(p.strip)}.`,
+              acknowledged: false,
+              priority: 'NORMAL',
+              atSeconds: seconds(game.time),
+            });
+          }
+        } else if (
+          (p.phase === 'push' || p.phase === 'taxi' || p.phase === 'land') &&
+          p.end - game.time <= 14
+        ) {
+          const key = p.id + ':end:' + p.phase + ':' + p.strip;
+          if (!prefetched.has(key)) {
+            prefetched.add(key);
+            const upcoming =
+              p.phase === 'push'
+                ? `${p.id}, ready to taxi.`
+                : p.phase === 'taxi'
+                  ? `${p.id}, ready for departure, runway ${runway(p.strip)}.`
+                  : `${p.id}, runway ${runway(kix || fuk ? p.strip : parallel(p.strip))} vacated.`;
+            voice.prefetch({
+              id: 'pre-gnd',
+              type: 'PILOT_REQUEST',
+              from: p.id,
+              to: 'Ground',
+              text: upcoming,
+              acknowledged: false,
+              priority: 'NORMAL',
+              atSeconds: seconds(game.time),
+            });
+          }
+        }
+      }
       const phase = returning(p, game.time)
         ? 'around'
         : p.phase === 'inbound' && onFinal(p, game.time)
@@ -139,7 +209,11 @@ export function radio(
       if (phase === 'around') warned.delete(p);
       if (reports.get(p) === phase) continue;
       reports.set(p, phase);
-      if (phase === 'inbound' && p.emergency?.type === 'fuel') {
+      if (
+        phase === 'inbound' &&
+        p.emergency?.type === 'fuel' &&
+        p.emergency.fuelDeadline !== undefined
+      ) {
         const minutes = Math.ceil((p.emergency.fuelDeadline - game.time) / 60);
         say(
           p,
@@ -157,6 +231,21 @@ export function radio(
         note(p.id + ' MAYDAY FUEL。燃料残り ' + minutes + ' 分、緊急着陸を要請');
         continue;
       }
+      if (phase === 'inbound' && p.emergency?.type === 'medical') {
+        say(
+          p,
+          'PAN-PAN, PAN-PAN, PAN-PAN, MEDICAL. ' +
+            station +
+            ' Tower, ' +
+            p.id +
+            ', critically ill passenger on board, ' +
+            digits(p.emergency.personsOnBoard) +
+            ' persons on board, request priority landing.',
+          false,
+        );
+        note(p.id + ' PAN-PAN MEDICAL。急病人発生、優先着陸を要請');
+        continue;
+      }
       const line: Partial<Record<typeof phase, string>> = {
         gate: 'request pushback',
         ready: 'ready to taxi',
@@ -172,12 +261,14 @@ export function radio(
         approach:
           'eight mile final, runway ' +
           runway(p.strip) +
-          (p.emergency
+          (p.emergency?.type === 'fuel' && p.emergency.fuelDeadline !== undefined
             ? ', fuel endurance ' +
               Math.ceil((p.emergency.fuelDeadline - game.time) / 60) +
               ' minutes, request immediate landing'
-            : ''),
-        exit: 'runway ' + runway(kix ? p.strip : parallel(p.strip)) + ' vacated',
+            : p.emergency?.type === 'medical'
+              ? ', medical priority, request ambulance at stand'
+              : ''),
+        exit: 'runway ' + runway(kix || fuk ? p.strip : parallel(p.strip)) + ' vacated',
         around: 'going around',
       };
       const text = line[phase];
@@ -201,6 +292,7 @@ export function radio(
   }
   return {
     order,
+    prefetchOrder,
     update,
     configure,
     speaking: () => voice?.isSpeaking ?? false,

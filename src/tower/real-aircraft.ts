@@ -11,7 +11,20 @@ interface PreviewModel {
   bundled?: boolean;
 }
 
-export type ViewerLivery = 'ANA' | 'JAL' | 'JAIR';
+export type ViewerLivery =
+  | 'ANA'
+  | 'JAL'
+  | 'JAIR'
+  | 'AFR'
+  | 'BAW'
+  | 'CPA'
+  | 'EVA'
+  | 'KAL'
+  | 'QTR'
+  | 'SIA'
+  | 'SWR'
+  | 'THY'
+  | 'UAE';
 
 interface PaintSlot {
   file: string;
@@ -27,6 +40,20 @@ const viewerLiveries: Partial<Record<Aircraft, Partial<Record<ViewerLivery, Pain
   B788: {
     ANA: { file: 'liveries/b788/ana-standard.webp', slot: 'BOE' },
     JAL: { file: 'liveries/b788/jal.webp', slot: 'BOE' },
+  },
+  B77W: {
+    ANA: { file: 'liveries/b77w/ana.png', slot: '77W-tex' },
+    JAL: { file: 'liveries/b77w/jal.png', slot: '77W-tex' },
+    AFR: { file: 'liveries/b77w/afr.png', slot: '77W-tex' },
+    BAW: { file: 'liveries/b77w/baw.png', slot: '77W-tex' },
+    CPA: { file: 'liveries/b77w/cpa.png', slot: '77W-tex' },
+    EVA: { file: 'liveries/b77w/eva.png', slot: '77W-tex' },
+    KAL: { file: 'liveries/b77w/kal.png', slot: '77W-tex' },
+    QTR: { file: 'liveries/b77w/qtr.png', slot: '77W-tex' },
+    SIA: { file: 'liveries/b77w/sia.png', slot: '77W-tex' },
+    SWR: { file: 'liveries/b77w/swr.png', slot: '77W-tex' },
+    THY: { file: 'liveries/b77w/thy.png', slot: '77W-tex' },
+    UAE: { file: 'liveries/b77w/uae.png', slot: '77W-tex' },
   },
   DH8D: {
     ANA: { file: 'liveries/dh8d/akx.webp', slot: 'Q400_House' },
@@ -107,6 +134,17 @@ async function load(type: Aircraft, entry: PreviewModel): Promise<T.Group> {
   if (type === 'B788') {
     source.traverse((node) => {
       if (node.name === 'windows-light') node.visible = false;
+    });
+  }
+  if (type === 'B77W') {
+    source.traverse((node) => {
+      if (!materialMesh(node)) return;
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      for (const mat of mats) {
+        if ('map' in mat && (mat as T.Material & { map: T.Texture | null }).map) {
+          mat.userData.paintSlot ||= '77W-tex';
+        }
+      }
     });
   }
   combineOpaqueParts(source);
@@ -226,11 +264,36 @@ export function applyViewerLivery(model: T.Group, type: Aircraft, livery?: Viewe
   if (!applied) throw new Error(`No ${paint.slot} UV paint slot found on ${type}`);
 }
 
+const INTERNATIONAL_PREFIX_LIVERY: Readonly<Record<string, ViewerLivery>> = {
+  AFR: 'AFR',
+  BAW: 'BAW',
+  CPA: 'CPA',
+  EVA: 'EVA',
+  KAL: 'KAL',
+  QTR: 'QTR',
+  SIA: 'SIA',
+  SWR: 'SWR',
+  THY: 'THY',
+  UAE: 'UAE',
+};
+
 export function liveryForCallsign(callsign: string, type?: Aircraft): ViewerLivery | undefined {
   // The E170 in this fleet is J-AIR, including flights using JAL group callsigns.
   if (type === 'E170') return 'JAIR';
-  if (callsign.startsWith('ANA')) return 'ANA';
-  if (callsign.startsWith('JAL') || callsign.startsWith('JL')) return 'JAL';
+  if (type === 'DH8D') return 'ANA';
+  const prefix = /^[A-Z]+/.exec(callsign)?.[0] ?? '';
+  if (type === 'B77W' && INTERNATIONAL_PREFIX_LIVERY[prefix]) {
+    return INTERNATIONAL_PREFIX_LIVERY[prefix];
+  }
+  if (callsign.startsWith('ANA') || callsign.startsWith('NH')) return 'ANA';
+  if (
+    callsign.startsWith('JAL') ||
+    callsign.startsWith('JL') ||
+    callsign.startsWith('NU') ||
+    callsign.startsWith('JTA')
+  )
+    return 'JAL';
+  if (type === 'B77W') return 'JAL';
   return undefined;
 }
 

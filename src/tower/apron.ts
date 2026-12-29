@@ -1,4 +1,4 @@
-import { kix, designator } from '../content/airports/kansai';
+import { kix, fuk, designator } from '../content/airports/kansai';
 import * as T from 'three';
 import { verge, turfDetail } from './materials';
 import { Instances, seeded, Signage, Surface, texture } from './geometry';
@@ -258,16 +258,16 @@ export function airfield(
     [-94, 155],
     [-96, -60],
   ];
-  if (kix) for (const island of data.islands!) grass.polygon(island, -0.26);
+  if (kix || fuk) for (const island of data.islands!) grass.polygon(island, -0.26);
   else grass.polygon(outline, -0.26);
   const turf = pavement('aerial_grass_rock', '#a6c38e', quality);
   if (quality !== 'lite') turfDetail(turf);
   const turfMesh = grass.place(scene, turf);
-  if (kix && turfMesh) turfMesh.name = 'kix-turf';
-  if (!kix) verge(scene, outline, turf, 37);
+  if ((kix || fuk) && turfMesh) turfMesh.name = kix ? 'kix-turf' : 'fuk-turf';
+  if (!kix && !fuk) verge(scene, outline, turf, 37);
   // Service lanes continue underneath the piers, beyond the edge of the parking polygon.
-  if (!kix) slabs.rect(2133, 683, 888, 228, -0.145);
-  if (!kix) slabs.rect(2686, 692, 345, 318, -0.145);
+  if (!kix && !fuk) slabs.rect(2133, 683, 888, 228, -0.145);
+  if (!kix && !fuk) slabs.rect(2686, 692, 345, 318, -0.145);
   for (const p of data.apron) slabs.polygon(p, -0.12);
   for (const path of data.edges) {
     for (const stripe of [-0.165, 0.165]) yellow.ribbon(path, 0.155, -0.043, stripe);
@@ -290,7 +290,9 @@ export function airfield(
         if (
           kix
             ? Math.abs(z) < 34 || Math.abs(z - 2300) < 34
-            : Math.abs(z) < 34 || (x >= 1485 && Math.abs(z - 308) < 26) || z > 473
+            : fuk
+              ? Math.abs(z) < 34 || Math.abs(z - 210.3) < 34
+              : Math.abs(z) < 34 || (x >= 1485 && Math.abs(z - 308) < 26) || z > 473
         )
           continue;
         bulbs.push([x, 0.05, z, '#45ff9a']);
@@ -298,7 +300,13 @@ export function airfield(
         for (const side of [-1, 1]) {
           const xx = x + ((b[1] - a[1]) / l) * (width * 0.5 + 1.2) * side,
             zz = z - ((b[0] - a[0]) / l) * (width * 0.5 + 1.2) * side;
-          if (kix ? Math.abs(zz - 2300) < 32 || Math.abs(zz) < 32 : zz > 430 || Math.abs(zz) < 32)
+          if (
+            kix
+              ? Math.abs(zz - 2300) < 32 || Math.abs(zz) < 32
+              : fuk
+                ? Math.abs(zz - 210.3) < 32 || Math.abs(zz) < 32
+                : zz > 430 || Math.abs(zz) < 32
+          )
             continue;
           posts.box(xx, 0.16, zz, 0.15, 0.4, 0.15, '#e5b741');
           bulbs.push([xx, 0.4, zz, '#2189ff']);
@@ -346,7 +354,7 @@ export function airfield(
       true,
     );
     const [sx, sz] = anchor(-13.8, -4.8);
-    if (kix || +id < 23) {
+    if (kix || fuk || +id < 23) {
       posts.box(sx, 2.9, sz, 0.22, 6, 0.22, '#6b6b6a');
       posts.box(sx, 5.4, sz, 2.68, 1.68, 0.19, '#303337', Math.atan2(-ux, -uz));
       for (const f of [1, -1])
@@ -365,9 +373,21 @@ export function airfield(
     // Keep direction signs off the hold short lines and out of wingtip sweep.
     const connector = kix
       ? /^[ABEJT]\d*$/.test(name)
-      : !(name.startsWith('A') || name.startsWith('B'));
-    const dx = connector ? (kix ? 17.5 : 20) : 0;
-    const dz = !dx ? (kix ? (name === 'Y' ? -15.5 : 15.5) : 17) : 0;
+      : fuk
+        ? /^[EW]\d+$/.test(name)
+        : !(name.startsWith('A') || name.startsWith('B'));
+    const dx = connector ? (kix || fuk ? 17.5 : 20) : 0;
+    const dz = !dx
+      ? kix
+        ? name === 'Y'
+          ? -15.5
+          : 15.5
+        : fuk
+          ? name.startsWith('B')
+            ? -15.5
+            : 15.5
+          : 17
+      : 0;
     const a = x + dx,
       b = z + dz;
     const angle = dx ? 0 : Math.PI / 2;
@@ -393,18 +413,24 @@ export function airfield(
         true,
       );
     }
-    const rwyLabel = !kix
-      ? name.startsWith('W')
-        ? '32L-14R'
-        : ''
-      : /^A\d+$/.test(name)
-        ? '06R-24L'
-        : /^B\d+$/.test(name)
-          ? '06L-24R'
-          : '';
+    const rwyLabel = fuk
+      ? /^E\d+$/.test(name)
+        ? '34R-16L'
+        : /^W\d+$/.test(name)
+          ? '34L-16R'
+          : ''
+      : !kix
+        ? name.startsWith('W')
+          ? '32L-14R'
+          : ''
+        : /^A\d+$/.test(name)
+          ? '06R-24L'
+          : /^B\d+$/.test(name)
+            ? '06L-24R'
+            : '';
     if (rwyLabel) {
       posts.box(a + 2.72, 0.79, b, 2.97, 1.08, 0.22, '#ba3022');
-      for (const f of kix ? [-1, 1] : [1])
+      for (const f of kix || fuk ? [-1, 1] : [1])
         prints.text(
           rwyLabel,
           [a + 2.72, 0.79, b + 0.12 * f],

@@ -80,7 +80,7 @@ function orient(model: T.Group, type: Aircraft, a: Pose): void {
   const d = airframe(type);
   // Rotate about the main contact patch until liftoff, including the
   // 787's aft bogie. Keep the wheels out of the pavement during flare.
-  const pivot = (d.main + (type === 'B788' ? 0.54 : 0)) / d.unit;
+  const pivot = (d.main + (type === 'B788' || type === 'B77W' ? 0.56 : 0)) / d.unit;
   const shift = a.gear * (pivot * Math.sin(a.pitch) - height(type) * (1 - Math.cos(a.pitch)));
   model.position.set(a.x, a.alt + height(type) + shift - 0.093, a.z);
   model.rotation.set(a.pitch, a.yaw, a.bank, 'YXZ');
@@ -140,11 +140,23 @@ export function fleet(
     contactSmoke();
     if (lamp) lamp.visible = false;
     for (const { p, model, tractor, shade, animate, illuminate } of active) {
+      const standReusedByOther =
+        (!p.arriving &&
+          p.release > t &&
+          game.planes.some(
+            (q) => q !== p && q.spot === p.spot && q.release < p.release && q.phase !== 'done',
+          )) ||
+        (p.arriving &&
+          p.phase === 'done' &&
+          game.planes.some(
+            (q) => q !== p && q.spot === p.spot && q.release > p.release && t >= q.release - 30,
+          ));
       if (
         p.id === game.impact?.first ||
         p.id === game.impact?.second ||
         (p.arriving && p.release > t) ||
-        (!p.arriving && p.phase === 'done' && p.end + 60 < t)
+        (!p.arriving && p.phase === 'done' && p.end + 60 < t) ||
+        standReusedByOther
       ) {
         model.visible = shade.visible = false;
         continue;

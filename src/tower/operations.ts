@@ -1,4 +1,12 @@
-import { onAirportChange, kix, kixDays, kixRoutes, designator } from '../content/airports/kansai';
+import {
+  onAirportChange,
+  kix,
+  fuk,
+  kixDays,
+  kixRoutes,
+  designator,
+} from '../content/airports/kansai';
+import { fukDays, fukRoutes, isFukInternationalCallsign } from '../content/airports/fukuoka';
 /** Osaka Itami, northwesterly operations. This is a game, not a procedure database. */
 import { approach, runways } from './flightpath';
 import { pose, spots } from './itami';
@@ -24,11 +32,11 @@ import {
   type Entry,
   type Strip,
 } from '../content/airports/rjoo';
-export let routes = kix ? kixRoutes : itmRoutes;
-export let days = kix ? kixDays : itmDays;
+export let routes = kix ? kixRoutes : fuk ? fukRoutes : itmRoutes;
+export let days = kix ? kixDays : fuk ? fukDays : itmDays;
 onAirportChange(() => {
-  days = kix ? kixDays : itmDays;
-  routes = kix ? kixRoutes : itmRoutes;
+  days = kix ? kixDays : fuk ? fukDays : itmDays;
+  routes = kix ? kixRoutes : fuk ? fukRoutes : itmRoutes;
 });
 export { type Entry, type Strip } from '../content/airports/rjoo';
 export { aircraft, type Aircraft } from '../content/aircraft/catalog';
@@ -48,6 +56,8 @@ export {
   taxiDuration,
   taxiMotion,
   onFinal,
+  orbiting,
+  orbitSeconds,
   returning,
   timing,
 } from './engine';
@@ -96,10 +106,11 @@ export const orders: Record<Order, string> = {
   park: '駐機場へ誘導',
   groundHold: 'その場で待機',
   resumeGround: '走行を再開',
+  orbit: '右360°旋回待機',
   around: '復行指示',
 };
 export function runway(s: Strip): string {
-  if (kix) return runwayWords(designator(s));
+  if (kix || fuk) return runwayWords(designator(s));
   const words: Record<string, string> = { '1': 'one', '2': 'two', '3': 'three', '4': 'four' };
   return words[s[0]!] + ' ' + words[s[1]!] + ' ' + (s.endsWith('L') ? 'left' : 'right');
 }
@@ -114,7 +125,24 @@ export function kixEntryCode(p: Plane, entry: Entry = p.entry): string {
   if (p.strip === '32L') return entry === 'W2' ? 'B12' : 'B14';
   return entry === 'W2' ? 'B3' : 'B1';
 }
+export function fukEntryCode(p: Plane, entry: Entry = p.entry): string {
+  if (p.strip === '32R') return entry === 'W2' ? 'E10' : 'E13';
+  if (p.strip === '14L') return entry === 'W2' ? 'E4' : 'E2';
+  if (p.strip === '32L') return entry === 'W2' ? 'W8' : 'W10';
+  return entry === 'W2' ? 'W3' : 'W1';
+}
 export function taxiRoute(p: Plane): string {
+  if (fuk) {
+    const intl = p.spot >= 50;
+    if (p.arriving) {
+      return (physicalStrip(p.strip) === '32L' ? 'W3 · B' : 'E3 · A') + ' · SPOT ' + p.spot;
+    }
+    const code = fukEntryCode(p);
+    if (physicalStrip(p.strip) === '32L') {
+      return intl ? 'B · ' + code : 'A · C9 · B · ' + code;
+    }
+    return intl ? 'B · C9 · A · ' + code : 'A · ' + code;
+  }
   if (kix) {
     if (p.arriving)
       return (
@@ -133,6 +161,17 @@ export function taxiRoute(p: Plane): string {
 
 function makePlanes(day: Day): Plane[] {
   const southWest = kix && day.wind[0] >= 150 && day.wind[0] <= 330;
+  const fukSouth = fuk && day.wind[0] >= 80 && day.wind[0] <= 250;
+  const itmArrSpots = [7, 8, 13, 11, 9, 10, 12, 16, 20];
+  const itmDepSpots = [15, 17, 14, 18, 19];
+  const fukDomArr = [2, 4, 6, 8, 9, 11, 12, 24, 26, 28, 30];
+  const fukDomDep = [14, 16, 18, 20, 22];
+  const fukIntlArr = [50, 52, 54, 56, 58];
+  const fukIntlDep = [53, 57, 50, 54, 56];
+  let fukDomA = 0,
+    fukDomD = 0,
+    fukIntA = 0,
+    fukIntD = 0;
   const make =
     (arriving: boolean) =>
     (t: number, index: number): Plane => {
@@ -140,23 +179,37 @@ function makePlanes(day: Day): Plane[] {
       const scheduled = arriving
         ? day.scheduledArrivals?.[index]
         : day.scheduledDepartures?.[index];
-      const heavy = type === 'B788';
-      const entry = kix ? 'C1' : heavy ? 'W1' : type === 'B738' ? 'W2' : 'C1';
+      const heavy = type === 'B788' || type === 'B77W';
+      const entry = kix || fuk ? 'C1' : heavy ? 'W1' : type === 'B738' ? 'W2' : 'C1';
       const emergency = arriving
         ? day.emergencyArrivals?.find((item) => item.index === index)
         : undefined;
       const release = arriving ? Math.max(0, t - 300) : t;
       const pool = arriving ? routes.incoming : routes.out;
+      const id =
+        scheduled?.id ?? (arriving ? 'ANA' + (202 + index * 14) : 'JAL' + (103 + index * 18));
+      const fukIntl = fuk && isFukInternationalCallsign(id);
+      const spot = kix
+        ? arriving
+          ? 32 - (index % 14)
+          : index <= 8
+            ? 18 - index
+            : 10 + ((index - 9) % 13)
+        : fuk
+          ? arriving
+            ? fukIntl
+              ? fukIntlArr[fukIntA++ % fukIntlArr.length]!
+              : fukDomArr[fukDomA++ % fukDomArr.length]!
+            : fukIntl
+              ? fukIntlDep[fukIntD++ % fukIntlDep.length]!
+              : fukDomDep[fukDomD++ % fukDomDep.length]!
+          : arriving
+            ? itmArrSpots[index % itmArrSpots.length]!
+            : itmDepSpots[index % itmDepSpots.length]!;
       return {
         type,
         entry,
-        spot: kix
-          ? arriving
-            ? 32 - (index % 14)
-            : index <= 8
-              ? 18 - index
-              : 19 + ((index - 9) % 4)
-          : (arriving ? [7, 8, 13, 11, 9, 10, 12, 16, 20] : [15, 17, 14, 18, 19])[index]!,
+        spot,
         route: scheduled?.route ?? pool[index % pool.length]!,
         strip: kix
           ? arriving
@@ -166,15 +219,25 @@ function makePlanes(day: Day): Plane[] {
             : southWest
               ? '14L'
               : '32R'
-          : heavy || (!arriving && type === 'B738')
-            ? '32L'
-            : '32R',
+          : fuk
+            ? arriving
+              ? fukSouth
+                ? '14R'
+                : '32L'
+              : fukSouth
+                ? '14L'
+                : '32R'
+            : heavy || (!arriving && type === 'B738')
+              ? '32L'
+              : '32R',
         groundWait: 0,
         ...(emergency
           ? {
               emergency: {
-                type: 'fuel' as const,
-                fuelDeadline: release + emergency.fuelMinutes * 60,
+                type: emergency.kind ?? ('fuel' as const),
+                ...(emergency.kind === 'medical'
+                  ? {}
+                  : { fuelDeadline: release + (emergency.fuelMinutes ?? 8) * 60 }),
                 personsOnBoard: emergency.personsOnBoard,
               },
             }
@@ -182,7 +245,7 @@ function makePlanes(day: Day): Plane[] {
         heavy,
         changed: false,
         shiftedAt: -1000,
-        id: scheduled?.id ?? (arriving ? 'ANA' + (202 + index * 14) : 'JAL' + (103 + index * 18)),
+        id,
         index,
         arriving,
         phase: arriving ? 'inbound' : 'gate',
@@ -207,12 +270,37 @@ function phrase(p: Plane, o: Order): string {
   const lane = 'Echo ' + digits(Number(entryLane(p)[1]));
   switch (o) {
     case 'push':
-      return kix ? 'pushback approved, facing southwest' : 'pushback approved, facing southeast';
+      return kix
+        ? 'pushback approved, facing southwest'
+        : fuk
+          ? p.spot >= 50
+            ? 'pushback approved, facing east'
+            : 'pushback approved, facing south'
+          : 'pushback approved, facing southeast';
     case 'taxi':
     case 'far':
     case 'taxiW1':
     case 'taxiW2':
     case 'taxiC1':
+      if (fuk) {
+        const code = fukEntryCode(p, o === 'taxiW2' ? 'W2' : p.entry);
+        const word = (code.startsWith('E') ? 'Echo ' : 'Whiskey ') + digits(Number(code.slice(1)));
+        const intl = p.spot >= 50;
+        if (physicalStrip(p.strip) === '32L') {
+          return (
+            'taxi to holding point runway ' +
+            name +
+            (intl ? ' via Bravo, ' : ' via Alpha, Charlie niner, Bravo, ') +
+            word
+          );
+        }
+        return (
+          'taxi to holding point runway ' +
+          name +
+          (intl ? ' via Bravo, Charlie niner, Alpha, ' : ' via Alpha, ') +
+          word
+        );
+      }
       if (kix) {
         const code = kixEntryCode(p);
         const num = digits(Number(code.slice(1)));
@@ -259,6 +347,13 @@ function phrase(p: Plane, o: Order): string {
     case 'clear':
       return 'runway ' + name + ', cleared to land';
     case 'park':
+      if (fuk)
+        return (
+          'taxi to spot ' +
+          digits(p.spot) +
+          ' via ' +
+          (physicalStrip(p.strip) === '32L' ? 'Whiskey three, Bravo' : 'Echo three, Alpha')
+        );
       if (kix)
         return (
           'taxi to spot ' +
@@ -273,6 +368,8 @@ function phrase(p: Plane, o: Order): string {
       return 'stop immediately, hold position';
     case 'resumeGround':
       return 'continue taxiing';
+    case 'orbit':
+      return 'make right three sixty for spacing';
     case 'around':
       return 'go around, I say again, go around';
   }
@@ -284,6 +381,8 @@ export function readbackPhrase(p: Plane, o: Order): string {
       return 'holding short of runway ' + runway(p.strip);
     case 'continue':
       return 'continuing approach';
+    case 'orbit':
+      return 'making right three sixty';
     case 'around':
       return 'going around';
     case 'slow':
@@ -330,7 +429,9 @@ function apronRouteConflict(
   for (const q of planes) {
     if (q === p || q.release > time) continue;
     if (
-      kix ? !['taxi', 'park', 'groundHold'].includes(q.phase) : q.phase !== (taxi ? 'park' : 'taxi')
+      kix || fuk
+        ? !['taxi', 'park', 'groundHold'].includes(q.phase)
+        : q.phase !== (taxi ? 'park' : 'taxi')
     )
       continue;
     const clearance = (spans[p.type] + spans[q.type]) / 2 + 8;
@@ -388,15 +489,29 @@ function taxiEntry(p: Plane, o: Order): Entry {
         ? 'W2'
         : o === 'taxiC1'
           ? 'C1'
-          : p.type === 'B738'
-            ? 'W2'
-            : 'C1';
+          : p.heavy
+            ? 'W1'
+            : p.type === 'B738'
+              ? 'W2'
+              : 'C1';
 }
 
 /** Existing Itami policy, kept out of the shared state machine. */
 export const itamiRules: EngineRules<Strip, Entry, Day> = {
   near: '32R',
   designator,
+  runwayHeading: (s) =>
+    kix
+      ? s === '32L' || s === '32R'
+        ? 56
+        : 236
+      : fuk
+        ? s === '32L' || s === '32R'
+          ? 340
+          : 160
+        : s === '32L' || s === '32R'
+          ? 320
+          : 140,
   physical: physicalStrip,
   parallel,
   reciprocal,
@@ -427,14 +542,16 @@ export const itamiRules: EngineRules<Strip, Entry, Day> = {
 export class Tower extends TowerEngine<Strip, Entry, Day> {
   constructor(day: Day) {
     const kixNear: Strip = day.wind[0] >= 150 && day.wind[0] <= 330 ? '14L' : '32R';
+    const fukNear: Strip = day.wind[0] >= 80 && day.wind[0] <= 250 ? '14L' : '32R';
     super(
       day,
-      kix
+      kix || fuk
         ? {
             ...itamiRules,
-            near: kixNear,
+            near: kix ? kixNear : fukNear,
             readyOptions: (p) => {
-              const canShort = !p.heavy && !(p.strip === '14L' && spots[p.spot]![0][0] > 3800);
+              const canShort =
+                !p.heavy && !(kix && p.strip === '14L' && spots[p.spot]![0][0] > 3800);
               return canShort
                 ? ['taxi', 'taxiW2', 'change', 'reverse']
                 : ['taxi', 'change', 'reverse'];
@@ -446,14 +563,16 @@ export class Tower extends TowerEngine<Strip, Entry, Day> {
             apronReason: (planes, time, p, o) => {
               if (o === 'push') {
                 const px = spots[p.spot]![0][0];
+                const sameSide = (q: Plane): boolean => !fuk || q.spot >= 50 === p.spot >= 50;
                 const nearby = planes.find(
                   (q) =>
                     q !== p &&
+                    sameSide(q) &&
                     (((q.phase === 'push' || q.phase === 'ready') &&
                       Math.abs(q.spot - p.spot) <= 2) ||
                       (['taxi', 'park', 'groundHold'].includes(q.phase) &&
                         q.release <= time &&
-                        pose(q, time).z < 1945 &&
+                        (kix ? pose(q, time).z < 1945 : true) &&
                         Math.abs(pose(q, time).x - px) < 92)),
                 );
                 if (nearby) return nearby.id + ' がエプロン誘導路を使用中';
@@ -469,7 +588,12 @@ export class Tower extends TowerEngine<Strip, Entry, Day> {
                     ['taxi', 'groundHold', 'hold', 'lineup'].includes(q.phase),
                 );
                 if (sameHold)
-                  return sameHold.id + ' が ' + kixEntryCode(p, targetEntry) + ' 待機位置を使用中';
+                  return (
+                    sameHold.id +
+                    ' が ' +
+                    (fuk ? fukEntryCode(p, targetEntry) : kixEntryCode(p, targetEntry)) +
+                    ' 待機位置を使用中'
+                  );
               }
               if (
                 o === 'park' &&

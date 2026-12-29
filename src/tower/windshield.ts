@@ -23,6 +23,23 @@ const panes: Record<Aircraft, Pane[]> = {
       [-16.93, -1.94],
     ],
   ],
+  B77W: [
+    [
+      [-17.78, -3.91],
+      [-17.56, -2.33],
+      [-17.43, -1.92],
+      [-16.96, -2.05],
+      [-17.18, -3.91],
+    ],
+    [
+      [-17.38, -1.78],
+      [-16.95, -1.11],
+      [-16.63, -1.03],
+      [-16.52, -1.18],
+      [-16.73, -1.81],
+      [-16.93, -1.94],
+    ],
+  ],
   B738: [
     [
       [-17.75, -3.92],
@@ -76,7 +93,7 @@ const panes: Record<Aircraft, Pane[]> = {
   ],
 };
 export function windshield(c: CanvasRenderingContext2D, type: Aircraft): void {
-  const wide = type === 'B788',
+  const wide = type === 'B788' || type === 'B77W',
     prop = type === 'DH8D';
   const glass = c.createLinearGradient(0, -3.05, 0, -0.68);
   glass.addColorStop(0, '#12202e');

@@ -1,4 +1,4 @@
-import { kix } from '../content/airports/kansai';
+import { kix, fuk } from '../content/airports/kansai';
 import * as T from 'three';
 import { groundShade } from './apron';
 import { Instances, seeded, Signage, Surface } from './geometry';
@@ -150,7 +150,7 @@ export function groundServices(scene: T.Scene, evening: boolean): void {
     }
   }
   const steelGrey = '#a2a4a0';
-  if (kix) {
+  if (kix || fuk) {
     for (const [key, [lead, end]] of Object.entries(spots)) {
       const id = Number(key),
         yaw = Math.atan2(lead[0] - end[0], lead[1] - end[1]);
@@ -168,40 +168,42 @@ export function groundServices(scene: T.Scene, evening: boolean): void {
       van(...point(14.6, -4.5), yaw + 0.14, ana);
       dolly(...point(16.2, -11.5), yaw + Math.PI * 0.5, id % 3 === 0 ? 4 : 3);
       if (id % 2 === 1) dolly(...point(-15.4, -3.2), yaw + 0.04, 2);
-      lightMast(end[0] + 29, 1779, 26);
+      if (kix) lightMast(end[0] + 29, 1779, 26);
     }
-    const t1Lane: XY[] = [
-      [2225, 1781],
-      [2680, 1781],
-      [3176, 1781],
-      [3680, 1781],
-      [4085, 1781],
-    ];
-    drive.ribbon(t1Lane, 7.8, -0.068);
-    for (const f of [-1, 1]) boundary.ribbon(t1Lane, 0.16, -0.019, 3.55 * f);
-    for (let x = 2240; x < 4070; x += 14)
-      boundary.ribbon(
-        [
-          [x, 1781],
-          [x + 7.5, 1781],
-        ],
-        0.15,
-        -0.023,
-      );
-    // Terminal 2 (Island 2) & International Cargo apron floodlights and GSE staging.
-    for (let x = 2260; x <= 2840; x += 96) {
-      lightMast(x, 586, 24);
-      if (x < 2760) {
-        van(x + 18, 594, Math.PI * 0.5, x % 192 === 0);
-        dolly(x + 28, 592, 0, 4);
+    if (kix) {
+      const t1Lane: XY[] = [
+        [2225, 1781],
+        [2680, 1781],
+        [3176, 1781],
+        [3680, 1781],
+        [4085, 1781],
+      ];
+      drive.ribbon(t1Lane, 7.8, -0.068);
+      for (const f of [-1, 1]) boundary.ribbon(t1Lane, 0.16, -0.019, 3.55 * f);
+      for (let x = 2240; x < 4070; x += 14)
+        boundary.ribbon(
+          [
+            [x, 1781],
+            [x + 7.5, 1781],
+          ],
+          0.15,
+          -0.023,
+        );
+      // Terminal 2 (Island 2) & International Cargo apron floodlights and GSE staging.
+      for (let x = 2260; x <= 2840; x += 96) {
+        lightMast(x, 586, 24);
+        if (x < 2760) {
+          van(x + 18, 594, Math.PI * 0.5, x % 192 === 0);
+          dolly(x + 28, 592, 0, 4);
+        }
       }
+      for (let x = 1040; x <= 1840; x += 110) {
+        lightMast(x, 1806, 27);
+        dolly(x + 12, 1814, 0, 5);
+        if (x % 220 === 0) van(x - 10, 1816, Math.PI * 0.5, x < 1450);
+      }
+      shoulder.rect(1440, 1818, 860, 56, -0.14);
     }
-    for (let x = 1040; x <= 1840; x += 110) {
-      lightMast(x, 1806, 27);
-      dolly(x + 12, 1814, 0, 5);
-      if (x % 220 === 0) van(x - 10, 1816, Math.PI * 0.5, x < 1450);
-    }
-    shoulder.rect(1440, 1818, 860, 56, -0.14);
   } else {
     // Beyond the nose stop, on the service side of each stand.
     for (const [key, [lead, end]] of Object.entries(spots)) {

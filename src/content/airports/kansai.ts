@@ -2,24 +2,42 @@ import type { Day, Runway, Strip } from './rjoo';
 import type { XY } from './types';
 
 // One airport is active at a time. Keep old bookmarks and restore the active tab on reload.
+export type AirportCode = 'ITM' | 'KIX' | 'FUK';
+
+function detectInitialAirport(): AirportCode {
+  if (typeof location !== 'undefined') {
+    if (/\/kix(?:\/index\.html|\/)?$/.test(location.pathname)) return 'KIX';
+    if (/\/fuk(?:\/index\.html|\/)?$/.test(location.pathname)) return 'FUK';
+    const param = new URLSearchParams(location.search).get('airport')?.toUpperCase();
+    if (param === 'KIX' || param === 'FUK' || param === 'ITM') return param;
+  }
+  if (typeof history !== 'undefined') {
+    const saved = (history.state as { airport?: string } | null)?.airport;
+    if (saved === 'KIX' || saved === 'FUK' || saved === 'ITM') return saved;
+  }
+  return 'ITM';
+}
+
 export const legacyKix =
   typeof location !== 'undefined' && /\/kix(?:\/index\.html|\/)?$/.test(location.pathname);
-export let kix =
-  legacyKix ||
-  (typeof history !== 'undefined' &&
-    (history.state as { airport?: string } | null)?.airport === 'KIX');
+export let airport: AirportCode = detectInitialAirport();
+export let kix = airport === 'KIX';
+export let fuk = airport === 'FUK';
 const listeners = new Set<() => void>();
 export function onAirportChange(sync: () => void): void {
   listeners.add(sync);
 }
-export function selectAirport(useKix: boolean): void {
-  kix = useKix;
+export function selectAirport(target: boolean | AirportCode): void {
+  airport = typeof target === 'boolean' ? (target ? 'KIX' : 'ITM') : target;
+  kix = airport === 'KIX';
+  fuk = airport === 'FUK';
   if (typeof history !== 'undefined')
-    history.replaceState({ airport: kix ? 'KIX' : 'ITM' }, '', import.meta.env.BASE_URL);
+    history.replaceState({ airport }, '', import.meta.env.BASE_URL);
   for (const sync of listeners) sync();
 }
-const names = { '32L': '06L', '32R': '06R', '14L': '24L', '14R': '24R' };
-export const designator = (key: Strip): string => (kix ? names[key] : key);
+const kixNames = { '32L': '06L', '32R': '06R', '14L': '24L', '14R': '24R' };
+const fukNames = { '32L': '34L', '32R': '34R', '14L': '16L', '14R': '16R' };
+export const designator = (key: Strip): string => (kix ? kixNames[key] : fuk ? fukNames[key] : key);
 export const kixRunways: Record<Strip, Runway> = {
   '32L': { start: 0, length: 4000, width: 60, z: 0, endName: '24R', touchdown: 320, direction: 1 },
   '14R': {
@@ -173,6 +191,7 @@ export const kixDays: Day[] = [
       '1期島06Rから出発、2期島06Lに着陸。出発機をプッシュバックし、到着機は連絡誘導路J4経由でスポットへ誘導しよう。',
     ),
     difficulty: 1,
+    arrivals: ['B738', 'B77W'],
   },
   {
     ...wave(
@@ -188,7 +207,7 @@ export const kixDays: Day[] = [
     incoming: [1200, 1500],
     limit: 1920,
     departures: ['B738', 'B738', 'B738', 'E170', 'B738'],
-    arrivals: ['B738', 'B788'],
+    arrivals: ['B738', 'B77W'],
     scheduledDepartures: [
       { id: 'GK230', route: '成田' },
       { id: 'MM701', route: '仁川' },
@@ -210,8 +229,8 @@ export const kixDays: Day[] = [
     reassign: true,
     out: [0, 190, 610, 1020],
     incoming: [300, 590, 960, 1420],
-    departures: ['B788', 'B738', 'E170', 'B788'],
-    arrivals: ['B788', 'B738', 'DH8D', 'B788'],
+    departures: ['B788', 'B738', 'E170', 'B77W'],
+    arrivals: ['B77W', 'B738', 'DH8D', 'B77W'],
     scheduledDepartures: [
       { id: 'JAL813', route: '台北' },
       { id: 'MM023', route: '台北' },
@@ -225,7 +244,7 @@ export const kixDays: Day[] = [
       { id: 'CPA506', route: '香港' },
     ],
     brief:
-      '大型787はA14滑走路端へ、中小型機はA12からの短縮離陸も選べます。2期島06Lからの到着便とエプロンで交錯しないよう誘導しよう。',
+      '大型787・777はA14滑走路端へ、中小型機はA12からの短縮離陸も選べます。2期島06Lからの到着便とエプロンで交錯しないよう誘導しよう。',
   },
   {
     title: '大阪湾の雨と06R点検',
@@ -238,8 +257,8 @@ export const kixDays: Day[] = [
     wind: [60, 14],
     out: [0, 210, 570, 840, 1160],
     incoming: [300, 560, 890, 1220, 1510],
-    departures: ['B788', 'B738', 'E170', 'B738', 'B788'],
-    arrivals: ['B788', 'B738', 'B788', 'DH8D', 'B738'],
+    departures: ['B77W', 'B738', 'E170', 'B738', 'B77W'],
+    arrivals: ['B77W', 'B738', 'B788', 'DH8D', 'B77W'],
     scheduledDepartures: [
       { id: 'CPA595', route: '香港' },
       { id: 'MM215', route: '那覇' },
@@ -266,8 +285,9 @@ export const kixDays: Day[] = [
     reassign: true,
     out: [30, 520, 1050],
     incoming: [300, 465, 635, 815, 1080, 1260, 1450],
-    departures: ['B788', 'B738', 'B788'],
-    arrivals: ['B788', 'B738', 'B788', 'E170', 'B788', 'B738', 'DH8D'],
+    departures: ['B788', 'B738', 'B77W'],
+    arrivals: ['B77W', 'B738', 'B77W', 'E170', 'B77W', 'B738', 'DH8D'],
+    emergencyArrivals: [{ index: 4, kind: 'medical', personsOnBoard: 312 }],
     scheduledDepartures: [
       { id: 'JAL897', route: '上海' },
       { id: 'MM705', route: '仁川' },
@@ -283,7 +303,7 @@ export const kixDays: Day[] = [
       { id: 'ANA1736', route: '那覇' },
     ],
     brief:
-      '午後の国際線・国内線7便が約3分間隔で連続進入。06L着陸後の離脱待ちをためないよう、必要なら一部を1期島06Rへ振り分けよう。',
+      '午後の7便が連続進入する中、ドーハ発QTR802が急病人発生（PAN-PAN MEDICAL）を通報。離脱待ちをためず、必要なら1期島06Rへ振り分けよう。',
   },
   {
     title: '燃料非常事態',
@@ -295,7 +315,7 @@ export const kixDays: Day[] = [
     out: [0, 260, 720, 1120],
     incoming: [300, 490, 680, 910, 1180, 1460],
     departures: ['B738', 'B788', 'E170', 'B738'],
-    arrivals: ['B738', 'B788', 'B788', 'B738', 'E170', 'B788'],
+    arrivals: ['B738', 'B77W', 'B77W', 'B738', 'E170', 'B77W'],
     emergencyArrivals: [{ index: 2, fuelMinutes: 8, personsOnBoard: 234 }],
     scheduledDepartures: [
       { id: 'MM217', route: '那覇' },
@@ -320,11 +340,12 @@ export const kixDays: Day[] = [
     limit: 1800,
     difficulty: 3,
     wind: [230, 14],
+    windShift: { at: 480, wind: [250, 18] },
     reassign: true,
     out: [0, 240, 640, 1060],
     incoming: [310, 620, 950, 1290, 1540],
-    departures: ['B788', 'B738', 'E170', 'B788'],
-    arrivals: ['B788', 'B738', 'DH8D', 'B788', 'B738'],
+    departures: ['B788', 'B738', 'E170', 'B77W'],
+    arrivals: ['B788', 'B738', 'DH8D', 'B77W', 'B738'],
     scheduledDepartures: [
       { id: 'JAL815', route: '台北' },
       { id: 'ANA1739', route: '那覇' },
@@ -339,7 +360,7 @@ export const kixDays: Day[] = [
       { id: 'GK240', route: '成田' },
     ],
     brief:
-      '大阪湾からの南西風14ノット。泉州・りんくう側から24Rへ進入し、1期島東端の24Lから離陸する夕暮れの逆向き運用をさばこう。',
+      '大阪湾からの南西風14ノット（途中で海風が強まる予報）。泉州側から24Rへ進入し、1期島東端の24Lから離陸する夕暮れの逆向き運用をさばこう。',
   },
   {
     ...wave(
@@ -348,13 +369,31 @@ export const kixDays: Day[] = [
       5,
       9,
       140,
-      '薄暮から夜へ移る14便ラッシュ。18:13:00からの06R点検も見越し、両滑走路とA12短縮進入を駆使して全便定刻を目指そう。',
+      '欧州・中東・アジアの長距離777便が集結する14便ラッシュ。18:13:00からの06R点検と後方乱気流に注意し、両滑走路で全便定刻を目指そう。',
     ),
     limit: 1980,
     closure: [780, 885],
     reassign: true,
     difficulty: 4,
-    departures: ['B788', 'B738', 'E170', 'B788', 'B738'],
-    arrivals: ['B788', 'B738', 'B788', 'E170', 'B738', 'B788', 'DH8D', 'B738', 'B788'],
+    departures: ['B77W', 'B738', 'E170', 'B77W', 'B738'],
+    arrivals: ['B77W', 'B738', 'B77W', 'E170', 'B738', 'B77W', 'DH8D', 'B738', 'B77W'],
+    scheduledDepartures: [
+      { id: 'AFR291', route: 'パリ' },
+      { id: 'MM709', route: '仁川' },
+      { id: 'JAL2515', route: '新千歳' },
+      { id: 'THY087', route: 'イスタンブール' },
+      { id: 'GK244', route: '成田' },
+    ],
+    scheduledArrivals: [
+      { id: 'BAW019', route: 'ロンドン' },
+      { id: 'ANA1718', route: '新千歳' },
+      { id: 'SWR160', route: 'チューリッヒ' },
+      { id: 'JAL2214', route: '仙台' },
+      { id: 'MM028', route: '台北' },
+      { id: 'UAE316', route: 'ドバイ' },
+      { id: 'ANA1650', route: '松山' },
+      { id: 'GK242', route: '成田' },
+      { id: 'SIA622', route: 'シンガポール' },
+    ],
   },
 ];

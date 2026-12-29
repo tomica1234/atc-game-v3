@@ -6,6 +6,7 @@ The tower and aircraft viewer share these FlightGear-derived models:
 | --- | --- | --- |
 | Boeing 737-800 (B738) | `models/b738.glb` | [Boeing 737-800](https://github.com/Flightradar24/fr24-3d-models/blob/dd53267690c6a4ecbb290a3acf0284333a5d68a9/models/b738.glb) |
 | Boeing 787-8 (B788) | `models/b788.glb` | [Boeing 787-8](https://github.com/Flightradar24/fr24-3d-models/blob/dd53267690c6a4ecbb290a3acf0284333a5d68a9/models/b788.glb) |
+| Boeing 777-300ER (B77W) | `models/ac_b77w-421528fd.glb` | [Skytrails / FlightGear 777-300ER](https://github.com/stagworksde/skytrails-aircraft-models/tree/v0.2.0/sources/fgdata/777) |
 | Embraer E170 | `models/e170.glb` | [Embraer E170](https://github.com/Flightradar24/fr24-3d-models/blob/dd53267690c6a4ecbb290a3acf0284333a5d68a9/models/e170.glb) |
 | Bombardier Dash 8 Q400 (DH8D) | `models/q400.glb` | [Dash 8 Q400](https://github.com/Flightradar24/fr24-3d-models/blob/dd53267690c6a4ecbb290a3acf0284333a5d68a9/models/q400.glb) |
 

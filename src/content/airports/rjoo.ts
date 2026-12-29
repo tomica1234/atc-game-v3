@@ -188,17 +188,25 @@ export interface Day {
   limit: number;
   difficulty?: number;
   randomSeed?: number;
+  endless?: boolean;
+  customKey?: string;
   scheduledArrivals?: { id: string; route: string }[];
   scheduledDepartures?: { id: string; route: string }[];
   out: number[];
   incoming: number[];
   emergencyArrivals?: {
     index: number;
-    fuelMinutes: number;
+    kind?: 'fuel' | 'medical';
+    fuelMinutes?: number;
     personsOnBoard: number;
   }[];
   brief: string;
   closure?: [number, number];
+  birdStrike?: [number, number];
+  windShift?: {
+    at: number;
+    wind: [number, number];
+  };
   wind: [number, number];
   departures: Aircraft[];
   arrivals: Aircraft[];
@@ -359,7 +367,7 @@ export const rushDays: Day[] = [
       { id: 'ANA14', route: '東京羽田' },
       { id: 'JAL2181', route: '花巻' },
     ],
-    departures: ['B788', 'B738', 'B738', 'B788', 'E170'],
+    departures: ['B77W', 'B738', 'B738', 'B788', 'E170'],
     incoming: [],
     arrivals: [],
     brief:

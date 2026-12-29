@@ -1,4 +1,5 @@
-import { kix } from '../content/airports/kansai';
+import { kix, fuk } from '../content/airports/kansai';
+import { fukuokaScene } from './fuk';
 import { kansaiScene } from './kix';
 import { wetField } from './rain';
 import { rainfall } from './weather';
@@ -40,7 +41,10 @@ export async function fieldView(
   onLoss: () => void,
 ): Promise<SceneView> {
   const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-label', kix ? '関西国際空港 3Dビュー' : '大阪国際空港 3Dビュー');
+  canvas.setAttribute(
+    'aria-label',
+    kix ? '関西国際空港 3Dビュー' : fuk ? '福岡空港 3Dビュー' : '大阪国際空港 3Dビュー',
+  );
   const opts = {
     antialias: quality !== 'lite',
     alpha: false,
@@ -154,10 +158,12 @@ export async function fieldView(
   const apronStart = scene.children.length;
   const updateTerminal = kix
     ? kansaiScene(scene, evening, game, data, refresh)
-    : terminal(scene, data, game, evening);
+    : fuk
+      ? fukuokaScene(scene, evening, game, data, refresh)
+      : terminal(scene, data, game, evening);
   groundServices(scene, evening);
-  const patrol = game.day.closure ? patrolVan(scene) : undefined;
-  if (!kix)
+  const patrol = game.day.closure || game.day.birdStrike ? patrolVan(scene) : undefined;
+  if (!kix && !fuk)
     void bank(scene, quality)
       .then(refresh)
       .catch((e: unknown) => console.warn('Senri river', e));
@@ -250,14 +256,15 @@ export async function fieldView(
     if (following) aim.set(following.x, 1.56, following.z);
     else if (p && a) aim.set(a.x, a.alt + (p.heavy ? 6.4 : 4.15), a.z);
     else if (kix) aim.set(2300, 2, 1150);
+    else if (fuk) aim.set(1520, 2, 105);
     else aim.set(1650, 2, 231);
     const narrow = Math.min(1, camera.aspect / 1.26);
     const forward = view === 6 ? plane : undefined;
     if (forward && p) {
       const { x, alt, z, yaw, pitch, bank } = forward;
       orientation.set(pitch, yaw, bank);
-      const eyeHeight = { B788: 5.63, B738: 3.78, E170: 3.29, DH8D: 3.12 }[p.type];
-      const noseOffset = { B788: 4.45, B738: 3.31, E170: 3.16, DH8D: 2.52 }[p.type];
+      const eyeHeight = { B77W: 6.18, B788: 5.63, B738: 3.78, E170: 3.29, DH8D: 3.12 }[p.type];
+      const noseOffset = { B77W: 5.15, B788: 4.45, B738: 3.31, E170: 3.16, DH8D: 2.52 }[p.type];
       nose.set(-0.51, 0, noseOffset - lengths[p.type] / 2).applyEuler(orientation);
       camera.position.set(x, alt + eyeHeight, z).add(nose);
       camera.rotation.copy(orientation);
@@ -267,7 +274,7 @@ export async function fieldView(
     } else if (view === 0 || following) {
       camera.fov = 33;
       const distance =
-        (following ? 18 : p ? lengths[p.type] * 1.64 : kix ? 6700 : 2420) /
+        (following ? 18 : p ? lengths[p.type] * 1.64 : kix ? 6700 : fuk ? 3800 : 2420) /
         Math.min(1.25, camera.aspect / 1.38) /
         mag;
       const heading =
@@ -308,14 +315,26 @@ export async function fieldView(
       const { x, z } = camera.position;
       const terminalBlend = kix
         ? smooth(Math.min(z - 1575, x - 2290, 4070 - x, 1805 - z) / 23)
-        : smooth(Math.min(z - 559, x - 1691, 2604 - x, 881 - z) / 29);
+        : fuk
+          ? Math.max(
+              smooth(Math.min(z - 560, x - 1950, 2960 - x, 685 - z) / 22),
+              smooth(Math.min(z + 430, x - 1300, 2120 - x, -280 - z) / 22),
+            )
+          : smooth(Math.min(z - 559, x - 1691, 2604 - x, 881 - z) / 29);
       const clearance = kix
         ? 24 + 18 * smooth((190 - Math.abs(x - 3176)) / 65)
-        : 15.6 + 16.4 * smooth((z - 666) / 30);
+        : fuk
+          ? 24.5
+          : 15.6 + 16.4 * smooth((z - 666) / 30);
       camera.position.y = Math.max(camera.position.y, terminalBlend * clearance);
     } else {
-      if (view === 1) camera.position.set(tower[0], kix ? 86 : 63.5, tower[1] - 10);
-      else if (kix) {
+      if (view === 1)
+        camera.position.set(tower[0], kix ? 86 : fuk ? 51.5 : 63.5, tower[1] - (fuk ? 14 : 10));
+      else if (fuk) {
+        // Domestic 4F open-air observation deck overlooking parallel runways & International Terminal
+        camera.position.set(2490, 24.2, 586);
+        if (!p || !a) aim.set(1750, 8, 105);
+      } else if (kix) {
         const seaPier = p?.arriving && (p.strip === '32L' || p.strip === '14R');
         if (seaPier) {
           const rev = p.strip === '14R';
@@ -337,7 +356,7 @@ export async function fieldView(
           ? p
             ? Math.max(178, lengths[p.type] * 4)
             : 2980
-          : kix && !(p?.arriving && (p.strip === '32L' || p.strip === '14R'))
+          : (kix && !(p?.arriving && (p.strip === '32L' || p.strip === '14R'))) || fuk
             ? p
               ? Math.max(135, lengths[p.type] * 3.1)
               : 1850
@@ -428,7 +447,7 @@ export async function fieldView(
       view === 6
         ? camera.position
         : aim.y > 50
-          ? new T.Vector3(kix ? 3176 : 2070, 1, kix ? 1780 : 573)
+          ? new T.Vector3(kix ? 3176 : fuk ? 2150 : 2070, 1, kix ? 1780 : fuk ? 210 : 573)
           : aim;
     if (
       quality !== 'lite' &&

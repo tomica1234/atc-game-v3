@@ -46,7 +46,7 @@ export function sprite(
 export function aircraftLighting(body: T.Group, type: Aircraft, evening: boolean) {
   const w = airframe(type),
     prop = type === 'DH8D',
-    wide = type === 'B788';
+    wide = type === 'B788' || type === 'B77W';
   const beacon = body.getObjectByName('beacon')!;
   const top = sprite(body, 0, beacon.position.y + 0.085, beacon.position.z, 1.78, '#ff3220');
   const back = sprite(

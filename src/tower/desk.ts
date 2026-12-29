@@ -1,4 +1,11 @@
-import { selectAirport, kix, designator } from '../content/airports/kansai';
+import {
+  selectAirport,
+  airport,
+  kix,
+  fuk,
+  designator,
+  type AirportCode,
+} from '../content/airports/kansai';
 import { activeAirport, airportAsset } from '../content/airports';
 import {
   aircraft,
@@ -11,6 +18,8 @@ import {
   reciprocal,
   type Plane,
 } from './operations';
+import type { Day } from '../content/airports/rjoo';
+import { saveEndlessBest } from './custom-endless';
 import {
   best,
   brand,
@@ -49,6 +58,8 @@ import type { SceneView } from './field';
 import type { AircraftImpact } from './engine';
 import { playback, reviewControls } from './playback';
 import { reviewPoint, type Recording } from './recording';
+import { conflictedCallsigns, createAlertChime, detectConflicts } from './alerts';
+import { computeScoreBreakdown, recordShiftCareer, renderScoreBreakdownHtml } from './achievements';
 import './desk.css';
 
 const cameraIcons: Icon[] = ['focus', 'tower', 'pin', 'map', 'radar', 'expand'];
@@ -60,23 +71,42 @@ export function openDesk(
   stage: number,
   options: Options,
   previous?: Recording,
+  customDay?: Day,
 ): void {
-  const cameras = ['機体', '管制塔', kix ? '展望台' : '千里川', '地図', 'レーダー'];
-  if (kix) cameras.push('全景');
+  const cameras = [
+    '機体',
+    '管制塔',
+    kix ? '展望台' : fuk ? '展望デッキ' : '千里川',
+    '地図',
+    'レーダー',
+  ];
+  if (kix || fuk) cameras.push('全景');
   const life = new AbortController(),
     signal = life.signal;
-  const day = days[stage]!;
+  const day = customDay ?? days[stage]!;
   const dayUrl = (index: number, hash = ''): string => {
+    if (customDay?.endless) {
+      const q = new URLSearchParams({ mode: 'endless', seed: String(customDay.randomSeed ?? 1) });
+      return location.pathname + '?' + q.toString() + hash;
+    }
+    if (customDay) {
+      return location.pathname + location.search + hash;
+    }
     const query = new URLSearchParams({ day: String(index) });
     const seed = days[index]?.randomSeed;
     if (seed !== undefined) query.set('seed', String(seed));
     return location.pathname + '?' + query.toString() + hash;
   };
+  const airportFull = kix ? '関西国際空港' : fuk ? '福岡空港' : '大阪国際空港';
+  const airportShort = kix ? '関空' : fuk ? '福岡' : '伊丹';
+  const nextAirport: AirportCode = airport === 'KIX' ? 'ITM' : airport === 'ITM' ? 'FUK' : 'KIX';
+  const nextAirportLabel =
+    nextAirport === 'ITM' ? '伊丹 ITM' : nextAirport === 'FUK' ? '福岡 FUK' : '関空 KIX';
   const game = new Tower(day);
   game.collisionCheck = (plane, order) => runwayConflict(game, plane, order);
   root.innerHTML = `<main class="desk">
  <header class="console-bar">
-   ${brand}<section class="identity">${kix ? '<b>KIX</b><span>関西国際空港</span>' : '<b>ITM</b><span>大阪国際空港</span>'}</section>
+   ${brand}<section class="identity"><b>${airport}</b><span>${airportFull}</span></section>
    <div class="score"><span id="points"></span> pt</div>
    <div class="sim-time"><time id="clock"></time><span>残り <b id="left"></b></span></div>
    <div class="time-controls">
@@ -91,23 +121,24 @@ export function openDesk(
  </header>
  <section class="viewport" aria-label="空港">
    <div id="world"></div>
-   <canvas id="radar" hidden aria-label="${kix ? '関西国際空港' : '大阪国際空港'} 進入レーダー"></canvas>
-   <canvas id="map" aria-label="${kix ? '関西国際空港' : '大阪国際空港'} 管制マップ"></canvas>
+   <canvas id="radar" hidden aria-label="${airportFull} 進入レーダー"></canvas>
+   <canvas id="map" aria-label="${airportFull} 管制マップ"></canvas>
    <div class="lens"><nav aria-label="視点">${cameras.map((name, i) => `<button data-view="${i === 5 ? 7 : i}" title="${name}（${i === 5 ? 7 : i + 1}）">${icon(cameraIcons[i]!)}${name}</button>`).join('')}</nav>
-   <div id="metar">${day.rain ? icon('rain') + '<span id="conditions"></span>' : ''}${icon('wind')} ${day.wind[0]}° ${day.wind[1]} kt</div></div>
+   <div id="metar">${day.rain ? icon('rain') + '<span id="conditions"></span>' : ''}${icon('wind')} <span id="wind-readout">${day.wind[0]}° ${day.wind[1]} kt</span></div></div>
+   <div id="stca-banner" role="alert" hidden></div>
    <div id="loading" role="status">空港を読み込み中</div>
    <button id="inset" title="地図を開く" aria-label="地図を開く">${icon('expand')}</button>
    <div id="zoom"><button id="nose-view" title="機首から前を見る（6）" aria-label="機首から前を見る" aria-pressed="false">前方</button><button id="plus" aria-label="拡大">+</button><button id="reset" title="視点を戻す" aria-label="視点を戻す">${icon('focus')}</button><button id="minus" aria-label="縮小">−</button></div>
    <div id="event" role="status" hidden></div>
    <div id="impact" role="status" hidden><b>空中衝突</b><span></span></div>
-   <small class="sources"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span> / <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（加工）</a> / <a href="${kix ? './kix/SOURCES.md' : './itm/SOURCES.md'}" target="_blank" rel="noopener">${kix ? '関空データ' : 'PLATEAU · Mapzen'}</a></span></small>
+   <small class="sources"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span> / <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（加工）</a> / <a href="${kix ? './kix/SOURCES.md' : fuk ? './fuk/SOURCES.md' : './itm/SOURCES.md'}" target="_blank" rel="noopener">${kix ? '関空データ' : fuk ? '福岡データ' : 'PLATEAU · Mapzen'}</a></span></small>
  </section>
  <aside class="traffic">
    <div class="traffic-head"><h2>運航便</h2><span id="completed"></span><button id="plan">${icon('list')} ダイヤ</button></div>
    <div id="flights"></div>
  </aside>
  <section class="lanes"><h2>滑走路 <button id="inspect" disabled></button></h2><div id="timeline"></div></section>
- <section class="comms"><h2>${icon('radio')} 交信記録 <span>${kix ? 'TWR 118.2 ・ GND 121.6' : 'TWR 118.1 ・ GND 121.7'}</span><button id="history" title="交信記録を開く" aria-label="交信記録を開く">${icon('expand')}</button></h2><div id="log"></div></section>
+ <section class="comms"><h2>${icon('radio')} 交信記録 <span>${kix ? 'TWR 118.2 ・ GND 121.6' : fuk ? 'TWR 118.4 ・ GND 121.7' : 'TWR 118.1 ・ GND 121.7'}</span><button id="history" title="交信記録を開く" aria-label="交信記録を開く">${icon('expand')}</button></h2><div id="log"></div></section>
  <section class="command">
    <div id="focus"></div><div id="hint"></div><div id="actions"></div>${reviewControls}
  </section>
@@ -155,6 +186,7 @@ export function openDesk(
   const voice = radio(game, log, options, note);
   voice.focus(selected?.id);
   const sound = ambience(game, options);
+  const alertChime = createAlertChime(options);
   const updateSound = (): void => {
     voice.configure();
     sound.activate();
@@ -223,8 +255,12 @@ export function openDesk(
   const flights = game.planes.map((p) => {
     const b = document.createElement('button');
     b.id = p.id;
-    b.className = 'flight ' + (p.arriving ? 'in' : 'out') + (p.emergency ? ' emergency' : '');
-    b.innerHTML = `<span class="leg">${icon(p.arriving ? 'arrival' : 'departure')}</span><span class="call-name">${p.id}</span><span class="place">${p.route}${p.arriving ? '発' : '行'}</span><b class="rwy"></b><span class="state"></span><span class="due"></span>`;
+    b.className =
+      'flight ' +
+      (p.arriving ? 'in' : 'out') +
+      (p.emergency ? ' emergency' : '') +
+      (p.heavy ? ' heavy-flight' : '');
+    b.innerHTML = `<span class="leg">${icon(p.arriving ? 'arrival' : 'departure')}</span><span class="call-name">${p.id}${p.heavy ? '<em class="heavy-tag">H</em>' : ''}</span><span class="place">${p.route}${p.arriving ? '発' : '行'}</span><b class="rwy"></b><span class="state"></span><span class="due"></span>`;
     b.onclick = () => select(p);
     get('flights').append(b);
     return {
@@ -254,6 +290,7 @@ export function openDesk(
       'continue',
       'slow',
       'resumeSpeed',
+      'orbit',
       'change',
       'park',
       'groundHold',
@@ -267,6 +304,7 @@ export function openDesk(
     b.hidden = true;
     const showPreview = (): void => {
       previewOrder = o;
+      if (selected) voice.prefetchOrder(selected, o);
       drawMap = true;
       changed = true;
     };
@@ -327,8 +365,8 @@ export function openDesk(
       cache = k;
       get('focus').innerHTML = p
         ? `<b class="ident ${p.arriving ? 'in' : 'out'}">${icon(p.arriving ? 'arrival' : 'departure')}${p.id}</b>
-    <span class="route">${p.arriving ? p.route + ' ' + icon('arrow') + (kix ? ' 関空' : ' 伊丹') : (kix ? '関空 ' : '伊丹 ') + icon('arrow') + ' ' + p.route}</span>
-    <span class="model">${aircraft[p.type]}</span>
+    <span class="route">${p.arriving ? p.route + ' ' + icon('arrow') + ' ' + airportShort : airportShort + ' ' + icon('arrow') + ' ' + p.route}</span>
+    <span class="model">${aircraft[p.type]}${p.heavy ? ' <em class="heavy-tag">HEAVY</em>' : ''}</span>
     <span class="bay">SPOT ${p.spot}</span><span class="strip-id">RWY ${designator(p.strip)}</span>
     <button id="reverse-runway" class="runway-reverse" type="button">反対向きの滑走路へ</button>
     <span id="deadline"></span>
@@ -409,7 +447,7 @@ export function openDesk(
       const main =
         !focusOrder &&
         !reason &&
-        !['around', 'change', 'slow', 'resumeSpeed', 'continue'].includes(o);
+        !['around', 'change', 'slow', 'resumeSpeed', 'continue', 'orbit'].includes(o);
       if (main) focusOrder = true;
       b.disabled = !!reason;
       const risk = o === 'around' || game.risk(p, o);
@@ -452,15 +490,39 @@ export function openDesk(
   function paint(): void {
     const now = game.time;
     if (day.rain) statusText('conditions', rainReport(now));
+    const [wd, ws] = game.currentWind;
+    const selTailwind = selected ? game.tailwindKnots(selected.strip) : 0;
+    statusText(
+      'wind-readout',
+      `${wd}° ${ws} kt` + (selTailwind >= 10 ? ` (追い風 ${selTailwind} kt)` : ''),
+    );
+    get('metar').classList.toggle('tailwind-warn', selTailwind >= 10);
+    const activeAlerts = game.finished || review.active ? [] : detectConflicts(game);
+    const conflictIds = conflictedCallsigns(activeAlerts);
+    const stcaBanner = get('stca-banner');
+    stcaBanner.hidden = activeAlerts.length === 0;
+    if (activeAlerts[0]) {
+      statusText('stca-banner', '⚠ ' + activeAlerts[0].label);
+      if (!sheet.open && !over) alertChime.notify(activeAlerts);
+    }
     statusText('clock', hhmmss(day.hour, now));
-    statusText('left', duration(day.limit - now));
+    statusText(
+      'left',
+      day.endless ? `残機 ${Math.max(0, 3 - game.misses)}` : duration(day.limit - now),
+    );
     statusText('points', game.points.toLocaleString('en-US'));
-    statusText('completed', game.completed + ' / ' + game.planes.length + ' 便完了');
+    statusText(
+      'completed',
+      day.endless
+        ? `${game.completed} 便完了 ・ 復行 ${game.misses}/3`
+        : game.completed + ' / ' + game.planes.length + ' 便完了',
+    );
     elapsed.style.width = (now / day.limit) * 100 + '%';
     for (const { p, b, r, s, t } of flights) {
       b.hidden = p.phase === 'done' || now < p.release;
       if (b.hidden) continue;
       if (r.textContent !== designator(p.strip)) r.textContent = designator(p.strip);
+      r.classList.toggle('tailwind', game.tailwindKnots(p.strip) >= 10);
       const state = status(p, game),
         count = countdown(p, game);
       if (s.textContent !== state) s.textContent = state;
@@ -468,6 +530,7 @@ export function openDesk(
       b.classList.toggle('active', p === selected);
       b.classList.toggle('request', waiting(p, game));
       b.classList.toggle('urgent', urgent(p, game));
+      b.classList.toggle('stca', conflictIds.has(p.id));
       b.setAttribute('aria-pressed', String(p === selected));
     }
     const next = game.planes.find((p) => p.release > now);
@@ -476,7 +539,7 @@ export function openDesk(
       nextUp.dataset.id = next.id;
       nextUp.innerHTML = `<span>次の便</span>${icon(next.arriving ? 'arrival' : 'departure')} <b>${next.id}</b> ${next.route} <time>${hhmmss(day.hour, next.release)}</time>`;
     }
-    const c = day.closure;
+    const c = game.activeClosure;
     const inspecting = !!c && now >= c[0] && now < c[1];
     if (view === 5 && !inspecting) setView(0);
     const watch = button('inspect');
@@ -625,7 +688,7 @@ export function openDesk(
     changed = true;
   }
   function menu(): void {
-    history.replaceState(history.state, '', dayUrl(stage));
+    history.replaceState(history.state, '', customDay ? location.pathname : dayUrl(stage));
     location.reload();
   }
   function again(i: number): void {
@@ -650,14 +713,22 @@ export function openDesk(
    ${mixer(options)}
    <div class="modal-buttons">
    <button class="primary" id="resume">${icon('play')} 管制を再開</button>
+   ${day.endless && game.completed > 0 ? '<button id="bank-endless">勤務を終了して記録</button>' : ''}
    ${review.available ? '<button id="review">リプレイ</button>' : ''}
    <button id="how">${icon('help')} 遊び方</button>
    <button id="restart">${icon('repeat')} 最初から</button>
-   <button id="switch-airport">${kix ? '伊丹 ITM' : '関空 KIX'}へ切替</button>
+   <button id="switch-airport">${nextAirportLabel}へ切替</button>
    <button id="home">${icon('list')} シナリオ選択</button>
    </div>`);
     bindMixer(sheet, options, button('audio'), updateSound);
     button('resume').onclick = resume;
+    if (day.endless && game.completed > 0) {
+      button('bank-endless').onclick = () => {
+        game.endEndless();
+        sheet.close();
+        finish();
+      };
+    }
     if (review.available) button('review').onclick = watch;
     button('how').onclick = help;
     button('switch-airport').onclick = () => {
@@ -666,10 +737,11 @@ export function openDesk(
       life.abort();
       resize.disconnect();
       sound.close();
+      alertChime.close();
       voice.stop();
       field?.dispose();
       sheet.close();
-      selectAirport(!kix);
+      selectAirport(nextAirport);
       boot(root);
     };
     button('restart').onclick = () => again(stage);
@@ -727,16 +799,35 @@ export function openDesk(
     over = true;
     impactNotice.hidden = true;
     review.checkpoint(true);
-    const record = best(stage);
-    const high =
-      record.stars < game.stars || (record.stars === game.stars && game.points > record.points);
-    if (high && game.stars) save('record.' + stage, { stars: game.stars, points: game.points });
-    const success = game.stars > 0;
-    const unlocked = success && stage + 1 < days.length;
-    open(`<span class="modal-kicker">${pad(stage + 1)} ${day.title}</span><h2>${game.accident ? '事故発生　勤務終了' : success ? '全便の管制を完了' : '勤務時間終了'}</h2>
+    const isEndless = Boolean(day.endless);
+    const isStandard = !customDay;
+    const record = isStandard ? best(stage) : { stars: 0, points: 0 };
+    const endlessHigh = isEndless ? saveEndlessBest(game.completed, game.points) : false;
+    const high = isEndless
+      ? endlessHigh
+      : isStandard &&
+        (record.stars < game.stars || (record.stars === game.stars && game.points > record.points));
+    if (isStandard && high && game.stars) {
+      save('record.' + stage, { stars: game.stars, points: game.points });
+    }
+    const newAchievements = recordShiftCareer(game, day, airport, isEndless);
+    const breakdown = computeScoreBreakdown(game);
+    const success = isEndless ? !game.accident && game.completed > 0 : game.stars > 0;
+    const unlocked = isStandard && success && stage + 1 < days.length;
+    const heading = game.accident
+      ? '事故発生　勤務終了'
+      : isEndless
+        ? game.misses >= 3
+          ? `サバイバル終了（${game.completed} 便達成）`
+          : `サバイバル完走（${game.completed} 便達成）`
+        : success
+          ? '全便の管制を完了'
+          : '勤務時間終了';
+    open(`<span class="modal-kicker">${customDay ? day.title : pad(stage + 1) + ' ' + day.title}</span><h2>${heading}</h2>
    <div class="outcome"><b>${game.points.toLocaleString('en-US')} pt</b>
    ${[0, 1, 2].map((i) => '<span class="' + (i < game.stars ? 'won' : '') + '">' + icon('star') + '</span>').join('')} ${high && success ? 'BEST' : ''}</div>
-   <p>${game.accident ? game.accident + '。指示を見直して最初から再挑戦できます。' : ''}${game.completed} / ${game.planes.length} 便完了 ・ 復行 ${game.misses} ・ 遅延 ${game.delays}</p>
+   <p>${game.accident ? game.accident + '。指示を見直して最初から再挑戦できます。' : ''}${isEndless ? `${game.completed} 便完了` : `${game.completed} / ${game.planes.length} 便完了`} ・ 復行 ${game.misses} ・ 遅延 ${game.delays}</p>
+   ${renderScoreBreakdownHtml(breakdown, newAchievements)}
    <div class="modal-buttons"><button class="primary" id="again">${unlocked ? '次のシナリオへ' : 'もう一度挑戦'} ${icon('arrow')}</button>
    <button id="review">リプレイ</button><button id="home">シナリオ選択</button></div>
    <div class="review-tip">便を選ぶと、離着陸や遅延・復行の直前から再生します。</div>
@@ -771,7 +862,49 @@ export function openDesk(
         } else pause();
       }
       if (e.code === 'KeyN') skip();
-      if (kix && e.key === '7' && !fallback) setView(7);
+      if (!review.active) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          const activeFlights = flights.filter(({ b }) => !b.hidden).map(({ p }) => p);
+          if (activeFlights.length > 0) {
+            e.preventDefault();
+            const idx = selected ? activeFlights.indexOf(selected) : -1;
+            const step = e.key === 'ArrowDown' ? 1 : -1;
+            const nextIdx =
+              idx < 0 ? 0 : (idx + step + activeFlights.length) % activeFlights.length;
+            select(activeFlights[nextIdx]!);
+          }
+          return;
+        }
+        const triggerOrder = (candidates: readonly Order[], primaryFallback = false): void => {
+          for (const candidate of candidates) {
+            const ctrl = controls.find(
+              (item) => item.o === candidate && !item.b.hidden && !item.b.disabled,
+            );
+            if (ctrl) {
+              ctrl.b.click();
+              return;
+            }
+          }
+          if (primaryFallback) {
+            const sendBtn = controls.find(
+              (item) => item.b.classList.contains('send') && !item.b.hidden && !item.b.disabled,
+            );
+            sendBtn?.b.click();
+          }
+        };
+        if (e.code === 'KeyC') {
+          triggerOrder(['clear', 'depart', 'push', 'taxi', 'cross', 'park'], true);
+        } else if (e.code === 'KeyH') {
+          triggerOrder(['groundHold', 'resumeGround', 'holdShort', 'lineup']);
+        } else if (e.code === 'KeyS') {
+          triggerOrder(['slow', 'resumeSpeed']);
+        } else if (e.code === 'KeyO') {
+          triggerOrder(['orbit']);
+        } else if (e.code === 'KeyG') {
+          triggerOrder(['around']);
+        }
+      }
+      if ((kix || fuk) && e.key === '7' && !fallback) setView(7);
       if (e.key === '6' && selected && !fallback) setView(6);
       if (e.key >= '1' && e.key <= '5' && e.key.length === 1 && (!fallback || e.key >= '4'))
         setView(Number(e.key) - 1);
@@ -793,6 +926,7 @@ export function openDesk(
     () => {
       if (loaded && !over) review.checkpoint(true);
       sound.close();
+      alertChime.close();
       voice.stop();
     },
     { signal },
@@ -918,10 +1052,12 @@ export function openDesk(
   const data = (
     kix
       ? import('./kix').then((m) => m.loadLayout())
-      : fetch(airportAsset(activeAirport, 'airport.json')).then(async (r) => {
-          if (!r.ok) throw new Error('Airport geometry ' + r.status);
-          return (await r.json()) as Airport;
-        })
+      : fuk
+        ? import('./fuk').then((m) => m.loadFukuokaLayout())
+        : fetch(airportAsset(activeAirport, 'airport.json')).then(async (r) => {
+            if (!r.ok) throw new Error('Airport geometry ' + r.status);
+            return (await r.json()) as Airport;
+          })
   ).then((d) => {
     layout = chart(get('map') as HTMLCanvasElement, d, game, select, repaint);
     drawMap = true;

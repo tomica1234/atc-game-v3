@@ -1,4 +1,5 @@
-import { onAirportChange, kix, kixSpots, kixSigns, kixExit } from '../content/airports/kansai';
+import { onAirportChange, kix, fuk, kixSpots, kixSigns, kixExit } from '../content/airports/kansai';
+import { fukSpots, fukSigns, fukExit, fukTower } from '../content/airports/fukuoka';
 import { fromPoints, taxiProgress, point, type Curve } from '../content/airports/ground-curve';
 import { clamp, smooth, mix, runways, level, flying, type Pose } from './flightpath';
 export { clamp, smooth, mix, runways, type Pose } from './flightpath';
@@ -34,19 +35,30 @@ import {
 } from '../content/airports/rjoo';
 export { lengths, spans } from '../content/aircraft/catalog';
 import { signs as itmSigns, apronAircraft as parked } from '../content/airports/rjoo';
+import type { ViewerLivery } from './real-aircraft';
 export { hold, line };
-const parkedKix = [
-  [10, 'B788', 'ANA'],
+const parkedKix: readonly (readonly [number, Aircraft, ViewerLivery])[] = [
+  [10, 'B77W', 'SIA'],
   [11, 'E170', 'JAIR'],
-  [12, 'B738', 'ANA'],
+  [12, 'B77W', 'UAE'],
   [20, 'B738', 'JAL'],
   [21, 'DH8D', 'ANA'],
-  [22, 'B788', 'JAL'],
-] as const;
-export let spots = kix ? kixSpots : itmSpots,
-  signs = kix ? kixSigns : itmSigns,
-  apronAircraft = kix ? parkedKix : parked;
-let exit = kix ? kixExit : itmExit;
+  [22, 'B788', 'ANA'],
+  [24, 'B77W', 'BAW'],
+];
+const parkedFuk: readonly (readonly [number, Aircraft, ViewerLivery])[] = [
+  [7, 'B77W', 'JAL'],
+  [51, 'B77W', 'KAL'],
+  [55, 'B77W', 'SIA'],
+];
+export let spots = kix ? kixSpots : fuk ? fukSpots : itmSpots,
+  signs = kix ? kixSigns : fuk ? fukSigns : itmSigns,
+  apronAircraft: readonly (readonly [number, Aircraft, ViewerLivery])[] = kix
+    ? parkedKix
+    : fuk
+      ? parkedFuk
+      : parked;
+let exit = kix ? kixExit : fuk ? fukExit : itmExit;
 export interface Airport {
   islands?: XY[][];
   taxi: [string, XY[]][];
@@ -59,13 +71,13 @@ export interface Airport {
   hold: XY[][];
 }
 export const strips: Strip[] = ['32L', '32R'];
-export let tower: XY = kix ? [2850, 1440] : activeAirport.tower;
+export let tower: XY = kix ? [2850, 1440] : fuk ? fukTower : activeAirport.tower;
 onAirportChange(() => {
-  spots = kix ? kixSpots : itmSpots;
-  signs = kix ? kixSigns : itmSigns;
-  apronAircraft = kix ? parkedKix : parked;
-  exit = kix ? kixExit : itmExit;
-  tower = kix ? [2850, 1440] : activeAirport.tower;
+  spots = kix ? kixSpots : fuk ? fukSpots : itmSpots;
+  signs = kix ? kixSigns : fuk ? fukSigns : itmSigns;
+  apronAircraft = kix ? parkedKix : fuk ? parkedFuk : parked;
+  exit = kix ? kixExit : fuk ? fukExit : itmExit;
+  tower = kix ? [2850, 1440] : fuk ? fukTower : activeAirport.tower;
   curves.clear();
 });
 export const distance = (a: XY, b: XY): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -89,14 +101,21 @@ export function kixHoldX(strip: Strip, entry: 'W1' | 'W2' | 'C1'): number {
   return entry === 'W2' ? 3506.5 : 3989.3;
 }
 
+export function fukHoldX(strip: Strip, entry: 'W1' | 'W2' | 'C1'): number {
+  if (strip === '32R') return entry === 'W2' ? 475 : 57;
+  if (strip === '14L') return entry === 'W2' ? 2350 : 2750;
+  if (strip === '32L') return entry === 'W2' ? 660 : 304;
+  return entry === 'W2' ? 2350 : 2748;
+}
+
 export interface Inspection extends Pose {
   travel: number;
 }
 export function inspectionPose(game: Tower): Inspection | undefined {
-  const c = game.day.closure;
+  const c = game.activeClosure;
   if (!c || game.time < c[0] || game.time >= c[1]) return;
   const short = game.occupied(game.near)?.phase === 'lined';
-  const key = (kix ? 'kix-' : '') + (short ? 'inspection-c2' : 'inspection-c1');
+  const key = (kix ? 'kix-' : fuk ? 'fuk-' : '') + (short ? 'inspection-c2' : 'inspection-c1');
   let path = curves.get(key);
   if (!path) {
     if (kix) {
@@ -112,6 +131,19 @@ export function inspectionPose(game: Tower): Inspection | undefined {
             [986.5, 2155],
           ];
       path = fromPoints([[3925.4, 2155], [3925.4, 2268], [3895, 2300], ...end]);
+    } else if (fuk) {
+      const end: XY[] = short
+        ? [
+            [725, 210.3],
+            [695, 238],
+            [695, 295],
+          ]
+        : [
+            [255, 210.3],
+            [227, 238],
+            [227, 295],
+          ];
+      path = fromPoints([[2380, 295], [2380, 238], [2350, 210.3], ...end]);
     } else {
       const end: XY[] = short
         ? [
@@ -140,6 +172,11 @@ function pushLine(p: Plane): XY[] {
   const [a, b] = spots[p.spot]!;
   const gate = stand(p.spot, p.type);
   if (kix) return [gate, [a[0], 1878], [a[0] + 12, 1906], [a[0] + 33, 1916]];
+  if (fuk) {
+    if (p.spot >= 50) return [gate, [a[0], -192], [a[0] + 12, -170], [a[0] + 32, -158]];
+    if (p.spot <= 12) return [gate, [a[0], 492], [a[0] + 12, 468], [a[0] + 32, 456]];
+    return [gate, [a[0], 426], [a[0] + 12, 408], [a[0] + 32, 398]];
+  }
   const axis = lerp(a, b, (507 - a[1]) / (b[1] - a[1]));
   // On the piers the leads converge before reaching the apron taxilane.
   const x = p.spot === 19 ? 2458 : p.spot === 15 ? 2220 : p.spot === 14 ? 2127 : 2369;
@@ -188,6 +225,166 @@ const toApron: Record<string, XY[]> = {
 function groundPoints(p: Plane, phase: Phase): XY[] {
   const e = p.entry,
     lane = entryLane(p);
+  if (fuk) {
+    const r = runways[p.strip],
+      d = r.direction,
+      z = r.z,
+      side = z === 0 ? -1 : 1;
+    const [ex, ez] = exit[p.strip],
+      x = spots[p.spot]![0][0],
+      turn = fukHoldX(p.strip, p.entry),
+      intl = p.spot >= 50;
+    const push = pushLine(p);
+    switch (phase) {
+      case 'push':
+        return push;
+      case 'taxi':
+        if (z === 0) {
+          if (intl) {
+            return [
+              push.at(-1)!,
+              [x + 36, -132],
+              [turn + 34 * d, -132],
+              [turn + 10 * d, -106],
+              [turn, -68],
+            ];
+          }
+          return d === 1
+            ? [
+                push.at(-1)!,
+                [x + 30, 374],
+                [-160, 374],
+                [-215, 330],
+                [-215, -90],
+                [-160, -132],
+                [turn - 28, -132],
+                [turn, -96],
+                [turn, -68],
+              ]
+            : [
+                push.at(-1)!,
+                [x + 30, 374],
+                [3005, 374],
+                [3060, 330],
+                [3060, -90],
+                [3005, -132],
+                [turn + 28, -132],
+                [turn, -96],
+                [turn, -68],
+              ];
+        }
+        if (!intl) {
+          return [
+            push.at(-1)!,
+            [x + 30, 374],
+            [turn + 34 * d, 374],
+            [turn + 10 * d, 326],
+            [turn, 278],
+          ];
+        }
+        return d === 1
+          ? [
+              push.at(-1)!,
+              [x + 30, -132],
+              [-160, -132],
+              [-215, -90],
+              [-215, 330],
+              [-160, 374],
+              [turn - 28, 374],
+              [turn, 320],
+              [turn, 278],
+            ]
+          : [
+              push.at(-1)!,
+              [x + 30, -132],
+              [3005, -132],
+              [3060, -90],
+              [3060, 330],
+              [3005, 374],
+              [turn + 28, 374],
+              [turn, 320],
+              [turn, 278],
+            ];
+      case 'lineup':
+        return z === 0
+          ? [
+              [turn, -68],
+              [turn, -26],
+              [turn + 15 * d, -5],
+              [turn + 40 * d, 0],
+              [turn + 68 * d, 0],
+            ]
+          : [
+              [turn, 278],
+              [turn, 240],
+              [turn + 15 * d, 215],
+              [turn + 40 * d, 210.3],
+              [turn + 68 * d, 210.3],
+            ];
+      case 'land':
+        return [
+          [r.touchdown, z],
+          [ex - 425 * d, z],
+          [ex - 245 * d, z + 28 * side],
+          [ex - 35 * d, ez - 14 * side],
+          [ex, ez],
+        ];
+      case 'park': {
+        const leadZ = p.spot <= 12 ? 495 : 425;
+        if (z === 0 && intl) {
+          const offset = x < ex ? 42 : -42;
+          return [
+            [ex, ez],
+            [ex - 20 * d, -96],
+            [x + offset, -96],
+            [x + offset * 0.4, -196],
+            [x, -218],
+            stand(p.spot, p.type),
+          ];
+        }
+        if (z > 0 && !intl) {
+          const offset = x < ex ? 42 : -42;
+          return [
+            [ex, ez],
+            [ex - 20 * d, 338],
+            [x + offset, 338],
+            [x + offset * 0.4, leadZ - 22],
+            [x, leadZ],
+            stand(p.spot, p.type),
+          ];
+        }
+        const perimX = d === 1 ? 3090 : -245;
+        if (z === 0 && !intl) {
+          const offset = x < perimX ? 42 : -42;
+          return [
+            [ex, ez],
+            [ex + 25 * d, -96],
+            [perimX - 35 * d, -96],
+            [perimX, -60],
+            [perimX, 305],
+            [perimX - 35 * d, 338],
+            [x + offset, 338],
+            [x, leadZ],
+            stand(p.spot, p.type),
+          ];
+        }
+        const offset = x < perimX ? 42 : -42;
+        return [
+          [ex, ez],
+          [ex + 25 * d, 338],
+          [perimX - 35 * d, 338],
+          [perimX, 305],
+          [perimX, -60],
+          [perimX - 35 * d, -96],
+          [x + offset, -96],
+          [x, -218],
+          stand(p.spot, p.type),
+        ];
+      }
+      default:
+        return [stand(p.spot, p.type), stand(p.spot, p.type)];
+    }
+  }
   if (kix) {
     const r = runways[p.strip],
       d = r.direction,
@@ -621,7 +818,7 @@ export function pose(p: Plane, t: number): Pose {
     case 'returnWait':
       return level(...returnStop, -2.58);
     case 'exit':
-      if (kix) return ground(p, 'land', timing.land, timing.land);
+      if (kix || fuk) return ground(p, 'land', timing.land, timing.land);
       return level(...exit[p.strip], physicalStrip(p.strip) === '32L' ? 2.37 : Math.PI);
     case 'depart': {
       const roll = elapsed - (duration - timing.roll);
@@ -639,19 +836,40 @@ function departure(p: Plane, seconds: number): Pose {
     dir = runways[p.strip].direction,
     start = kix
       ? kixHoldX(p.strip, p.entry) + 70 * dir
-      : dir === 1
-        ? baseStart
-        : runways[p.strip].start + runways[p.strip].length - 55,
-    z = kix ? runways[p.strip].z : baseZ,
-    rotation = p.type === 'E170' ? 32 : p.heavy ? 39 : 36;
-  const speed = p.type === 'E170' ? 66 : 76;
+      : fuk
+        ? fukHoldX(p.strip, p.entry) + 68 * dir
+        : dir === 1
+          ? baseStart
+          : runways[p.strip].start + runways[p.strip].length - 55,
+    z = kix || fuk ? runways[p.strip].z : baseZ,
+    rotation =
+      p.type === 'DH8D'
+        ? 27
+        : p.type === 'E170'
+          ? 31
+          : p.type === 'B77W'
+            ? 41
+            : p.type === 'B788'
+              ? 39
+              : 36;
+  const speed =
+    p.type === 'DH8D'
+      ? 59
+      : p.type === 'E170'
+        ? 66
+        : p.type === 'B77W'
+          ? 80
+          : p.type === 'B788'
+            ? 77
+            : 75;
+  const climbRate = p.type === 'DH8D' ? 8.6 : p.type === 'B77W' ? 9.1 : 9.4;
   const groundRun = Math.min(rotation, seconds);
   const airborne = Math.max(0, seconds - rotation);
   const x =
     start +
     dir * ((0.5 * speed * groundRun ** 2) / rotation + speed * airborne + 0.55 * airborne ** 2);
   const a = level(x, z, dir === 1 ? -Math.PI / 2 : Math.PI / 2);
-  a.alt = airborne * 9.4 * smooth(airborne / 4);
+  a.alt = airborne * climbRate * smooth(airborne / 4);
   a.speed = (speed * groundRun) / rotation + 1.1 * airborne;
   a.pitch = 0.17 * smooth((seconds - rotation + 3) / 5);
   a.gear = 1 - smooth((airborne - 2) / 6);
@@ -662,21 +880,24 @@ export function routeGuide(p: Plane, preview?: Order): XY[] {
   const subject = { ...p };
   let planned: Phase[] | undefined;
   if (preview === 'taxi' || preview === 'far' || preview?.startsWith('taxi')) {
-    subject.entry = kix
-      ? preview === 'taxiW2'
-        ? 'W2'
-        : 'C1'
-      : physicalStrip(subject.strip) === '32R'
-        ? 'C1'
-        : preview === 'far' || preview === 'taxiW1'
-          ? 'W1'
-          : preview === 'taxiW2'
-            ? 'W2'
-            : preview === 'taxiC1'
-              ? 'C1'
-              : subject.type === 'B738'
-                ? 'W2'
-                : 'C1';
+    subject.entry =
+      kix || fuk
+        ? preview === 'taxiW2'
+          ? 'W2'
+          : 'C1'
+        : physicalStrip(subject.strip) === '32R'
+          ? 'C1'
+          : preview === 'far' || preview === 'taxiW1'
+            ? 'W1'
+            : preview === 'taxiW2'
+              ? 'W2'
+              : preview === 'taxiC1'
+                ? 'C1'
+                : subject.heavy
+                  ? 'W1'
+                  : subject.type === 'B738'
+                    ? 'W2'
+                    : 'C1';
     subject.taxiQueued = false;
     planned =
       physicalStrip(subject.strip) === '32L'
@@ -732,7 +953,7 @@ export function routeGuide(p: Plane, preview?: Order): XY[] {
     groundHold: p.heldPhase ? [p.heldPhase] : [],
     exit: ['park'],
   };
-  if (kix && planned)
+  if ((kix || fuk) && planned)
     planned = planned.filter((phase) => phase !== 'crossOut' && phase !== 'bravo');
   const path = (planned ?? phases[subject.phase] ?? []).flatMap(
     (phase) => curveFor(subject, phase).p,
@@ -746,14 +967,21 @@ export function routeGuide(p: Plane, preview?: Order): XY[] {
               runways[subject.strip].z,
             ] as XY,
           ]
-        : runways[subject.strip].direction === 1
-          ? [line[subject.entry]]
-          : [
+        : fuk
+          ? [
               [
-                runways[subject.strip].start + runways[subject.strip].length - 55,
+                fukHoldX(subject.strip, subject.entry) + 68 * runways[subject.strip].direction,
                 runways[subject.strip].z,
               ] as XY,
-            ]),
+            ]
+          : runways[subject.strip].direction === 1
+            ? [line[subject.entry]]
+            : [
+                [
+                  runways[subject.strip].start + runways[subject.strip].length - 55,
+                  runways[subject.strip].z,
+                ] as XY,
+              ]),
       runways[subject.strip].direction === 1
         ? [runways[subject.strip].start + runways[subject.strip].length, runways[subject.strip].z]
         : [runways[subject.strip].start, runways[subject.strip].z],

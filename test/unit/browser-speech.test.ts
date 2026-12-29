@@ -9,9 +9,13 @@
 import { describe, it, expect } from 'vitest';
 import {
   BrowserRadioSpeech,
+  NeuralRadioSpeech,
   MAX_SPEECH_QUEUE,
+  radioSpeechText,
   type BrowserRadioVoiceOptions,
 } from '../../src/rendering/audio/browser-speech';
+import { NeuralTtsClient } from '../../src/rendering/audio/neural-tts';
+import { buildVhfWaveform, selectNeuralVoice } from '../../src/rendering/audio/vhf-radio-dsp';
 import type { RadioMessage } from '../../src/core/radio/radio-message';
 import { seconds } from '../../src/core/units/time';
 
@@ -192,4 +196,67 @@ it('keeps explicit controller and pilot voices and falls back gracefully when a 
   } finally {
     speech.cancel();
   }
+});
+
+describe('NeuralRadioSpeech & VHF airband DSP', () => {
+  it('expands international and LCC callsigns to authentic ICAO telephony', () => {
+    expect(
+      radioSpeechText(
+        makeMessage({
+          to: 'CPA506',
+          text: 'CPA506, runway zero six left, cleared to land.',
+        }),
+      ),
+    ).toBe('Cathay five zero six, runway zero six left, cleared to land.');
+    expect(
+      radioSpeechText(
+        makeMessage({
+          from: 'MM701',
+          to: 'Kansai Ground',
+          type: 'PILOT_REQUEST',
+          text: 'Kansai Ground, MM701, request pushback.',
+        }),
+      ),
+    ).toBe('Kansai Ground, Air Peach seven zero one, request pushback.');
+    expect(
+      radioSpeechText(
+        makeMessage({
+          to: 'BAW18',
+          text: 'BAW18, continue approach.',
+        }),
+      ),
+    ).toBe('Speedbird one eight, continue approach.');
+  });
+
+  it('assigns distinct deterministic neural voices to controller vs different flight callsigns', () => {
+    const tower = selectNeuralVoice(true, 'TWR', 'Jasper', '');
+    expect(tower).toBe('Jasper');
+    const p1 = selectNeuralVoice(false, 'ANA202', 'Jasper', '');
+    const p2 = selectNeuralVoice(false, 'CPA506', 'Jasper', '');
+    expect(p1).not.toBe('Jasper');
+    expect(p2).not.toBe('Jasper');
+    expect(selectNeuralVoice(false, 'ANA202', 'Jasper', '')).toBe(p1);
+    expect(selectNeuralVoice(false, 'ANA202', 'Jasper', 'Bella')).toBe('Bella');
+  });
+
+  it('adds PTT key-click, VHF carrier hiss and squelch tail deterministically', () => {
+    const raw = new Float32Array(2400).fill(0.25);
+    const a = buildVhfWaveform(raw, 24000, false, 42);
+    const b = buildVhfWaveform(raw, 24000, false, 42);
+    expect(a.length).toBeGreaterThan(raw.length + 1000);
+    expect(a).toEqual(b);
+  });
+
+  it('falls back immediately to BrowserRadioSpeech when WebGPU is unavailable', async () => {
+    const { speech: fallback, synthesis } = makeSpeech();
+    const client = new NeuralTtsClient();
+    const neural = new NeuralRadioSpeech(fallback, client, () => null);
+    neural.speak(makeMessage({ to: 'JAL123', text: 'JAL123, cleared to land.' }));
+    await new Promise((r) => setTimeout(r, 15));
+    expect(synthesis.spoken).toHaveLength(1);
+    expect(synthesis.spoken[0]).toMatchObject({
+      text: 'Japan Air one two three, cleared to land.',
+    });
+    neural.cancel();
+  });
 });

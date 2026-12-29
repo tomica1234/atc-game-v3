@@ -1,4 +1,4 @@
-import { kix, designator } from '../content/airports/kansai';
+import { kix, fuk, designator } from '../content/airports/kansai';
 import { surroundings, type Streets } from './geography';
 import { mapControls } from './map-controls';
 import {
@@ -38,8 +38,8 @@ export function chart(
   const base = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!,
     bg = base.getContext('2d')!;
-  const cx = kix ? 2300 : 1660,
-    cz = kix ? 1150 : 365;
+  const cx = kix ? 2300 : fuk ? 1480 : 1660,
+    cz = kix ? 1150 : fuk ? 110 : 365;
   let x = cx,
     z = cz,
     w = 0,
@@ -50,7 +50,7 @@ export function chart(
     small = false,
     dirty = true;
   let terrain: Streets | undefined;
-  if (!kix)
+  if (!kix && !fuk)
     void surroundings()
       .then((result) => {
         terrain = result;
@@ -137,7 +137,7 @@ export function chart(
       }
       for (const polygon of data.islands ?? []) line(bg, polygon, '#294353', 0);
       const kixRoads = (data as Airport & { roads?: [number, XY[]][] }).roads;
-      if (kix && kixRoads) {
+      if ((kix || fuk) && kixRoads) {
         bg.strokeStyle = '#7ea8b629';
         bg.beginPath();
         for (const [rw, path] of kixRoads) {
@@ -182,7 +182,9 @@ export function chart(
     }
     for (const p of data.terminal) line(bg, p, '#92aebe', 0);
     for (const p of data.bridge) line(bg, p, '#b9ccda', Math.max(1, scale * 6));
-    const southWest = kix && game.day.wind[0] >= 150 && game.day.wind[0] <= 330;
+    const southWest =
+      (kix && game.day.wind[0] >= 150 && game.day.wind[0] <= 330) ||
+      (fuk && game.day.wind[0] >= 80 && game.day.wind[0] <= 250);
     for (const strip of strips) {
       const { start, length, width, z: b, endName } = runways[strip];
       const X = px(start),
@@ -226,7 +228,7 @@ export function chart(
           1,
           [7, 5],
         );
-        const labelY = kix && strip === '32R' ? Y + W / 2 + 16 : Y - W / 2 - 17;
+        const labelY = (kix || fuk) && strip === '32R' ? Y + W / 2 + 16 : Y - W / 2 - 17;
         word(bg, designator(strip), X + 4, labelY, 15, '#eff8ff');
         word(bg, endName, X + L - 8, labelY, 12, '#a0b9cc');
         if (scale > 0.15)
@@ -259,13 +261,21 @@ export function chart(
         )
           continue;
         if (
+          fuk &&
+          scale < 0.19 &&
+          !['E13', 'E10', 'E2', 'A5', 'A3', 'W10', 'W8', 'W1', 'B'].includes(name)
+        )
+          continue;
+        if (
           !kix &&
+          !fuk &&
           scale < 0.19 &&
           !['C1', 'W1', 'W2', 'W9', 'C4', 'C6', 'A3', 'B2'].includes(name)
         )
           continue;
         if (
           !kix &&
+          !fuk &&
           scale < 0.37 &&
           ['C5', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'A1', 'A3', 'B4'].includes(name)
         )
@@ -294,18 +304,23 @@ export function chart(
         word(bg, name, px(a), py(b), scale > 0.25 ? 11 : 9, '#f8da96');
       }
       for (const [id, [, stop]] of Object.entries(spots)) {
-        if (scale > (kix ? 0.24 : 0.38)) word(bg, id, px(stop[0]), py(stop[1] - 12), 10, '#c4e0ec');
+        if (scale > (kix || fuk ? 0.24 : 0.38))
+          word(bg, id, px(stop[0]), py(stop[1] - 12), 10, '#c4e0ec');
       }
       if (scale > 0.12) {
         word(bg, 'TWR', px(tower[0]), py(tower[1] + 55), 11, '#72dfc6');
         word(
           bg,
-          kix ? 'KANSAI' : 'ITAMI',
-          px(kix ? 3176 : 2170),
-          py(kix ? 1685 : 782),
+          kix ? 'KANSAI' : fuk ? 'FUKUOKA' : 'ITAMI',
+          px(kix ? 3176 : fuk ? 2450 : 2170),
+          py(kix ? 1685 : fuk ? 682 : 782),
           12,
           '#f4faff',
         );
+        if (fuk) {
+          word(bg, '国際線ターミナル', px(1710), py(-348), 10, '#9ec4d4');
+          if (scale > 0.16) word(bg, '国内線ターミナル', px(2450), py(625), 10, '#8fb8c8');
+        }
         if (kix) {
           word(bg, '第2ターミナル', px(2510), py(695), 10, '#9ec4d4');
           if (scale > 0.16) {
@@ -328,7 +343,13 @@ export function chart(
       bg.save();
       const footer = h - (w <= 670 ? 25 : 0);
       bg.translate(w - 35, footer - 53);
-      bg.rotate(kix ? Math.atan2(0.6296, 0.7769) : Math.atan2(0.7041895, -0.710012));
+      bg.rotate(
+        kix
+          ? Math.atan2(0.6296, 0.7769)
+          : fuk
+            ? Math.atan2(0.868316, -0.496011)
+            : Math.atan2(0.7041895, -0.710012),
+      );
       bg.fillStyle = '#c1d5dc';
       bg.fill(new Path2D('M0 -15 6 8 0 5 -6 8Z'));
       bg.restore();
@@ -339,7 +360,7 @@ export function chart(
   function bound(): void {
     const clamp = (n: number, r: number): number => Math.min(r, Math.max(-r, n));
     x = cx + clamp(x - cx, (1 - 1 / zoom) * 2080);
-    z = cz + clamp(z - cz, (1 - 1 / zoom) * (kix ? 1500 : 833));
+    z = cz + clamp(z - cz, (1 - 1 / zoom) * (kix ? 1500 : fuk ? 1050 : 833));
     dirty = true;
     changed();
   }
@@ -387,8 +408,10 @@ export function chart(
       dirty = true;
     }
     scale =
-      Math.min(w / (kix ? 5700 : small ? 3720 : 4000), h / (kix ? 3200 : small ? 1210 : 1630)) *
-      zoom;
+      Math.min(
+        w / (kix ? 5700 : fuk ? 4100 : small ? 3720 : 4000),
+        h / (kix ? 3200 : fuk ? 1650 : small ? 1210 : 1630),
+      ) * zoom;
     if (dirty) drawBase();
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(base, 0, 0, w, h);

@@ -82,7 +82,7 @@ export function finMark(airline: Airline): T.CanvasTexture {
 // The two sides share a paint layout measured in metres along the fuselage.
 // Keep the lettering readable on both sides of the UV seam.
 export function paintScheme(airline: Airline, type: Aircraft, compact = false): T.CanvasTexture {
-  const wide = type === 'B788',
+  const wide = type === 'B788' || type === 'B77W',
     e = type === 'E170',
     prop = type === 'DH8D';
   const canvas = document.createElement('canvas');
@@ -252,7 +252,13 @@ export function paintScheme(airline: Airline, type: Aircraft, compact = false): 
       label('ANA WINGS', 7.94, 2.04, 0.37, '#11212c');
     } else
       label(
-        e ? 'EMBRAER 170' : wide ? 'BOEING 787' : 'BOEING 737-800',
+        e
+          ? 'EMBRAER 170'
+          : type === 'B77W'
+            ? 'BOEING 777-300ER'
+            : wide
+              ? 'BOEING 787'
+              : 'BOEING 737-800',
         wide ? 11.92 : 9.12,
         ana ? 1.63 : 0.71,
         0.236,
@@ -278,6 +284,7 @@ export function paintScheme(airline: Airline, type: Aircraft, compact = false): 
 function tailNumber(airline: Airline, type: Aircraft): string {
   if (type === 'DH8D') return 'JA855A';
   if (type === 'E170') return 'JA216J';
+  if (type === 'B77W') return airline === 'ANA' ? 'JA795A' : 'JA738J';
   if (airline === 'ANA') return type === 'B788' ? 'JA838A' : 'JA80AN';
   return type === 'B788' ? 'JA826J' : 'JA310J';
 }
@@ -332,7 +339,7 @@ export function wingPaint(airline: Airline, type: Aircraft, compact: boolean): T
     c.restore();
   }
   const registration = tailNumber(airline, type);
-  const width = type === 'B788' ? 172 : type === 'B738' ? 219 : 241;
+  const width = type === 'B788' || type === 'B77W' ? 172 : type === 'B738' ? 219 : 241;
   const height = type === 'DH8D' ? 47 : 64;
   c.save();
   c.translate(type === 'DH8D' ? 716 : 690, 95);

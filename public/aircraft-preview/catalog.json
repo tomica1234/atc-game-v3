@@ -219,7 +219,8 @@
       "bytes": 155564,
       "source": "stagworksde/skytrails-aircraft-models",
       "release": "v0.2.0",
-      "local": true
+      "local": true,
+      "bundled": true
     },
     {
       "id": "AT72",

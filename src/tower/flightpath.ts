@@ -1,11 +1,26 @@
-import { onAirportChange, kix, kixRunways } from '../content/airports/kansai';
+import { onAirportChange, kix, fuk, kixRunways } from '../content/airports/kansai';
+import { fukRunways } from '../content/airports/fukuoka';
 import { physicalStrip, type Plane } from './operations';
-import { approachSpeed, circuitDuration, normalSpeed, finalSeconds, miles } from './engine';
-export { normalSpeed, finalSeconds, returnSeconds, circuitSeconds, miles } from './engine';
+import {
+  approachSpeed,
+  circuitDuration,
+  normalSpeed,
+  finalSeconds,
+  miles,
+  orbitSeconds,
+} from './engine';
+export {
+  normalSpeed,
+  finalSeconds,
+  returnSeconds,
+  circuitSeconds,
+  orbitSeconds,
+  miles,
+} from './engine';
 import { runways as itmRunways } from '../content/airports/rjoo';
-export let runways = kix ? kixRunways : itmRunways;
+export let runways = kix ? kixRunways : fuk ? fukRunways : itmRunways;
 onAirportChange(() => {
-  runways = kix ? kixRunways : itmRunways;
+  runways = kix ? kixRunways : fuk ? fukRunways : itmRunways;
 });
 
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -104,6 +119,32 @@ function turn(a: Pose, x: number, z: number, length: number, d: number, sign: 1 
 }
 // The circuit is a game path, not the published missed approach route.
 export function flying(p: Plane, t: number): Pose {
+  if (
+    p.orbitStart !== undefined &&
+    p.orbitPose &&
+    t >= p.orbitStart &&
+    t < p.orbitStart + orbitSeconds
+  ) {
+    const dt = t - p.orbitStart;
+    const u = clamp(dt / orbitSeconds);
+    const theta = 2 * Math.PI * u;
+    const s = p.orbitPose;
+    const v = s.speed || normalSpeed;
+    const radius = (v * orbitSeconds) / (2 * Math.PI);
+    const a = level(
+      s.x + radius * (Math.cos(s.yaw) - Math.cos(s.yaw - theta)),
+      s.z + radius * (-Math.sin(s.yaw) + Math.sin(s.yaw - theta)),
+      s.yaw - theta,
+    );
+    a.alt = s.alt;
+    a.speed = v;
+    a.pitch = 0.045;
+    a.gear = s.gear;
+    a.flaps = Math.max(0.36, s.flaps);
+    a.bank =
+      -Math.atan((v * ((2 * Math.PI) / orbitSeconds)) / 9.81) * smooth(Math.min(u, 1 - u) / 0.08);
+    return a;
+  }
   const direction = runways[p.strip].direction;
   const duration = circuitDuration(p);
   const original = p.circuitStart;

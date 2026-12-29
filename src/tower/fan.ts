@@ -7,9 +7,9 @@ const models = new Map<Aircraft, T.Group>();
 export function fan(type: Aircraft): T.Group {
   const cached = models.get(type);
   if (cached) return cached.clone();
-  const wide = type === 'B788',
+  const wide = type === 'B788' || type === 'B77W',
     compact = type === 'B738';
-  const count = wide ? 18 : compact ? 24 : 28;
+  const count = type === 'B77W' ? 22 : wide ? 18 : compact ? 24 : 28;
   const radius = compact ? 1.159 : 1.259;
   const hub = wide ? 0.324 : 0.36;
   const group = new T.Group();

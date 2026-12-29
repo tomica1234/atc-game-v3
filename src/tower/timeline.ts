@@ -42,7 +42,7 @@ export function timeline(
     return { p, bar, detail: bar.querySelector('i')! };
   });
   return () => {
-    const c = game.day.closure;
+    const c = game.activeClosure;
     if (c) place(closed, game.near, c[0], c[1]);
     for (const { p, bar, detail } of bars) {
       const crossing = p.phase === 'crossIn' || p.phase === 'crossOut';

@@ -73,8 +73,11 @@ export function aircraftDetails(type: Aircraft): T.Group {
     );
     brace.rotation.z = prop ? 0 : x * 0.075;
     brace.rotation.x = 0.28;
-    if (wide && x !== 0) add(new T.BoxGeometry(0.19, 0.19, 1.15), metal, x, hub, z, gear);
-    for (const axle of wide && x !== 0 ? [-0.54, 0.54] : [0])
+    if (wide && x !== 0)
+      add(new T.BoxGeometry(0.19, 0.19, type === 'B77W' ? 1.72 : 1.15), metal, x, hub, z, gear);
+    const axles =
+      type === 'B77W' && x !== 0 ? [-0.78, 0, 0.78] : wide && x !== 0 ? [-0.54, 0.54] : [0];
+    for (const axle of axles)
       for (const side of [-1, 1]) {
         const cx = x + side * (x === 0 ? 0.19 : 0.32);
         add(

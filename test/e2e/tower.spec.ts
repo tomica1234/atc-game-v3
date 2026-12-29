@@ -342,46 +342,49 @@ test('shows approach radar and separate ground control on a phone without WebGL'
   await expect(page.locator('#map')).toHaveJSProperty('width', 340);
 });
 
-test('voice picker previews prerecorded voices and persists playback speed on a phone', async ({
+test('voice picker previews neural/fallback voices and persists playback speed on a phone', async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    (window as unknown as { playedAudio: string[] }).playedAudio = [];
-    HTMLMediaElement.prototype.play = function () {
-      (window as unknown as { playedAudio: string[] }).playedAudio.push(this.src);
-      return Promise.resolve();
-    };
+    (window as unknown as { spokenCount: number }).spokenCount = 0;
+    if (window.speechSynthesis) {
+      window.speechSynthesis.speak = (u: SpeechSynthesisUtterance) => {
+        (window as unknown as { spokenCount: number }).spokenCount += 1;
+        setTimeout(() => {
+          u.onend?.call(u, {} as SpeechSynthesisEvent);
+        }, 0);
+      };
+    }
+    const proto = AudioBufferSourceNode.prototype;
+    const origStart = Object.getOwnPropertyDescriptor(proto, 'start')?.value as
+      ((when?: number, offset?: number, duration?: number) => void) | undefined;
+    if (origStart) {
+      proto.start = function (when?: number, offset?: number, duration?: number): void {
+        if (!this.loop) {
+          (window as unknown as { spokenCount: number }).spokenCount += 1;
+        }
+        Reflect.apply(origStart, this, [when, offset, duration]);
+      };
+    }
   });
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('./');
   await click(page, '#setup');
   await page.locator('.voice-picker summary').click();
-  await expect(page.locator('.voice-fields')).toContainText('米国英語・男性');
-  await expect(page.locator('.voice-fields')).toContainText('米国英語・女性');
+  await expect(page.locator('#tower-voice')).toContainText('Jasper');
+  await expect(page.locator('#pilot-voice')).toContainText('自動');
   await page.locator('#tempo').evaluate((el: HTMLInputElement) => {
     el.value = '89';
     el.dispatchEvent(new Event('input'));
   });
   await click(page, '[data-sample="controller"]');
   await expect
-    .poll(() =>
-      page.evaluate(() =>
-        (window as unknown as { playedAudio: string[] }).playedAudio.some((source) =>
-          source.includes('/controller-'),
-        ),
-      ),
-    )
-    .toBe(true);
+    .poll(() => page.evaluate(() => (window as unknown as { spokenCount: number }).spokenCount))
+    .toBeGreaterThanOrEqual(1);
   await click(page, '[data-sample="pilot"]');
   await expect
-    .poll(() =>
-      page.evaluate(() =>
-        (window as unknown as { playedAudio: string[] }).playedAudio.some((source) =>
-          source.includes('/pilot-'),
-        ),
-      ),
-    )
-    .toBe(true);
+    .poll(() => page.evaluate(() => (window as unknown as { spokenCount: number }).spokenCount))
+    .toBeGreaterThanOrEqual(2);
   expect(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
@@ -394,28 +397,29 @@ test('radio audio follows the selected aircraft while keeping other traffic in t
   page,
 }) => {
   await page.addInitScript(() => {
-    (window as unknown as { playedAudio: string[] }).playedAudio = [];
-    HTMLMediaElement.prototype.play = function () {
-      (window as unknown as { playedAudio: string[] }).playedAudio.push(this.src);
-      return Promise.resolve();
-    };
+    const proto = AudioBufferSourceNode.prototype;
+    const origStart = Object.getOwnPropertyDescriptor(proto, 'start')?.value as
+      ((when?: number, offset?: number, duration?: number) => void) | undefined;
+    if (origStart) {
+      proto.start = function (when?: number, offset?: number, duration?: number): void {
+        if (!this.loop) {
+          const w = window as unknown as { spoken?: string[] };
+          (w.spoken ??= []).push('vhf-buffer');
+        }
+        Reflect.apply(origStart, this, [when, offset, duration]);
+      };
+    }
   });
   const advance = await start(page);
   await click(page, '#audio');
   await advance(100);
   await expect(page.locator('#log')).toContainText('ANA202');
   expect(
-    await page.evaluate(() => (window as unknown as { playedAudio: string[] }).playedAudio),
+    await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken),
   ).toHaveLength(0);
   await command(page, 'ANA202', 'clear');
   await expect
-    .poll(() =>
-      page.evaluate(() =>
-        (window as unknown as { playedAudio: string[] }).playedAudio.some((source) =>
-          source.includes('/controller-'),
-        ),
-      ),
-    )
+    .poll(() => page.evaluate(() => (window as unknown as { spoken: string[] }).spoken.length > 0))
     .toBe(true);
 });
 
@@ -490,6 +494,39 @@ test('renders Kansai 3D terminal, 06R inspection, intersection taxi and Osaka Ba
   }
   await page.keyboard.press('5');
   await advance(306);
+  await expect(page.locator('#radar')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('supports Fukuoka (FUK) tab, Career rank modal, Custom Flight Builder, and hotkeys', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('./');
+  await click(page, '#career');
+  await expect(page.locator('dialog h2')).toContainText('管制官キャリア');
+  await click(page, 'dialog .close');
+  await click(page, '#custom-mode');
+  await expect(page.locator('dialog h2')).toContainText('カスタム運航ビルダー');
+  await click(page, 'dialog .close');
+
+  await page.locator('[data-airport="FUK"]').click();
+  await expect(page.locator('h1')).toHaveText('福岡空港');
+  await expect(page.locator('.airport-code')).toContainText('RJFF');
+  await click(page, '#volume-toggle');
+  await click(page, '#start');
+  await expect(page.locator('.desk')).toBeVisible();
+  await expect(page.locator('#loading')).toBeHidden();
+  await expect(page.locator('#timeline')).toContainText('34L');
+  await expect(page.locator('#timeline')).toContainText('34R');
+  await expect(page.locator('#log')).toContainText('Fukuoka Ground');
+
+  // Issue pushback clearance using keyboard shortcut 'c'
+  await click(page, '#ANA420');
+  await page.keyboard.press('c');
+  await expect(page.locator('#log')).toContainText('pushback approved');
+  await page.keyboard.press('5');
   await expect(page.locator('#radar')).toBeVisible();
   expect(errors).toEqual([]);
 });

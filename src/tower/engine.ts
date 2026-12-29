@@ -54,10 +54,12 @@ export interface PlaneState<S extends string, E extends string> {
   delayReason?: string;
   groundWait: number;
   emergency?: {
-    type: 'fuel';
-    fuelDeadline: number;
+    type: 'fuel' | 'medical';
+    fuelDeadline?: number;
     personsOnBoard: number;
   };
+  orbitStart?: number;
+  orbitPose?: Pose;
   taxiQueued?: boolean;
   heldPhase?: Phase;
   heldProgress?: number;
@@ -85,17 +87,25 @@ export type Order =
   | 'park'
   | 'groundHold'
   | 'resumeGround'
+  | 'orbit'
   | 'around';
 
 export interface EngineDay {
   limit: number;
+  endless?: boolean;
   wind: [number, number];
   closure?: [number, number];
+  birdStrike?: [number, number];
+  windShift?: {
+    at: number;
+    wind: [number, number];
+  };
 }
 
 export interface EngineRules<S extends string, E extends string, D extends EngineDay> {
   near: S;
   designator?: (s: S) => string;
+  runwayHeading?: (s: S) => number;
   crossingRunway?: (plane: PlaneState<S, E>) => S;
   physical: (strip: S) => string;
   parallel: (strip: S) => S | undefined;
@@ -130,6 +140,8 @@ export const normalSpeed = 1852 / 25;
 export const finalSeconds = 8 * 25;
 export const returnSeconds = 480;
 export const circuitSeconds = returnSeconds - finalSeconds;
+export const orbitSeconds = 120;
+export const wakeSeparationSeconds = 72;
 
 const reducedApproachSpeed = 130 / 144;
 const approachSpeedRamp = 8;
@@ -212,11 +224,14 @@ export function duration(s: number): string {
 export function returning(p: FlightState, t: number): boolean {
   return p.phase === 'inbound' && t < p.missed + circuitDuration(p);
 }
+export function orbiting(p: FlightState, t: number): boolean {
+  return p.phase === 'inbound' && p.orbitStart !== undefined && t < p.orbitStart + orbitSeconds;
+}
 export function circuitDuration(p: FlightState): number {
   return p.circuitDuration ?? timing.circuit;
 }
 export function onFinal(p: FlightState, t: number): boolean {
-  return !returning(p, t) && miles(p, t) <= 8 + 1e-8;
+  return !returning(p, t) && !orbiting(p, t) && miles(p, t) <= 8 + 1e-8;
 }
 export const groundStop: Phase[] = [
   'gate',
@@ -303,6 +318,13 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   misses = 0;
   delays = 0;
   chain = 0;
+  maxChain = 0;
+  wakePenalties = 0;
+  medicalBonus = 0;
+  endlessEnded = false;
+  private windShiftNotified = false;
+  private birdStrikeNotified = false;
+  private readonly lastHeavy = new Map<string, { id: string; at: number }>();
   planes: PlaneState<S, E>[];
   events: string[] = [];
   accident?: string;
@@ -323,13 +345,27 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   // Keep the plane references held by the 3D fleet, chart, strips and controls.
   reset(): void {
     const initial = this.rules.makePlanes(this.day).sort((a, b) => a.release - b.release);
-    this.time = this.chain = this.points = this.misses = this.delays = 0;
+    this.time =
+      this.chain =
+      this.maxChain =
+      this.points =
+      this.misses =
+      this.delays =
+      this.wakePenalties =
+      this.medicalBonus =
+        0;
+    this.windShiftNotified = false;
+    this.birdStrikeNotified = false;
+    this.endlessEnded = false;
+    this.lastHeavy.clear();
     delete this.accident;
     delete this.impact;
     this.events.length = 0;
     this.planes.forEach((plane, i) => {
       delete plane.circuitStart;
       delete plane.circuitDuration;
+      delete plane.orbitStart;
+      delete plane.orbitPose;
       delete plane.taxiQueued;
       delete plane.heldPhase;
       delete plane.heldProgress;
@@ -342,16 +378,45 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
       Object.assign(plane, initial[i]);
     });
   }
+  get currentWind(): [number, number] {
+    return this.day.windShift && this.time >= this.day.windShift.at
+      ? this.day.windShift.wind
+      : this.day.wind;
+  }
+  get activeClosure(): [number, number] | undefined {
+    const b = this.day.birdStrike;
+    if (b && this.time >= b[0] && this.time < b[1]) return b;
+    return this.day.closure;
+  }
+  tailwindKnots(strip: S): number {
+    const hdg = this.rules.runwayHeading?.(strip);
+    if (hdg === undefined) return 0;
+    const [windDir, windSpd] = this.currentWind;
+    return Math.round(-windSpd * Math.cos(((windDir - hdg) * Math.PI) / 180));
+  }
   get visible(): PlaneState<S, E>[] {
     return this.planes.filter((p) => this.time >= p.release && p.phase !== 'done');
   }
   get completed(): number {
     return this.planes.filter((p) => p.phase === 'done').length;
   }
+  endEndless(): void {
+    if (this.day.endless) this.endlessEnded = true;
+  }
   get finished(): boolean {
-    return !!this.accident || this.time >= this.day.limit || this.completed === this.planes.length;
+    return (
+      !!this.accident ||
+      this.endlessEnded ||
+      this.time >= this.day.limit ||
+      this.completed === this.planes.length ||
+      Boolean(this.day.endless && this.misses >= 3)
+    );
   }
   get stars(): number {
+    if (this.accident) return 0;
+    if (this.day.endless) {
+      return this.completed >= 20 ? 3 : this.completed >= 10 ? 2 : this.completed >= 4 ? 1 : 0;
+    }
     return this.completed < this.planes.length ? 0 : this.misses ? 1 : this.delays ? 2 : 3;
   }
   occupied(strip: S): PlaneState<S, E> | undefined {
@@ -376,7 +441,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
    * the runway and clearance, omitting the advisory wind. */
   instruction(p: PlaneState<S, E>, o: Order): string {
     const line = this.phrase(p, o);
-    const [heading, speed] = this.day.wind;
+    const [heading, speed] = this.currentWind;
     const wind = 'wind ' + digits(heading) + ' at ' + digits(speed) + ' knots';
     if (o === 'depart') return wind + ', ' + line;
     if (o === 'clear') return line + ', ' + wind;
@@ -397,7 +462,25 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   private crossingRunway(p: PlaneState<S, E>): S {
     return this.rules.crossingRunway?.(p) ?? this.near;
   }
+  private wakeRemaining(p: PlaneState<S, E>): { id: string; left: number } | undefined {
+    if (p.heavy) return undefined;
+    const prev = this.lastHeavy.get(this.rules.physical(p.strip));
+    if (!prev || prev.id === p.id) return undefined;
+    const left = wakeSeparationSeconds - (this.time - prev.at);
+    return left > 0 ? { id: prev.id, left: Math.ceil(left) } : undefined;
+  }
   risk(p: PlaneState<S, E>, o: Order): string {
+    if (o === 'depart' || o === 'clear') {
+      const tw = this.tailwindKnots(p.strip);
+      if (tw >= 10) return '注意　追い風 ' + tw + ' kt。反対向き滑走路への変更を推奨';
+    }
+    if (o === 'depart') {
+      const wake = this.wakeRemaining(p);
+      if (wake)
+        return (
+          '注意　' + wake.id + ' の後方乱気流（あと' + wake.left + '秒）。揺れによる減点の恐れ'
+        );
+    }
     if (!['cross', 'depart', 'lineup'].includes(o)) return '';
     const a = this.next(o === 'cross' ? this.crossingRunway(p) : p.strip);
     return a && a.eta < this.time + runwayDuration(p, o) + 15
@@ -409,7 +492,9 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   }
   inspection(start: number, duration: number): boolean {
     const c = this.day.closure;
-    return !!c && start < c[1] && start + duration > c[0];
+    if (c && start < c[1] && start + duration > c[0]) return true;
+    const b = this.day.birdStrike;
+    return !!b && this.time >= b[0] && start < b[1] && start + duration > b[0];
   }
   options(p: PlaneState<S, E>): Order[] {
     if (p.phase === 'ready') {
@@ -417,9 +502,15 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
       return choices.filter((o) => o !== 'change' || (!p.changed && this.rules.parallel(p.strip)));
     }
     const choices: Order[] = [...(actions[p.phase] ?? [])];
-    if (p.phase === 'inbound' && !p.changed && p.eta - this.time >= 180) {
-      if (this.rules.parallel(p.strip)) choices.push('change');
-      choices.push('reverse');
+    if (p.phase === 'inbound') {
+      const dist = miles(p, this.time);
+      if (!orbiting(p, this.time) && !returning(p, this.time) && dist <= 9.8 && dist >= 4.0) {
+        choices.push('orbit');
+      }
+      if (!p.changed && p.eta - this.time >= 180) {
+        if (this.rules.parallel(p.strip)) choices.push('change');
+        choices.push('reverse');
+      }
     }
     if (p.slowed && (p.phase === 'inbound' || p.phase === 'final')) choices.push('resumeSpeed');
     return choices;
@@ -428,6 +519,8 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
     if (this.finished || this.time < p.release || !this.options(p).includes(o)) return '指示不可';
     const left = p.eta - this.time;
     if (returning(p, this.time)) return '復行経路を飛行中';
+    if (orbiting(p, this.time) && o !== 'around') return '360°旋回待機中';
+    if (o === 'orbit' && p.emergency) return '緊急機は旋回待機不可';
     if (o === 'resumeSpeed' && left < 15) return '接地直前';
     if (o === 'resumeGround' && stopping(p, this.time)) return 'ブレーキ中';
     if (o === 'slow' && (p.slowed || left < 100)) return p.slowed ? '減速済み' : '進入終盤';
@@ -568,9 +661,29 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
         this.set(p, 'push', timing.push);
         p.pushEndedAt = p.end;
         break;
-      case 'depart':
-        this.set(p, 'depart', p.phase === 'lined' ? timing.roll : timing.depart);
+      case 'orbit':
+        p.orbitPose = this.rules.approach(p, this.time);
+        p.orbitStart = this.time;
+        p.eta += orbitSeconds;
+        this.events.push(p.id + ' 右360°旋回待機を開始（進入予定 ＋2分）');
         break;
+      case 'depart': {
+        const wake = this.wakeRemaining(p);
+        if (wake) {
+          this.wakePenalties++;
+          this.points = Math.max(0, this.points - 25);
+          this.events.push('後方乱気流　' + p.id + ' が ' + wake.id + ' の直後に離陸（-25 pt）');
+        }
+        const rollTime = p.phase === 'lined' ? timing.roll : timing.depart;
+        this.set(p, 'depart', rollTime);
+        if (p.heavy) {
+          this.lastHeavy.set(this.rules.physical(p.strip), {
+            id: p.id,
+            at: this.time + Math.max(18, rollTime - 22),
+          });
+        }
+        break;
+      }
       case 'around':
         this.goAround(p, '管制指示で復行');
         break;
@@ -586,12 +699,25 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   }
   private complete(p: PlaneState<S, E>): void {
     this.set(p, 'done');
-    const gain = p.delay ? 60 : 100 + 20 * Math.min(5, this.chain++);
+    if (!p.delay) {
+      this.chain++;
+      if (this.chain > this.maxChain) this.maxChain = this.chain;
+    }
+    const gain = p.delay ? 60 : 100 + 20 * Math.min(5, Math.max(0, this.chain - 1));
     const bonus = p.delay ? 0 : Math.max(0, 30 - Math.round(p.groundWait / 10));
-    p.award = gain + bonus;
+    const med = p.emergency?.type === 'medical' && p.missed < 0 && p.groundWait <= 60 ? 50 : 0;
+    this.medicalBonus += med;
+    p.award = gain + bonus + med;
     this.points += p.award;
     this.events.push(
-      p.id + ' 完了　+' + p.award + ' pt　地上待ち ' + Math.round(p.groundWait) + '秒',
+      p.id +
+        ' 完了　+' +
+        p.award +
+        ' pt' +
+        (med ? '（救急優先＋50）' : '') +
+        '　地上待ち ' +
+        Math.round(p.groundWait) +
+        '秒',
     );
   }
   private goAround(p: PlaneState<S, E>, why: string): void {
@@ -613,10 +739,16 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
   }
   /** Bound an event jump by decisions, new radio reports, inspections and phase edges. */
   nextEvent(): number {
-    const candidates = [this.day.limit, ...(this.day.closure ?? [])];
+    const candidates = [
+      this.day.limit,
+      ...(this.day.closure ?? []),
+      ...(this.day.birdStrike ?? []),
+      ...(this.day.windShift ? [this.day.windShift.at] : []),
+    ];
     for (const p of this.planes) {
       if (p.phase === 'done') continue;
       candidates.push(p.release, p.end);
+      if (p.orbitStart !== undefined) candidates.push(p.orbitStart + orbitSeconds);
       if (stopping(p, this.time)) candidates.push(p.start + brakeReaction + brakeRamp);
       const groundEvent = this.rules.nextGroundEvent(p, this.visible);
       if (groundEvent !== undefined) candidates.push(groundEvent);
@@ -663,9 +795,34 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
             p.eta,
             p.phase === 'inbound' ? p.eta - timing.decision : 0,
             p.phase !== 'done' ? (p.emergency?.fuelDeadline ?? 0) : 0,
+            ...(this.day.windShift ? [this.day.windShift.at] : []),
+            ...(this.day.birdStrike ?? []),
           ].filter((t) => t > this.time),
         ),
       );
+      if (this.day.windShift && !this.windShiftNotified && this.time >= this.day.windShift.at) {
+        this.windShiftNotified = true;
+        const [wd, ws] = this.day.windShift.wind;
+        this.events.push(
+          '気象通報: 風向変化 ' +
+            wd +
+            '° ' +
+            ws +
+            ' kt。追い風となる場合は反対向き滑走路への変更を検討',
+        );
+      }
+      if (this.day.birdStrike && !this.birdStrikeNotified && this.time >= this.day.birdStrike[0]) {
+        this.birdStrikeNotified = true;
+        const secs = this.day.birdStrike[1] - this.day.birdStrike[0];
+        const nearName = this.rules.designator?.(this.near) ?? this.near;
+        this.events.push(
+          '緊急点検: バードストライク報告により ' +
+            nearName +
+            ' を ' +
+            secs +
+            ' 秒間緊急点検します',
+        );
+      }
       if (monitoringAir && this.time === scanAt) {
         const impact = this.airCollisionDuring?.(scanAt - collisionTick, scanAt);
         if (impact) {
@@ -686,6 +843,7 @@ export class TowerEngine<S extends string, E extends string, D extends EngineDay
       for (const p of this.visible) {
         if (
           p.emergency?.type === 'fuel' &&
+          p.emergency.fuelDeadline !== undefined &&
           (p.phase === 'inbound' || p.phase === 'final') &&
           this.time >= p.emergency.fuelDeadline
         ) {

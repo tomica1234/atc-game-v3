@@ -1,4 +1,4 @@
-import { selectAirport, kix } from '../content/airports/kansai';
+import { selectAirport, airport, kix, fuk, type AirportCode } from '../content/airports/kansai';
 import { rushDays } from '../content/airports/rjoo';
 import type * as TowerDesk from './desk';
 import { gsap } from 'gsap';
@@ -7,6 +7,17 @@ import './start.css';
 import { days } from './operations';
 import { loadRecording, type Recording } from './recording';
 import { createScenarioSeed, makeRandomDay } from './random-scenario';
+import { currentRank, renderCareerModalHtml } from './achievements';
+import {
+  bestEndless,
+  customConfigToSearch,
+  DEFAULT_CUSTOM_CONFIG,
+  makeCustomDay,
+  makeEndlessDay,
+  parseCustomConfigFromSearch,
+  renderCustomBuilderHtml,
+  type CustomFlightConfig,
+} from './custom-endless';
 import {
   brand,
   mixer,
@@ -29,7 +40,7 @@ export function guide(): string {
  <h3>${icon('departure')} 出発便</h3>
  <p>プッシュバック → 地上走行 → 離陸許可。到着便が近いときは滑走路手前で待機させます。「進入待機」は滑走路に入るだけなので、離陸許可も出してください。</p>
  <h3>${icon('arrival')} 到着便</h3>
- <p>8 NMの進入報告から着陸許可を出せます。「進入継続」だけでは着陸できず、接地15秒前に復行します。${kix ? '06Lから離脱したら駐機場への指示を出します。' : '32Lからの到着機には、32Rを横断させてから駐機場への指示を出します。'}</p>
+ <p>8 NMの進入報告から着陸許可を出せます。「進入継続」だけでは着陸できず、接地15秒前に復行します。${kix ? '06Lから離脱したら駐機場への指示を出します。' : fuk ? '着陸離脱後は東側の国内線または西側の国際線スポットへ誘導します。' : '32Lからの到着機には、32Rを横断させてから駐機場への指示を出します。'}</p>
  <h3>${icon('clock')} 時間と得点</h3>
  <p>出発準備から9分以内に離陸許可を出すと定刻扱いです。定刻の連続運航と短い地上待ちで加点されます。手が空いたら「次の交信」で時間を進められます。ヒントがオンのときは、着陸未許可の便が接地45秒前になると等速に戻ります。</p>
  <h3>機体の視点</h3>
@@ -39,9 +50,11 @@ export function guide(): string {
  <h3>中断とリプレイ</h3>
  <p>この端末のブラウザにシナリオごとの直近のプレイを自動保存します。途中で閉じたら「続きから」で再開できます。一時停止中や終了後にリプレイを開くと、時刻を選んで見直したり、そこから指示をやり直したりできます。</p>
  <h3>ショートカット</h3>
- <div class="keys"><kbd>Space</kbd>一時停止・再開<kbd>Tab</kbd>操作を移動<kbd>1 – 5</kbd>視点変更<kbd>6</kbd>機首前方<kbd>N</kbd>次の交信</div>`;
+ <div class="keys"><kbd>Space</kbd>一時停止・再開<kbd>↑ / ↓</kbd>運航便を選択<kbd>C</kbd>主要な許可を送信<kbd>H</kbd>待機・走行再開<kbd>S</kbd>減速・通常速度<kbd>O</kbd>右360°旋回待機<kbd>G</kbd>復行指示（2回）<kbd>1 – 6</kbd>視点変更<kbd>N</kbd>次の交信</div>`;
 }
 function sources(): string {
+  if (fuk)
+    return `<h2>福岡空港</h2><p>地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> ／ 国土地理院・地理院タイル（加工） <a href="./fuk/SOURCES.md">データと出典</a></p><p>平行滑走路（16L/34R・16R/34L）・国内線/国際線ターミナル・誘導路・管制手順はゲーム用に簡略化しています。実際の運航には使用できません。</p><p><a href="./aircraft-preview/AIRCRAFT-CREDITS.md">機体モデル</a> ／ <a href="./environment/CREDITS.txt">環境素材</a></p>`;
   if (kix)
     return `<h2>関西国際空港</h2><p>地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> ／ 国土地理院・地理院タイル（加工） <a href="./kix/SOURCES.md">データと出典</a></p><p>空港島・施設・誘導路・管制手順・機種はゲーム用に簡略化しています。実際の運航には使用できません。</p><p>朝の7便は<a href="https://www.kansai-airport.or.jp/en/search/flight">関空公式発着表</a>から抜粋。他のダイヤは架空です。</p><p><a href="./aircraft-preview/AIRCRAFT-CREDITS.md">機体モデル</a> ／ <a href="./environment/CREDITS.txt">環境素材</a></p>`;
 
@@ -62,7 +75,7 @@ function sources(): string {
  <p>爆発音は <a href="https://commons.wikimedia.org/wiki/File:Explosion-LS100155.ogg">Fg2 の録音（Wikimedia Commons / パブリックドメイン）</a>を使用しています。</p>
  <p>ゲーム内の機体は機体ビューアと同じ <a href="./aircraft-preview/AIRCRAFT-CREDITS.md">Flightradar24 / FlightGear由来のモデル（GPL-2.0）</a>を使用しています。</p>
  <p>燃料緊急事態の宣言用語は国土交通省航空局の<a href="https://safetyp.cab.mlit.go.jp/wp-content/uploads/2025/04/%E7%89%B9%E5%AE%9A%E6%93%8D%E7%B8%A6%E6%8A%80%E8%83%BD%E5%AF%A9%E6%9F%BB%E5%8F%A3%E8%BF%B0%E3%82%AC%E3%82%A4%E3%83%80%E3%83%B3%E3%82%B9%EF%BC%88R7.3.28%E6%94%B9%E6%AD%A3%E3%80%81R7.4.1%E9%81%A9%E7%94%A8%EF%BC%89.pdf#page=15">特定操縦技能審査口述ガイダンス</a>を参考にしています。</p>
- <p>無線音声は <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro の米国英語音声</a>で事前収録しています。<a href="./audio/radio/VOICE-CREDITS.md">音声の出典</a></p>
+ <p>無線音声は <a href="https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8">KittenTTS Nano（Apache 2.0）</a>によるブラウザ内リアルタイム合成（WebGPU）とVHF航空無線フィルタを使用しています。</p>
  <p>空・路面素材 <a href="./environment/CREDITS.txt">Poly Haven / CC0</a><br>書体 <a href="./itm/OFL-Geist.txt">Geist Sans / SIL OFL 1.1</a></p>
  <p><a href="./itm/SOURCES.md">各素材の出典と加工内容</a></p>`;
 }
@@ -71,13 +84,15 @@ function settings(options: Options): string {
  <label class="pref">3D画質<select id="quality"><option value="auto">自動</option><option value="fine">高画質</option><option value="lite">軽量</option></select></label>
  ${mixer(options)}
  <label class="pref">指示のヒント<input type="checkbox" id="assist" ${options.assist ? 'checked' : ''}></label>
- <p>無線は事前収録した英語音声を再生します。未収録の文がある場合は端末の読み上げに切り替わります。</p><p>設定とベスト記録はこのブラウザに保存されます。</p>`;
+ <p>無線はオンデバイスの軽量 Neural TTS（TinyTTS / WebGPU）でその場で英語音声を合成し、VHF無線フィルタをかけて再生します（非対応環境では端末の読み上げに自動切替）。</p><p>設定とベスト記録はこのブラウザに保存されます。</p>`;
 }
 
-const lastStage = new Map<boolean, number>();
+const lastStage = new Map<AirportCode, number>();
 export function boot(root: HTMLElement): void {
   document.title =
-    'SKYPORT | ' + (kix ? '関西国際空港（関空）' : '大阪国際空港（伊丹）') + '管制シミュレーター';
+    'SKYPORT | ' +
+    (kix ? '関西国際空港（関空）' : fuk ? '福岡空港（博多）' : '大阪国際空港（伊丹）') +
+    '管制シミュレーター';
   const life = new AbortController();
   const options = preferences();
   const search = new URLSearchParams(location.search);
@@ -93,7 +108,7 @@ export function boot(root: HTMLElement): void {
   if (randomStage >= 0) days[randomStage] = makeRandomDay(randomSeed);
   else {
     randomStage = days.length;
-    days.push(makeRandomDay(randomSeed), ...(kix ? [] : rushDays));
+    days.push(makeRandomDay(randomSeed), ...(kix || fuk ? [] : rushDays));
   }
   const scenarioUrl = (index: number): string => {
     const query = new URLSearchParams({ day: String(index) });
@@ -104,13 +119,15 @@ export function boot(root: HTMLElement): void {
     0,
     Math.min(
       days.length - 1,
-      Number.parseInt(search.get('day') ?? String(lastStage.get(kix) ?? 0), 10) || 0,
+      Number.parseInt(search.get('day') ?? String(lastStage.get(airport) ?? 0), 10) || 0,
     ),
   );
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const photoIndex = (i: number): number => (i % (kix ? 3 : photos.length)) + 1;
+  const photoIndex = (i: number): number => (i % (kix || fuk ? 3 : photos.length)) + 1;
   const total = days.reduce((sum, _, i) => sum + best(i).stars, 0);
-  const photoPath = kix ? './kix/kix-' : './itm/itm-';
+  const rank = currentRank();
+  const endlessRec = bestEndless();
+  const photoPath = kix ? './kix/kix-' : fuk ? './fuk/fuk-' : './itm/itm-';
   const photosHtml = days
     .map(
       (_, i) =>
@@ -120,18 +137,21 @@ export function boot(root: HTMLElement): void {
   root.innerHTML = `<main class="home">
   <div class="photowall" aria-hidden="true">${photosHtml}</div>
   <header>${brand}<div class="home-tools">
+    <button id="career" class="guide career" title="管制官ランクと実績">${icon('star')}<span>${rank.title}</span></button>
     <button id="guide" class="guide">${icon('help')}<span>遊び方</span></button>
     <button id="volume-toggle" class="tool"></button>
     <button id="setup" class="tool" aria-label="設定" title="設定">${icon('settings')}</button>
     <button id="fullscreen" class="tool"></button>
   </div></header>
   <section class="hero">
-    <div class="airport-code"><div class="airport-tabs" role="group" aria-label="空港選択"><button data-airport="ITM" aria-pressed="${!kix}">伊丹 ITM</button><button data-airport="KIX" aria-pressed="${kix}">関空 KIX</button></div><span>${kix ? 'RJBB' : 'RJOO'}</span></div>
-    <h1>${kix ? '関西国際空港' : '大阪国際空港'}</h1>
-    <div class="english">${kix ? 'KANSAI INTERNATIONAL AIRPORT <span> / </span> OSAKA' : 'OSAKA INTERNATIONAL AIRPORT <span> / </span> ITAMI'}</div>
+    <div class="airport-code"><div class="airport-tabs" role="group" aria-label="空港選択"><button data-airport="ITM" aria-pressed="${airport === 'ITM'}">伊丹 ITM</button><button data-airport="KIX" aria-pressed="${airport === 'KIX'}">関空 KIX</button><button data-airport="FUK" aria-pressed="${airport === 'FUK'}">福岡 FUK</button></div><span>${kix ? 'RJBB' : fuk ? 'RJFF' : 'RJOO'}</span></div>
+    <h1>${kix ? '関西国際空港' : fuk ? '福岡空港' : '大阪国際空港'}</h1>
+    <div class="english">${kix ? 'KANSAI INTERNATIONAL AIRPORT <span> / </span> OSAKA' : fuk ? 'FUKUOKA AIRPORT <span> / </span> HAKATA' : 'OSAKA INTERNATIONAL AIRPORT <span> / </span> ITAMI'}</div>
     <div class="briefing" aria-live="polite"><h2 id="mission"></h2><p id="brief"></p></div>
     <div class="start-actions"><button class="primary" id="start">${icon('play')} 管制を開始 ${icon('arrow')}</button>
-    <button id="continue" hidden></button><button id="reroll" hidden>🎲 別の組み合わせ</button></div>
+    <button id="continue" hidden></button><button id="reroll" hidden>🎲 別の組み合わせ</button>
+    <button id="endless-mode" class="mode-btn" title="時間制限なし・3回ミスで終了のサバイバル">∞ エンドレス${endlessRec.flights ? ` <small>BEST ${endlessRec.flights}便</small>` : ''}</button>
+    <button id="custom-mode" class="mode-btn" title="便数・天候・緊急イベントを自由に設定">⚙ カスタム便</button></div>
   </section>
   <section class="schedule">
    <div class="roster"><h2>シナリオ選択</h2><div class="rail"></div><span class="total">${icon('star')} ${total} <span>/ ${days.length * 3}</span></span>
@@ -180,6 +200,7 @@ export function boot(root: HTMLElement): void {
     sheet.showModal();
     sheet.scrollTop = 0;
   }
+  btn('career').onclick = () => show(renderCareerModalHtml());
   btn('guide').onclick = () => show(guide());
   btn('sources').onclick = () => show(sources());
   btn('setup').onclick = () => {
@@ -200,7 +221,7 @@ export function boot(root: HTMLElement): void {
   let previous: Recording | undefined;
   function choose(i: number, initial = false): void {
     stage = (i + cards.length) % cards.length;
-    lastStage.set(kix, stage);
+    lastStage.set(airport, stage);
     const d = days[stage]!,
       active = images[stage]!;
     const record = best(stage);
@@ -268,8 +289,8 @@ export function boot(root: HTMLElement): void {
   document.addEventListener('keydown', keys, { signal: life.signal });
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-airport]')) {
     button.onclick = () => {
-      const next = button.dataset.airport === 'KIX';
-      if (next === kix) return;
+      const next = (button.dataset.airport as AirportCode) ?? 'ITM';
+      if (next === airport) return;
       life.abort();
       gsap.killTweensOf(images);
       selectAirport(next);
@@ -280,6 +301,78 @@ export function boot(root: HTMLElement): void {
     };
   }
   const load = (): Promise<typeof TowerDesk> => import('./desk');
+  const launchSpecialDay = async (
+    specialDay: (typeof days)[number],
+    urlQuery: URLSearchParams,
+  ): Promise<void> => {
+    btn('start').disabled = btn('endless-mode').disabled = btn('custom-mode').disabled = true;
+    try {
+      const desk = await load();
+      if (life.signal.aborted) return;
+      life.abort();
+      gsap.killTweensOf(images);
+      history.replaceState(history.state, '', location.pathname + '?' + urlQuery.toString());
+      const saved = loadRecording(-1, specialDay);
+      desk.openDesk(root, -1, options, saved && !saved.finished ? saved : undefined, specialDay);
+    } catch (e) {
+      console.error(e);
+      btn('start').disabled = btn('endless-mode').disabled = btn('custom-mode').disabled = false;
+    }
+  };
+  btn('endless-mode').onclick = () => {
+    const seed = validSeed && search.get('mode') === 'endless' ? parsedSeed : createScenarioSeed();
+    const q = new URLSearchParams({ mode: 'endless', seed: String(seed) });
+    void launchSpecialDay(makeEndlessDay(seed), q);
+  };
+  let builderConfig: CustomFlightConfig =
+    search.get('mode') === 'custom'
+      ? parseCustomConfigFromSearch(search)
+      : { ...DEFAULT_CUSTOM_CONFIG, seed: createScenarioSeed() };
+  const openCustomBuilder = (): void => {
+    show(renderCustomBuilderHtml(builderConfig));
+    const readBuilder = (): CustomFlightConfig => ({
+      departures: Math.max(
+        1,
+        Math.min(12, Number(sheet.querySelector<HTMLInputElement>('#cb-dep')!.value) || 5),
+      ),
+      arrivals: Math.max(
+        1,
+        Math.min(14, Number(sheet.querySelector<HTMLInputElement>('#cb-arr')!.value) || 6),
+      ),
+      spacing: sheet.querySelector<HTMLSelectElement>('#cb-spacing')!
+        .value as CustomFlightConfig['spacing'],
+      hour: Number(sheet.querySelector<HTMLSelectElement>('#cb-hour')!.value) || 16,
+      emergency: sheet.querySelector<HTMLSelectElement>('#cb-em')!
+        .value as CustomFlightConfig['emergency'],
+      heavyMix: sheet.querySelector<HTMLInputElement>('#cb-heavy')!.checked,
+      rain: sheet.querySelector<HTMLInputElement>('#cb-rain')!.checked,
+      windShift: sheet.querySelector<HTMLInputElement>('#cb-ws')!.checked,
+      birdStrike: sheet.querySelector<HTMLInputElement>('#cb-bs')!.checked,
+      seed: (Number(sheet.querySelector<HTMLInputElement>('#cb-seed')!.value) || 1) >>> 0,
+    });
+    sheet.querySelector<HTMLButtonElement>('#cb-random-seed')!.onclick = () => {
+      sheet.querySelector<HTMLInputElement>('#cb-seed')!.value = String(createScenarioSeed());
+    };
+    sheet.querySelector<HTMLButtonElement>('#cb-launch')!.onclick = () => {
+      builderConfig = readBuilder();
+      sheet.close();
+      void launchSpecialDay(makeCustomDay(builderConfig), customConfigToSearch(builderConfig));
+    };
+  };
+  btn('custom-mode').onclick = openCustomBuilder;
+  if (search.get('mode') === 'endless' && location.hash === '#restart') {
+    void launchSpecialDay(
+      makeEndlessDay(validSeed ? parsedSeed : createScenarioSeed()),
+      new URLSearchParams({
+        mode: 'endless',
+        seed: String(validSeed ? parsedSeed : createScenarioSeed()),
+      }),
+    );
+  } else if (search.get('mode') === 'custom' && location.hash === '#restart') {
+    void launchSpecialDay(makeCustomDay(builderConfig), customConfigToSearch(builderConfig));
+  } else if (search.get('mode') === 'custom') {
+    openCustomBuilder();
+  }
   btn('start').onpointerenter = () => void load().catch(() => {});
   for (const id of ['start', 'continue']) {
     btn(id).onclick = async () => {

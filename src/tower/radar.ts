@@ -1,5 +1,6 @@
-import { kix, designator } from '../content/airports/kansai';
+import { kix, fuk, designator } from '../content/airports/kansai';
 import { activeAirport, airportAsset } from '../content/airports';
+import { conflictedCallsigns, detectConflicts } from './alerts';
 import { mapControls } from './map-controls';
 import { pose, runways, strips, type XY } from './itami';
 import { miles, onFinal, reciprocal, returning, type Plane, type Tower } from './operations';
@@ -40,8 +41,10 @@ export function radar(
     dy = 0;
   const targets: Hit[] = [];
   // The UTM direction of 32L. Both map and aircraft use the same metric origin.
-  const southWest = kix && game.day.wind[0] >= 150 && game.day.wind[0] <= 330;
-  let axis: XY = kix ? [0.7769, 0.6296] : [-0.710012, 0.7041895];
+  const southWest =
+    (kix && game.day.wind[0] >= 150 && game.day.wind[0] <= 330) ||
+    (fuk && game.day.wind[0] >= 80 && game.day.wind[0] <= 250);
+  let axis: XY = kix ? [0.7769, 0.6296] : fuk ? [-0.496011, 0.868316] : [-0.710012, 0.7041895];
   const origin = southWest ? 11500 : -9300;
   function pos(x: number, z: number): XY {
     const [c, s] = axis;
@@ -50,7 +53,17 @@ export function radar(
       height / 2 + 12 + (-(x - origin) * s + z * c + dy) * scale,
     ];
   }
-  if (kix)
+  if (fuk)
+    void fetch('./fuk/radar.json')
+      .then(async (r) => {
+        if (!r.ok) throw new Error('fuk radar ' + r.status);
+        coast = (await r.json()) as Coast;
+        axis = coast.axis;
+        dirty = true;
+        changed();
+      })
+      .catch(() => {});
+  else if (kix)
     void fetch('./kix/radar.json')
       .then(async (r) => {
         if (!r.ok) throw new Error('kix radar ' + r.status);
@@ -133,12 +146,14 @@ export function radar(
           !(
             kix
               ? ['りんくうタウン', '岸和田', '堺', '和歌山', '洲本', '神戸空港', '明石']
-              : ['西宮', '大阪', '天王寺', '八尾', '茨木', '新大阪', '枚方市']
+              : fuk
+                ? ['博多', '天神', '香椎', '姪浜', '二日市', '太宰府', '海ノ中道']
+                : ['西宮', '大阪', '天王寺', '八尾', '茨木', '新大阪', '枚方市']
           ).includes(name)
         )
           continue;
         const [a, b] = pos(...location);
-        if (a < 6 || a > width - 28 || b < 60 || b > height - 19) continue;
+        if (a < 6 || a > width - 28 || b < 60 || b > height - 19 || (a < 195 && b < 156)) continue;
         bg.fillStyle = '#678da1';
         bg.fillRect(a - 1.4, b - 1.4, 2.8, 2.8);
         text(bg, name, a + 6, b + 1, '#6e95a4', width < 580 ? 10 : 12);
@@ -190,10 +205,18 @@ export function radar(
     const primary = runways[southWest ? '14R' : '32L'];
     const [fx, fy] = pos(primary.touchdown - primary.direction * 8 * nm, primary.z);
     if (width > 540 || zoom > 1.34) text(bg, '8 NM', fx - 9, fy + 11, ink, 11, 'right');
-    text(bg, kix ? 'RJBB' : 'RJOO', x - 14, y + 9, '#f2f8fa', 12, 'right');
+    text(bg, kix ? 'RJBB' : fuk ? 'RJFF' : 'RJOO', x - 14, y + 9, '#f2f8fa', 12, 'right');
     text(
       bg,
-      kix ? (southWest ? '24R / 24L' : '06L / 06R') : '32L / 32R',
+      kix
+        ? southWest
+          ? '24R / 24L'
+          : '06L / 06R'
+        : fuk
+          ? southWest
+            ? '16R / 16L'
+            : '34L / 34R'
+          : '32L / 32R',
       x - 14,
       y + 24,
       '#99b8c8',
@@ -201,7 +224,14 @@ export function radar(
       'right',
     );
     if (width > 540) {
-      text(bg, kix ? 'OSAKA  /  KANSAI' : 'OSAKA  /  ITAMI', 23, 92, '#7ab9c0', 11);
+      text(
+        bg,
+        kix ? 'OSAKA  /  KANSAI' : fuk ? 'FUKUOKA  /  HAKATA' : 'OSAKA  /  ITAMI',
+        23,
+        92,
+        '#7ab9c0',
+        11,
+      );
       text(bg, '進入レーダー', 22, 115, '#e2edea', 17);
       text(bg, '距離環 2 NM　予測線 60 秒', 23, 138, '#8aaeb8', 11);
     }
@@ -236,6 +266,7 @@ export function radar(
     if (dirty) background();
     ctx.drawImage(base, 0, 0, width, height);
     targets.length = 0;
+    const conflictSet = conflictedCallsigns(detectConflicts(game));
     const airborne = game.planes.filter(
       (p) =>
         game.time >= p.release &&
@@ -247,8 +278,15 @@ export function radar(
     for (const p of airborne.sort((a, b) => Number(a === selected) - Number(b === selected))) {
       const a = pose(p, game.time);
       const [X, Y] = pos(a.x, a.z),
-        active = selected === p;
-      const color = p.arriving ? (p.phase === 'final' ? bright : ink) : amber;
+        active = selected === p,
+        inConflict = conflictSet.has(p.id);
+      const color = inConflict
+        ? '#ff7d6b'
+        : p.arriving
+          ? p.phase === 'final'
+            ? bright
+            : ink
+          : amber;
       for (let k = 1; k <= 7; k++) {
         const past = game.time - k * 5;
         if (
@@ -286,6 +324,16 @@ export function radar(
       ctx.rect(X - 4, Y - 4, 8, 8);
       ctx.fill();
       ctx.stroke();
+      if (inConflict) {
+        ctx.save();
+        ctx.strokeStyle = '#ff7d6b';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(X, Y, 15, 0, 2 * Math.PI);
+        ctx.stroke();
+        ctx.restore();
+      }
       if (active) {
         ctx.beginPath();
         ctx.arc(X, Y, 11, 0, 2 * Math.PI);
@@ -326,7 +374,7 @@ export function radar(
       ctx.strokeStyle = active ? color : '#457083';
       ctx.stroke();
       const small = width < 620;
-      text(ctx, p.id, x + 9, y + H * 0.23, color, small ? 12 : 14);
+      text(ctx, inConflict ? p.id + ' ⚠' : p.id, x + 9, y + H * 0.23, color, small ? 12 : 14);
       text(ctx, designator(p.strip), x + W - 8, y + H * 0.23, color, small ? 11 : 13, 'right');
       const heightText = Math.round(a.alt * 3.28084).toLocaleString('en-US') + ' ft';
       text(ctx, heightText, x + 9, y + H * 0.52, '#eff9fa', small ? 11 : 12);

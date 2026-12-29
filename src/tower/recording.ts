@@ -1,3 +1,4 @@
+import type { Day } from '../content/airports/rjoo';
 import { read, save } from './interface';
 import { days, orders, Tower, type Order, type Plane } from './operations';
 
@@ -20,8 +21,9 @@ export interface RadioTrack {
   update: () => void;
 }
 
-function recordingKey(stage: number): string {
-  const seed = days[stage]?.randomSeed;
+function recordingKey(stage: number, customDay?: Day): string {
+  if (customDay?.customKey) return 'shift.custom.' + customDay.customKey;
+  const seed = (customDay ?? days[stage])?.randomSeed;
   return 'shift.' + stage + (seed === undefined ? '' : '.' + seed);
 }
 
@@ -53,9 +55,9 @@ export function replayTo(
   return cursor;
 }
 
-export function loadRecording(stage: number): Recording | undefined {
-  const raw = read(recordingKey(stage)) as Recording | null;
-  const day = days[stage];
+export function loadRecording(stage: number, customDay?: Day): Recording | undefined {
+  const raw = read(recordingKey(stage, customDay)) as Recording | null;
+  const day = customDay ?? days[stage];
   if (
     !day ||
     !raw ||
@@ -93,8 +95,8 @@ export function loadRecording(stage: number): Recording | undefined {
   return raw;
 }
 
-export function persist(recording: Recording): void {
-  save(recordingKey(recording.stage), recording);
+export function persist(recording: Recording, customDay?: Day): void {
+  save(recordingKey(recording.stage, customDay), recording);
 }
 
 /** Start where a decision can still change the outcome. If the flight was

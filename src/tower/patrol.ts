@@ -1,4 +1,4 @@
-import { kix } from '../content/airports/kansai';
+import { kix, fuk } from '../content/airports/kansai';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -150,7 +150,7 @@ export function patrolVan(scene: T.Scene): (pose: Inspection | undefined, time: 
     const lamp = sprite(car, 0.657 * s, 0.784, -2.449, 1.14, '#fff3d6');
     lamp.material.opacity = 0.76;
     labels.text(
-      kix ? 'KIX' : 'ITM',
+      kix ? 'KIX' : fuk ? 'FUK' : 'ITM',
       [s * 0.895, 0.726, -0.403],
       [0, 0, -s * 0.374],
       [0, 0.19, 0],

@@ -70,7 +70,7 @@ export function playback(
     lastSave = recording.until = game.time;
     recording.finished = game.finished;
     recording.selected = controls.chosen()?.id ?? '';
-    persist(recording);
+    persist(recording, game.day);
   }
   function capture(p: Plane, order: Order): void {
     if (reviewing) return;

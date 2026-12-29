@@ -1,4 +1,4 @@
-import { kix } from '../content/airports/kansai';
+import { kix, fuk } from '../content/airports/kansai';
 import { activeAirport, airportAsset, tileToWorld, worldToTile } from '../content/airports';
 import { rainfall, visibility } from './weather';
 import { parks } from './trees';
@@ -352,7 +352,7 @@ export function skyAndTerrain(
     changed();
   });
   let loadApproach: (() => Promise<void>) | undefined;
-  if (!kix) {
+  if (!kix && !fuk) {
     const meshes = districts(scene, quality, evening).catch((e: unknown): Coverage => {
       console.warn('City mesh', e);
       return () => false;
@@ -421,7 +421,7 @@ export function skyAndTerrain(
     nightSky = new T.Color('#7893cd');
   const groundTone = new T.Color('#c5b29f'),
     nightGround = new T.Color('#646c8a');
-  let approachRequested = kix;
+  let approachRequested = kix || fuk;
   return (progress, focusX) => {
     if (loadApproach && !approachRequested && quality !== 'lite' && focusX < -670) {
       approachRequested = true;

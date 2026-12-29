@@ -1,10 +1,12 @@
-import { kix, designator } from '../content/airports/kansai';
+import { kix, fuk, designator } from '../content/airports/kansai';
 import {
   duration,
   circuitDuration,
   orders,
   miles,
   returning,
+  orbiting,
+  orbitSeconds,
   onFinal,
   labels,
   groundTime,
@@ -14,6 +16,7 @@ import {
   reciprocal,
   physicalStrip,
   kixEntryCode,
+  fukEntryCode,
   runway,
   type Tower,
   type Plane,
@@ -23,8 +26,10 @@ import {
 export function actionName(p: Plane, o: Order): string {
   if (o === 'cross' && !p.arriving) return 'C1 通過許可';
   if (o === 'cross') return runway(parallel(p.strip)) + ' 横断許可';
-  if (kix && o === 'taxi') return '地上走行許可（' + kixEntryCode(p, 'C1') + '）';
-  if (kix && o === 'taxiW2') return kixEntryCode(p, 'W2') + ' 短縮進入で誘導';
+  if ((kix || fuk) && o === 'taxi')
+    return '地上走行許可（' + (fuk ? fukEntryCode(p, 'C1') : kixEntryCode(p, 'C1')) + '）';
+  if ((kix || fuk) && o === 'taxiW2')
+    return (fuk ? fukEntryCode(p, 'W2') : kixEntryCode(p, 'W2')) + ' 短縮進入で誘導';
   if (o === 'taxi' && p.type === 'B738') return 'W2 経由で誘導';
   if (o === 'change') return designator(parallel(p.strip)) + ' に変更';
   if (o === 'reverse') return designator(reciprocal(p.strip)) + ' 方向に変更';
@@ -48,7 +53,8 @@ function actionable(p: Plane, game: Tower): boolean {
     .options(p)
     .some(
       (o) =>
-        !['around', 'slow', 'resumeSpeed', 'change', 'continue'].includes(o) && !game.reason(p, o),
+        !['around', 'slow', 'resumeSpeed', 'change', 'continue', 'orbit'].includes(o) &&
+        !game.reason(p, o),
     );
 }
 export function nextRequest(game: Tower, selected: Plane | undefined): Plane | undefined {
@@ -64,6 +70,9 @@ export function priority(game: Tower): Plane | undefined {
 export function status(p: Plane, game: Tower): string {
   if (p.phase === 'done') return p.arriving ? '駐機完了' : '上昇中';
   if (returning(p, game.time)) return '復行中';
+  if (orbiting(p, game.time)) return '360°旋回待機中';
+  if (p.phase === 'inbound' && p.emergency?.type === 'medical')
+    return onFinal(p, game.time) ? '急病人・着陸許可待ち' : 'PAN-PAN 急病人';
   if (p.phase === 'inbound' && p.emergency)
     return onFinal(p, game.time) ? '緊急着陸許可待ち' : 'MAYDAY FUEL・進入中';
   if (p.phase === 'inbound')
@@ -75,13 +84,22 @@ export function status(p: Plane, game: Tower): string {
 export function countdown(p: Plane, game: Tower): string {
   if (returning(p, game.time))
     return '再進入 ' + duration(p.missed + circuitDuration(p) - game.time);
-  if (p.emergency && p.phase !== 'done')
+  if (orbiting(p, game.time))
+    return '旋回残り ' + duration((p.orbitStart ?? 0) + orbitSeconds - game.time);
+  if (p.emergency?.type === 'fuel' && p.emergency.fuelDeadline !== undefined && p.phase !== 'done')
     return (
       '燃料 ' +
       duration(p.emergency.fuelDeadline - game.time) +
       (p.phase === 'inbound' || p.phase === 'final'
         ? ' · 接地まで ' + duration(p.eta - game.time)
         : '')
+    );
+  if (p.emergency?.type === 'medical' && p.phase !== 'done')
+    return (
+      '救急優先 · ' +
+      (['inbound', 'final'].includes(p.phase)
+        ? miles(p, game.time).toFixed(1) + ' NM'
+        : duration(groundTime(p, game.time)))
     );
   if (['inbound', 'final'].includes(p.phase)) return miles(p, game.time).toFixed(1) + ' NM';
   if (p.phase === 'groundHold') return stopping(p, game.time) ? '減速中' : '待機中';
@@ -112,6 +130,12 @@ export function hint(p: Plane, g: Tower): string {
     return (
       '再進入まで ' + duration(p.missed + circuitDuration(p) - g.time) + '。他の便を進めましょう。'
     );
+  if (orbiting(p, g.time))
+    return (
+      '右360°旋回待機中（残り ' +
+      duration((p.orbitStart ?? 0) + orbitSeconds - g.time) +
+      '）。旋回完了後に進入コースへ復帰します。'
+    );
   if (p.phase === 'inbound') {
     const r = g.reason(p, 'clear');
     if (!onFinal(p, g.time))
@@ -141,13 +165,15 @@ export function hint(p: Plane, g: Tower): string {
     case 'gate':
       return 'スポット ' + p.spot + ' からプッシュバックを許可しましょう。';
     case 'ready':
-      if (kix)
+      if (kix || fuk) {
+        const entryFn = fuk ? fukEntryCode : kixEntryCode;
         return (
           (p.heavy
-            ? '787は ' + kixEntryCode(p, 'C1') + ' の滑走路端まで地上走行します。'
-            : kixEntryCode(p, 'W2') + ' 短縮進入や反対島の滑走路変更も選べます。') +
+            ? '大型機は ' + entryFn(p, 'C1') + ' の滑走路端まで地上走行します。'
+            : entryFn(p, 'W2') + ' 短縮進入や平行滑走路への変更も選べます。') +
           ' 先行機と重なるときは待機位置を分けられます。'
         );
+      }
       return (
         (p.heavy
           ? '787は滑走路端のW1を使います。'
@@ -168,13 +194,17 @@ export function hint(p: Plane, g: Tower): string {
     case 'crossWait':
       return 'C1から32Rの端を回り、B誘導路で' + p.entry + 'に向かいます。';
     case 'exit':
-      return kix
-        ? (physicalStrip(p.strip) === '32L'
-            ? '連絡誘導路J4経由でスポット '
-            : '平行誘導路L・R経由でスポット ') +
+      return fuk
+        ? (p.spot >= 50 ? '西側B誘導路経由で国際線スポット ' : '東側A誘導路経由で国内線スポット ') +
             p.spot +
             ' へ案内すると完了です。'
-        : '誘導路Aからスポット ' + p.spot + ' へ案内すると、この便は完了です。';
+        : kix
+          ? (physicalStrip(p.strip) === '32L'
+              ? '連絡誘導路J4経由でスポット '
+              : '平行誘導路L・R経由でスポット ') +
+            p.spot +
+            ' へ案内すると完了です。'
+          : '誘導路Aからスポット ' + p.spot + ' へ案内すると、この便は完了です。';
     case 'final':
       return '着陸許可済み。緊急時のみ復行を指示してください。';
     case 'push':
@@ -182,7 +212,7 @@ export function hint(p: Plane, g: Tower): string {
     case 'taxi':
     case 'taxiQueue':
     case 'taxiC1':
-      if (kix)
+      if (kix || fuk)
         return p.arriving
           ? '滑走路を離れたらスポットへ誘導してください。'
           : '滑走路手前で停止します。';
@@ -192,7 +222,7 @@ export function hint(p: Plane, g: Tower): string {
             'の到着機を確認してから通過を許可しましょう。'
         : 'C1で停止します。点検予定と' + runway(p.strip) + 'の空きを確認しましょう。';
     case 'land':
-      if (kix)
+      if (kix || fuk)
         return p.arriving
           ? '滑走路を離れたらスポットへ誘導してください。'
           : '滑走路手前で停止します。';
@@ -216,7 +246,7 @@ export function hint(p: Plane, g: Tower): string {
     case 'done':
       return '滑走路が空きました。運航便から次の機体を選べます。';
     case 'park':
-      return kix
+      return kix || fuk
         ? 'スポット ' + p.spot + ' に到着すると、後続機のエプロン進入がスムーズになります。'
         : 'スポット ' + p.spot + ' に停止すると、次の便が誘導路Aを使えます。';
     default:

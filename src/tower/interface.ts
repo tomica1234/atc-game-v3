@@ -1,4 +1,4 @@
-import { kix } from '../content/airports/kansai';
+import { kix, fuk } from '../content/airports/kansai';
 import { voicePicker, bindVoicePicker } from './voice-settings';
 // Shared cockpit controls. The paths are drawn on a 24-unit grid.
 const paths = {
@@ -75,7 +75,7 @@ export interface Result {
   stars: number;
   points: number;
 }
-const prefix = (): string => (kix ? 'skyport.kix.' : 'skyport.itm.');
+const prefix = (): string => (kix ? 'skyport.kix.' : fuk ? 'skyport.fuk.' : 'skyport.itm.');
 export function read(name: string): unknown {
   try {
     return JSON.parse(localStorage.getItem(prefix() + name) ?? 'null');

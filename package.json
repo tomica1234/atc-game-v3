@@ -52,6 +52,7 @@
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "gsap": "^3.15.1",
+    "kitten-tts-webgpu": "^0.1.1",
     "three": "^0.183.2"
   }
 }

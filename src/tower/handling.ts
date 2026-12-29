@@ -31,7 +31,7 @@ export function aircraftShade(type: Aircraft): T.Mesh<T.PlaneGeometry, T.MeshBas
     g.restore();
   }
   const prop = type === 'DH8D',
-    wide = type === 'B788';
+    wide = type === 'B788' || type === 'B77W';
   oval(0, 0, d * 0.165, d * 0.51, 0.39);
   oval(0, -d * 0.038, d * 0.112, d * 0.354, 0.29);
   function tyre(x: number, z: number): void {

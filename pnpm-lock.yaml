@@ -14,6 +14,9 @@ importers:
       gsap:
         specifier: ^3.15.1
         version: 3.15.1
+      kitten-tts-webgpu:
+        specifier: ^0.1.1
+        version: 0.1.1
       three:
         specifier: ^0.183.2
         version: 0.183.2
@@ -1068,6 +1071,9 @@ packages:
   keyv@4.5.4:
     resolution: {integrity: sha512-oxVHkHR/EJf2CNXnWxRLW6mg7JyCCUcG0DtEGmL2ctUo1PNTin1PUil+r/+4r5MpVgC/fn1kjsx7mjSujKqIpw==}
 
+  kitten-tts-webgpu@0.1.1:
+    resolution: {integrity: sha512-81x8hMUdFZtG/Pw/YUNBcVCPkfMbnMmPcfHT7WB+ysIx1QbKm91WNeSDYGPqDhbJgBE9jq0ovTyiH3leCXf3FA==}
+
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
     engines: {node: '>= 0.8.0'}
@@ -1165,6 +1171,9 @@ packages:
   pathval@2.0.1:
     resolution: {integrity: sha512-//nshmD55c46FuFw26xV/xFAaB5HF9Xdap7HJBBnrKdAd6/GxDBaNA1870O79+9ueg61cZLSVc+OaFlfmObYVQ==}
     engines: {node: '>= 14.16'}
+
+  phonemizer@1.2.1:
+    resolution: {integrity: sha512-v0KJ4mi2T4Q7eJQ0W15Xd4G9k4kICSXE8bpDeJ8jisL4RyJhNWsweKTOi88QXFc4r4LZlz5jVL5lCHhkpdT71A==}
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
@@ -2327,6 +2336,10 @@ snapshots:
     dependencies:
       json-buffer: 3.0.1
 
+  kitten-tts-webgpu@0.1.1:
+    dependencies:
+      phonemizer: 1.2.1
+
   levn@0.4.1:
     dependencies:
       prelude-ls: 1.2.1
@@ -2418,6 +2431,8 @@ snapshots:
   pathe@1.1.2: {}
 
   pathval@2.0.1: {}
+
+  phonemizer@1.2.1: {}
 
   picocolors@1.1.1: {}
 
