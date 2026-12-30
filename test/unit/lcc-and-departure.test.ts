@@ -1,3 +1,4 @@
+import * as T from 'three';
 import { afterEach, describe, expect, test } from 'vitest';
 import { getAircraftDefinition } from '../../src/content/aircraft/catalog';
 import { selectAirport } from '../../src/content/airports/kansai';
@@ -5,7 +6,7 @@ import { speakCallsign } from '../../src/core/radio/phraseology';
 import { computeScoreBreakdown } from '../../src/tower/achievements';
 import { pose } from '../../src/tower/itami';
 import { Tower, days, timing } from '../../src/tower/operations';
-import { liveryForCallsign } from '../../src/tower/real-aircraft';
+import { liveryForCallsign, viewerAircraftParts } from '../../src/tower/real-aircraft';
 
 afterEach(() => {
   selectAirport('ITM');
@@ -56,6 +57,17 @@ describe('Airbus A320 & Japan/Korea/Asia LCC livery and telephony suite', () => 
     expect(speakCallsign('SKY008')).toBe('Skymark zero zero eight');
     expect(speakCallsign('SNJ065')).toBe('Newsky zero six five');
     expect(speakCallsign('NU121')).toBe('Jai Ocean one two one');
+  });
+
+  test('collects retracted-wheel assemblies in viewerAircraftParts for gear-retracted wheel-well sealing', () => {
+    const root = new T.Group();
+    const leftWell = new T.Group();
+    leftWell.name = 'retracted-wheel';
+    const rightWell = new T.Group();
+    rightWell.name = 'retracted-wheel';
+    root.add(leftWell, rightWell);
+    const parts = viewerAircraftParts(root);
+    expect(parts.retractedWheels).toHaveLength(2);
   });
 });
 

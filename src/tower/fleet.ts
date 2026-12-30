@@ -25,7 +25,7 @@ function create(
   const body = source.clone();
   applyViewerLivery(body, type, livery);
   const details = aircraftDetails(type);
-  const { gear, props } = viewerAircraftParts(body);
+  const { gear, props, retractedWheels } = viewerAircraftParts(body);
   const model = new T.Group();
   model.add(details, body);
   details.scale.setScalar(lengths[type] / 38);
@@ -37,9 +37,16 @@ function create(
       if (node instanceof T.Mesh && node.name !== 'taxilight') node.visible = false;
     });
   }
-  return { model, details, gear, props };
+  // Parked apron planes start on the ground with gear extended.
+  for (const wheel of retractedWheels) wheel.visible = false;
+  return { model, details, gear, props, retractedWheels };
 }
-function animator(details: T.Group, nativeGear: T.Mesh[], props: T.Object3D[]) {
+function animator(
+  details: T.Group,
+  nativeGear: T.Mesh[],
+  props: T.Object3D[],
+  retractedWheels: T.Object3D[],
+) {
   const gear = details.getObjectByName('gear')!;
   const lamp = details.getObjectByName('taxilight')!;
   const beacon = details.getObjectByName('beacon')!;
@@ -51,6 +58,7 @@ function animator(details: T.Group, nativeGear: T.Mesh[], props: T.Object3D[]) {
     const running = p.phase !== 'gate' && p.phase !== 'done';
     gear.visible = a.gear > 0.005;
     for (const wheel of nativeGear) wheel.visible = a.gear > 0.4;
+    for (const wheel of retractedWheels) wheel.visible = a.gear < 0.45;
     const fold = ((1 - a.gear) * Math.PI) / 2;
     front.rotation.x = fold;
     if (p.type === 'DH8D') left.rotation.x = right.rotation.x = -fold;
@@ -106,12 +114,12 @@ export function fleet(
     return m;
   }
   const active = game.planes.map((p) => {
-    const { model, details, gear, props } = create(
+    const { model, details, gear, props, retractedWheels } = create(
       templates.get(p.type)!,
       p.type,
       liveryForCallsign(p.id, p.type),
     );
-    const animate = animator(details, gear, props);
+    const animate = animator(details, gear, props, retractedWheels);
     const illuminate = aircraftLighting(model, p.type, evening);
     const tractor = !p.arriving ? tow(scene, p) : null;
     scene.add(model);

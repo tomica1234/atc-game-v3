@@ -89,7 +89,36 @@ const viewerLiveries: Partial<Record<Aircraft, Partial<Record<ViewerLivery, Pain
 
 const preview = `${import.meta.env.BASE_URL}aircraft-preview/`;
 const propeller = /^(propL|propR)(?:_\d+)?$/i;
+const wingletMesh = /^winglet/i;
+const wheelWellMesh = /^(lhww|rhww)$/i;
+const retractedWheelName = 'retracted-wheel';
 const sourceGear = /^gear_\d+/i;
+
+interface RetractedWheelPlacement {
+  cx?: number;
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+}
+
+/** Viewer-normalized belly coordinates for airframes with exposed retracted main tires (no outer gear doors). */
+const RETRACTED_WHEELS: Partial<Record<Aircraft, RetractedWheelPlacement>> = {
+  B738: { x: 1.044, y: -5.07, z: 0.372, radius: 0.49 },
+  E170: { x: 1.06, y: -5.19, z: -1.34, radius: 0.52 },
+};
+
+const B738_WINGLET_COLORS: Partial<Record<ViewerLivery, number>> = {
+  ANA: 0x133b91,
+  JAL: 0xf0f3f7,
+  JTA: 0xf0f3f7,
+  SKY: 0x0e368a,
+  SNJ: 0xc0d600,
+  JJA: 0xf15a22,
+  TWB: 0xd2232a,
+  KAL: 0x7cc2da,
+};
+
 const loader = new GLTFLoader();
 const textureLoader = new T.TextureLoader();
 let templates: Promise<ReadonlyMap<Aircraft, T.Group>> | undefined;
@@ -119,11 +148,12 @@ function combineOpaqueParts(model: T.Group): void {
       !node.visible ||
       node.material.transparent ||
       sourceGear.test(node.material.name) ||
+      wingletMesh.test(node.name) ||
       node.matrixWorld.determinant() <= 0
     )
       return;
     for (let parent: T.Object3D | null = node; parent !== null; parent = parent.parent) {
-      if (propeller.test(parent.name)) return;
+      if (propeller.test(parent.name) || parent.name === retractedWheelName) return;
     }
     const geometry = node.geometry;
     const attributes = Object.entries(geometry.attributes)
@@ -146,6 +176,69 @@ function combineOpaqueParts(model: T.Group): void {
     const mesh = new T.Mesh(merged, batch[0]!.material);
     model.add(mesh);
     for (const part of batch) part.removeFromParent();
+  }
+}
+
+function attachExposedWheelWells(
+  source: T.Group,
+  type: Aircraft,
+  center: T.Vector3,
+  size: T.Vector3,
+): void {
+  const bayMat = new T.MeshStandardMaterial({ color: 0x1e232b, roughness: 0.88 });
+  source.traverse((node) => {
+    if (singleMaterialMesh(node) && wheelWellMesh.test(node.name)) {
+      node.material = bayMat;
+    }
+  });
+  const placement = RETRACTED_WHEELS[type];
+  if (!placement) return;
+  const viewerScale = 38 / Math.max(size.x, size.z);
+  const rawRadius = placement.radius / viewerScale;
+
+  const tireGeo = new T.LatheGeometry(
+    [
+      [0.64, -0.22],
+      [0.87, -0.22],
+      [0.96, -0.17],
+      [1.0, -0.07],
+      [1.0, 0.17],
+      [0.91, 0.29],
+      [0.64, 0.29],
+    ].map(([r, y]) => new T.Vector2(r, y)),
+    32,
+  );
+  const tireMat = new T.MeshStandardMaterial({ color: 0x25282c, roughness: 0.84 });
+  const hubGeo = new T.CylinderGeometry(0.65, 0.65, 0.3, 32);
+  const hubMat = new T.MeshStandardMaterial({
+    color: 0xaab2bb,
+    metalness: 0.16,
+    roughness: 0.48,
+  });
+  const linerGeo = new T.CylinderGeometry(1.03, 1.03, 0.12, 28);
+
+  for (const side of [-1, 1] as const) {
+    const wx = center.x + ((placement.cx ?? 0) + side * placement.x) / viewerScale;
+    const wy = center.y + placement.y / viewerScale;
+    const wz = center.z + placement.z / viewerScale;
+
+    // Dark recessed wheel-bay interior backing (visible even when landing gear is extended)
+    const liner = new T.Mesh(linerGeo, bayMat);
+    liner.name = 'wheel-well-liner';
+    liner.scale.setScalar(rawRadius);
+    liner.position.set(wx, wy + rawRadius * 0.26, wz);
+    source.add(liner);
+
+    // Flush horizontal retracted main tire + metallic wheel hub (visible when gear is retracted)
+    const wheel = new T.Group();
+    wheel.name = retractedWheelName;
+    const tire = new T.Mesh(tireGeo, tireMat);
+    const hub = new T.Mesh(hubGeo, hubMat);
+    hub.position.y = -0.065;
+    wheel.add(tire, hub);
+    wheel.scale.setScalar(rawRadius);
+    wheel.position.set(wx, wy, wz);
+    source.add(wheel);
   }
 }
 
@@ -172,6 +265,11 @@ async function load(type: Aircraft, entry: PreviewModel): Promise<T.Group> {
       }
     });
   }
+  source.updateMatrixWorld(true);
+  const rawBounds = new T.Box3().setFromObject(source);
+  const rawSize = rawBounds.getSize(new T.Vector3());
+  const rawCenter = rawBounds.getCenter(new T.Vector3());
+  attachExposedWheelWells(source, type, rawCenter, rawSize);
   combineOpaqueParts(source);
   const bounds = new T.Box3().setFromObject(source);
   const depth = bounds.max.z - bounds.min.z;
@@ -253,8 +351,26 @@ export function applyViewerLivery(model: T.Group, type: Aircraft, livery?: Viewe
   const target = normalizeSlot(paint.slot);
   const materialCopies = new Map<T.Material, T.Material>();
   let applied = 0;
+  const wingletHex = type === 'B738' ? (B738_WINGLET_COLORS[livery] ?? 0xf0f3f7) : undefined;
   model.traverse((node) => {
     if (!materialMesh(node)) return;
+    if (wingletHex !== undefined && wingletMesh.test(node.name)) {
+      const tintWinglet = (material: T.Material): T.Material => {
+        if (!('color' in material)) return material;
+        let copy = materialCopies.get(material);
+        if (!copy) {
+          copy = material.clone();
+          (copy as T.Material & { color: T.Color }).color.setHex(wingletHex);
+          copy.needsUpdate = true;
+          materialCopies.set(material, copy);
+        }
+        return copy;
+      };
+      node.material = Array.isArray(node.material)
+        ? node.material.map(tintWinglet)
+        : tintWinglet(node.material);
+      return;
+    }
     const apply = (material: T.Material): T.Material => {
       if (!(material instanceof T.Material) || !('map' in material)) return material;
       const mapped = material as T.Material & { map: T.Texture | null };
@@ -401,14 +517,17 @@ export function loadViewerAircraft(): Promise<ReadonlyMap<Aircraft, T.Group>> {
 export function viewerAircraftParts(model: T.Group): {
   gear: T.Mesh[];
   props: T.Object3D[];
+  retractedWheels: T.Object3D[];
 } {
   const gear: T.Mesh[] = [];
   const props: T.Object3D[] = [];
+  const retractedWheels: T.Object3D[] = [];
   model.traverse((node) => {
     if (singleMaterialMesh(node) && sourceGear.test(node.material.name)) {
       gear.push(node);
     }
     if (propeller.test(node.name) && !propeller.test(node.parent?.name ?? '')) props.push(node);
+    if (node.name === retractedWheelName) retractedWheels.push(node);
   });
-  return { gear, props };
+  return { gear, props, retractedWheels };
 }

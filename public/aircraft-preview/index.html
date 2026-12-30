@@ -193,28 +193,48 @@ function coverGearBays(group,id){
 }
 
 const retractedWheels={
+ B736:{cx:-.62,x:1.125,y:-2.67,z:1.84,radius:.52},
+ B737:{cx:-.606,x:1.131,y:-2.76,z:.125,radius:.52},
+ B738:{x:1.044,y:-5.07,z:.372,radius:.49},
+ B739:{cx:-.54,x:1.10,y:-2.50,z:.74,radius:.51},
  CRJ7:{x:.65,y:-3.42,z:1.22,radius:.54},
  CRJ9:{x:.58,y:-3.05,z:1.46,radius:.48},
+ E170:{x:1.06,y:-5.19,z:-1.34,radius:.52},
+ E190:{x:1.035,y:-4.73,z:-.475,radius:.54},
+};
+const b738WingletColors={
+ ANA:0x133b91,JAL:0xf0f3f7,JTA:0xf0f3f7,JEX:0xd2232a,SKY:0x0e368a,
+ SNJ:0xc0d600,JJA:0xf15a22,TWB:0xd2232a,KAL:0x7cc2da,
+ KLM:0x00a1de,RYR:0x073590,QFA:0xe40000,UAL:0x0033a0,AAL:0xc4ced4,
 };
 function addRetractedWheels(group,id){
+ const bayMat=new T.MeshStandardMaterial({color:0x1e232b,roughness:.88});
+ group.traverse(node=>{
+  if(node.isMesh&&/^(lhww|rhww)$/i.test(node.name))node.material=bayMat;
+ });
  const placement=retractedWheels[id];
  if(!placement)return;
  const tire=new T.Mesh(
   new T.LatheGeometry([[.64,-.22],[.87,-.22],[.96,-.17],[1,-.07],[1,.17],[.91,.29],[.64,.29]].map(([r,y])=>new T.Vector2(r,y)),32),
-  new T.MeshStandardMaterial({color:0x272a2e,roughness:.84})
+  new T.MeshStandardMaterial({color:0x25282c,roughness:.84})
  );
  const hub=new T.Mesh(
   new T.CylinderGeometry(.65,.65,.3,32),
-  new T.MeshStandardMaterial({color:0xaab2bb,metalness:.12,roughness:.52})
+  new T.MeshStandardMaterial({color:0xaab2bb,metalness:.16,roughness:.48})
  );
  hub.position.y=-.065;
+ const liner=new T.Mesh(
+  new T.CylinderGeometry(1.03,1.03,.12,28),
+  bayMat
+ );
+ liner.position.y=.26;
  const wheel=new T.Group();
  wheel.name='Retracted main wheel';
- wheel.add(tire,hub);
+ wheel.add(liner,tire,hub);
  wheel.scale.setScalar(placement.radius/group.scale.x);
  for(const side of [-1,1]){
   const placed=side<0?wheel:wheel.clone();
-  placed.position.set(side*placement.x,placement.y,placement.z).divideScalar(group.scale.x);
+  placed.position.set((placement.cx??0)+side*placement.x,placement.y,placement.z).divideScalar(group.scale.x);
   group.add(placed);
  }
 }
@@ -304,9 +324,16 @@ async function load(requestedPaint){
   const group=new T.Group();airframe.position.sub(box.getCenter(new T.Vector3()));group.add(airframe);group.scale.setScalar(38/span);
   coverGearBays(group,id);
   addRetractedWheels(group,id);
-  const slots=new Map(),originals=new Map();
-  airframe.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(!m.map)continue;const key=m.userData.paintSlot||m.map.name;if(!key)continue;if(!slots.has(key))slots.set(key,new Set());slots.get(key).add(m);originals.set(m,{map:m.map,color:m.color.clone()});}});
-  const next={id,group,slots,originals,activeTextures:[]};
+  const slots=new Map(),originals=new Map(),winglets=[];
+  airframe.traverse(o=>{
+   if(!o.isMesh)return;
+   if(/^winglet/i.test(o.name)){
+    const cloneUntextured=m=>{if(!m.map&&m.color){const c=m.clone();winglets.push(c);originals.set(c,{map:null,color:m.color.clone()});return c;}return m;};
+    o.material=Array.isArray(o.material)?o.material.map(cloneUntextured):cloneUntextured(o.material);
+   }
+   for(const m of [].concat(o.material)){if(!m.map)continue;const key=m.userData.paintSlot||m.map.name;if(!key)continue;if(!slots.has(key))slots.set(key,new Set());slots.get(key).add(m);originals.set(m,{map:m.map,color:m.color.clone()});}
+  });
+  const next={id,group,slots,originals,winglets,activeTextures:[]};
   current=next;aircraftLayer.add(group);
   for(const key of slots.keys())add(slot,key);
   const first=catalog.liveries.find(l=>l.model===id);if(first){const matched=resolveSlot(next,first);if(matched)slot.value=matched[0];}
@@ -345,13 +372,20 @@ function resolveSlot(a,l){
  return null;
 }
 
+function tintWinglets(a,liveryId){
+ if(a.id!=='B738'||!a.winglets?.length)return;
+ const prefix=(liveryId||'').split('-')[0];
+ const hex=b738WingletColors[liveryId]??b738WingletColors[prefix]??0xf0f3f7;
+ for(const m of a.winglets){m.color.setHex(hex);m.needsUpdate=true;}
+}
+
 async function applyPaint(){
  const a=current,token=++paintRequest;if(!a)return;
  delete document.body.dataset.paintReady;delete document.body.dataset.paintSlots;restore(a);
  const l=catalog.liveries.find(x=>x.model===a.id&&x.id===paint.value);
  if(!l){document.body.dataset.paintReady='original';status('元の塗装');return;}
  status(l.name+' の塗装を読み込み中…');
- try{const target=resolveSlot(a,l);if(!target){status('塗装スロットを自動判定できません。',true);return;}slot.value=target[0];if(await setPaint(a,target,paintUrl(l),token)){document.body.dataset.paintReady=l.id;status('表示中：'+l.name);}}catch(e){if(token===paintRequest){status('塗装の読み込みに失敗：'+e.message,true);}}
+ try{const target=resolveSlot(a,l);if(!target){status('塗装スロットを自動判定できません。',true);return;}slot.value=target[0];if(await setPaint(a,target,paintUrl(l),token)){tintWinglets(a,l.id);document.body.dataset.paintReady=l.id;status('表示中：'+l.name);}}catch(e){if(token===paintRequest){status('塗装の読み込みに失敗：'+e.message,true);}}
 }
 
 $('manual-paint').onclick=async()=>{const a=current,l=catalog.liveries.find(x=>x.model===a?.id&&x.id===paint.value);if(!a||!l)return;const token=++paintRequest;try{if(await setPaint(a,slot.value,paintUrl(l),token,true)){document.body.dataset.paintReady=l.id;status('表示中：'+l.name);}}catch(e){if(token===paintRequest)status(e.message,true);}};
