@@ -13,6 +13,8 @@ The tower and aircraft viewer share these FlightGear-derived models:
 
 The models are from [Flightradar24/fr24-3d-models](https://github.com/Flightradar24/fr24-3d-models), which credits FlightGear and FGMEMBERS. That repository states these aircraft models are licensed under [GNU GPL version 2](https://github.com/Flightradar24/fr24-3d-models/blob/dd53267690c6a4ecbb290a3acf0284333a5d68a9/LICENSE). The full license is included in [GPL-2.0.txt](./GPL-2.0.txt). The tower adjusts the scale and position at runtime and batches compatible parts for rendering.
 
+The bundled B737-800 model adds a nose gear bay cover mapped to the original fuselage texture. The tower hides the cover while the nose gear is deployed.
+
 ## Additional aircraft viewer liveries
 
 The Boeing 777-300ER textures in `liveries/b77w/` are unchanged PNGs from the [FlightGear 777 texture library](https://gitlab.com/flightgear/fgdata/-/tree/d96d5702c3bdeab4befb57b07079c3b4fad2dcce/AI/Aircraft/777/Textures), distributed under [GPL-2.0](./GPL-2.0.txt). They use the same FlightGear texture layout as the [Skytrails 777-300ER model](https://github.com/stagworksde/skytrails-aircraft-models/blob/v0.2.0/sources/fgdata/777/AUTHORS.md). The original file path, pinned revision, and local file path are recorded for each paint in [catalog.json](./catalog.json).

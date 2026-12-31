@@ -92,6 +92,7 @@ const propeller = /^(propL|propR)(?:_\d+)?$/i;
 const wingletMesh = /^winglet/i;
 const wheelWellMesh = /^(lhww|rhww)$/i;
 const retractedWheelName = 'retracted-wheel';
+const noseGearBayCoverName = 'nose-gear-bay-cover';
 const sourceGear = /^gear_\d+/i;
 
 interface RetractedWheelPlacement {
@@ -147,6 +148,7 @@ function combineOpaqueParts(model: T.Group): void {
       !singleMaterialMesh(node) ||
       !node.visible ||
       node.material.transparent ||
+      node.name === noseGearBayCoverName ||
       sourceGear.test(node.material.name) ||
       wingletMesh.test(node.name) ||
       node.matrixWorld.determinant() <= 0
@@ -518,6 +520,7 @@ export function viewerAircraftParts(model: T.Group): {
   gear: T.Mesh[];
   props: T.Object3D[];
   retractedWheels: T.Object3D[];
+  noseGearBayCover: T.Object3D | undefined;
 } {
   const gear: T.Mesh[] = [];
   const props: T.Object3D[] = [];
@@ -529,5 +532,10 @@ export function viewerAircraftParts(model: T.Group): {
     if (propeller.test(node.name) && !propeller.test(node.parent?.name ?? '')) props.push(node);
     if (node.name === retractedWheelName) retractedWheels.push(node);
   });
-  return { gear, props, retractedWheels };
+  return {
+    gear,
+    props,
+    retractedWheels,
+    noseGearBayCover: model.getObjectByName(noseGearBayCoverName),
+  };
 }
