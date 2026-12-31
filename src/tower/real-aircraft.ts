@@ -245,7 +245,7 @@ function attachExposedWheelWells(
 }
 
 async function load(type: Aircraft, entry: PreviewModel): Promise<T.Group> {
-  const response = await fetch(preview + entry.file);
+  const response = await fetch(`${preview}${entry.file}?v=${entry.bytes}`);
   if (!response.ok) throw new Error(`Could not load ${type}: ${response.status}`);
   const data = await response.arrayBuffer();
   if (data.byteLength !== entry.bytes) throw new Error(`Invalid model size for ${type}`);

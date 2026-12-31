@@ -310,7 +310,7 @@ async function load(requestedPaint){
  try{
   const m=catalog.models.find(x=>x.id===id);
   if(!m)throw Error('この機種のモデルがありません');
-  const url=m.local||m.bundled?'./'+m.file:raw(catalog.source,catalog.revision,m.file);
+  const url=m.local||m.bundled?`./${m.file}?v=${m.bytes}`:raw(catalog.source,catalog.revision,m.file);
   const data=await (await get(url,{signal})).arrayBuffer();
   if(signal.aborted)return;
   if(data.byteLength!==m.bytes)throw Error('モデルのサイズが一致しません');
